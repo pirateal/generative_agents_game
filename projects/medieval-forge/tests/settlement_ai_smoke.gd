@@ -60,6 +60,24 @@ func _run_settlement_ai_test() -> void:
 		push_error("Gatherer should have a visible cargo display.")
 		quit(1)
 		return
+	if mason.get_node_or_null("CarriedStone") == null:
+		push_error("Mason should have a visible stone-carrying display.")
+		quit(1)
+		return
+	mason._cargo_stone = 1
+	mason._state = "carrying_to_worksite"
+	mason._update_work_visuals(0.1)
+	if not mason.get_node("CarriedStone").visible:
+		push_error("Mason should visibly carry a stone from the stockpile to the wall.")
+		quit(1)
+		return
+	mason._cargo_stone = 0
+	mason._state = "building"
+	mason._update_work_visuals(0.1)
+	if mason.get_node("CarriedStone").visible:
+		push_error("Mason should clear carried stone after placement.")
+		quit(1)
+		return
 	gatherer._state = "collecting"
 	gatherer._update_work_visuals(0.1)
 	if not gatherer.get_node("ArmPivotRight/MiningTool").visible:

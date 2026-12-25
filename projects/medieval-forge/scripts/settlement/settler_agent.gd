@@ -57,7 +57,7 @@ func _ready() -> void:
 	_build_visuals()
 	match role:
 		"builder":
-			_state = "walking_to_worksite"
+			_state = "walking_to_stockpile"
 		"gatherer":
 			_state = "travelling_to_resource"
 			_route_index = 0
@@ -118,7 +118,25 @@ func status_summary() -> String:
 
 
 func _tick_builder(delta: float) -> void:
-	if _state == "walking_to_worksite":
+	if _state == "walking_to_stockpile":
+		if _move_toward(Vector3(21.0, 0.0, 4.0)):
+			_state = "loading_stone"
+			_work_timer = 0.7
+		return
+
+	if _state == "loading_stone":
+		_stop_horizontal()
+		_work_timer -= delta
+		if _work_timer <= 0.0:
+			if settlement_director != null and settlement_director.try_spend_stone(1):
+				_cargo_stone = 1
+				_state = "carrying_to_worksite"
+			else:
+				_state = "waiting_for_stone"
+				_work_timer = 2.5
+		return
+
+	if _state == "carrying_to_worksite":
 		if _move_toward(Vector3(23.0, 0.0, 0.0)):
 			_state = "building"
 			_work_timer = 0.6
@@ -128,14 +146,14 @@ func _tick_builder(delta: float) -> void:
 		_stop_horizontal()
 		_work_timer -= delta
 		if _work_timer <= 0.0:
-			_state = "building"
+			_state = "walking_to_stockpile"
 		return
 
 	if _state == "blocked":
 		_stop_horizontal()
 		_work_timer -= delta
 		if _work_timer <= 0.0:
-			_state = "building"
+			_state = "walking_to_stockpile"
 		return
 
 	if _state == "resting":
@@ -144,7 +162,7 @@ func _tick_builder(delta: float) -> void:
 		if _work_timer <= 0.0:
 			_build_row = 0
 			_build_index = 0
-			_state = "walking_to_worksite"
+			_state = "walking_to_stockpile"
 		return
 
 	if _state != "building":
@@ -155,12 +173,12 @@ func _tick_builder(delta: float) -> void:
 	_work_timer -= delta
 	if _work_timer > 0.0:
 		return
-	if settlement_director == null or not settlement_director.try_spend_stone(1):
-		_state = "waiting_for_stone"
-		_work_timer = 2.5
+	if _cargo_stone <= 0:
+		_state = "walking_to_stockpile"
 		return
 	if building_controller == null:
-		settlement_director.refund_stone(1)
+		settlement_director.refund_stone(_cargo_stone)
+		_cargo_stone = 0
 		_state = "blocked"
 		_work_timer = 4.0
 		return
@@ -174,12 +192,14 @@ func _tick_builder(delta: float) -> void:
 		cell, Vector3i.ONE, "sandstone"
 	)
 	if not built:
-		settlement_director.refund_stone(1)
+		settlement_director.refund_stone(_cargo_stone)
+		_cargo_stone = 0
 		_state = "blocked"
 		_work_timer = 4.0
 		print("%s paused: its masonry placement needs a clearer support layout." % agent_id)
 		return
 
+	_cargo_stone = 0
 	_build_index += 1
 	award_skill("building", 22.0)
 	_work_timer = maxf(1.1, 3.4 - float(get_skill_level("building") - 1) * 0.22)
@@ -190,7 +210,7 @@ func _tick_builder(delta: float) -> void:
 		if _build_row >= 4:
 			_state = "resting"
 			_work_timer = 10.0
-			print("%s completed a small masonry wall and is planning the next section." % agent_id)
+			print("%s completed a small masonry wall and is planning the next section.")
 
 
 func _tick_gatherer(delta: float) -> void:
@@ -299,19 +319,19 @@ func _update_locomotion_animation(delta: float) -> void:
 
 
 func _update_work_visuals(delta: float) -> void:
-	if role != "gatherer":
-		return
-	if _state == "collecting":
-		_work_animation_time += delta
-		if _arm_pivots.size() == 2:
-			_arm_pivots[1].rotation.x = -0.85 + sin(_work_animation_time * 8.0) * 0.28
-		if _mining_tool_pivot != null:
-			_mining_tool_pivot.visible = true
-	else:
-		if _mining_tool_pivot != null:
-			_mining_tool_pivot.visible = false
+	if role == "gatherer":
+		if _state == "collecting":
+			_work_animation_time += delta
+			if _arm_pivots.size() == 2:
+				_arm_pivots[1].rotation.x = -0.85 + sin(_work_animation_time * 8.0) * 0.28
+			if _mining_tool_pivot != null:
+				_mining_tool_pivot.visible = true
+		else:
+			if _mining_tool_pivot != null:
+				_mining_tool_pivot.visible = false
 	if _carried_stone_visual != null:
-		_carried_stone_visual.visible = _cargo_stone > 0 and _state == "returning_to_stockpile"
+		var carrying := _state == "returning_to_stockpile" if role == "gatherer" else _state == "carrying_to_worksite"
+		_carried_stone_visual.visible = _cargo_stone > 0 and carrying
 
 
 func _stop_horizontal() -> void:
@@ -422,6 +442,7 @@ func _build_visuals() -> void:
 		head.material_override = _make_material(Color(0.34, 0.36, 0.37))
 		_mining_tool_pivot.add_child(head)
 
+	if role == "builder" or role == "gatherer":
 		_carried_stone_visual = MeshInstance3D.new()
 		_carried_stone_visual.name = "CarriedStone"
 		var cargo_mesh := BoxMesh.new()

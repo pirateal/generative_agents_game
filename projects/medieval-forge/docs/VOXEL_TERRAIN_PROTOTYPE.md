@@ -110,3 +110,21 @@ state, loaded return state, and empty state after delivery. This is a visual
 work-cycle representation tied to the existing deterministic voxel mining
 and stockpile accounting; individual pickaxe impacts are not yet timed to
 single voxel excavations.
+
+
+## Individual stone delivery by the mason
+
+The mason now follows a material-handling cycle instead of consuming a
+stockpile unit at the instant of construction:
+
+- Walks to a dedicated stone stockpile beside the work area.
+- Waits briefly, then reserves exactly one available stone.
+- Displays that stone while walking to the masonry worksite.
+- Calls the existing structural placement API to create one real sandstone
+  block; the existing stability solver still decides whether placement is safe.
+- Clears the carried stone only after successful placement. If placement is
+  rejected, the reserved stone is returned to the stockpile.
+
+The settlement AI smoke test checks the mason's loaded and unloaded visual
+states. The individual block remains a normal StoneBlock with collision and
+structural evaluation; this is not a decorative wall-only effect.
