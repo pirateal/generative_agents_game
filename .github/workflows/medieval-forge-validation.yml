@@ -143,8 +143,8 @@ jobs:
 
       - name: Run voxel terrain renderer smoke test (120s hard limit)
         run: |
-          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \\
-            --headless --path projects/medieval-forge \\
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
             --script res://tests/voxel_terrain_renderer_smoke.gd
 
       - name: Run settlement AI smoke test (120s hard limit)
