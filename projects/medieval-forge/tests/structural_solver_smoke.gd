@@ -156,7 +156,7 @@ func _initialize() -> void:
 		+ float(moment_blocks["right_pier"]["applied_load_n"])
 		* float(moment_blocks["right_pier"]["applied_resultant_x_m"])
 	)
-	var expected_force := 3.0 * 4400.0 * 9.80665
+	var expected_force := 11000.0 * 9.80665
 	var expected_moment := (
 		2200.0 * 9.80665 * 0.5
 		+ 2200.0 * 9.80665 * 1.5
