@@ -100,7 +100,15 @@ func spawn_debris() -> void:
 
 	get_parent().add_child(debris)
 	debris.global_transform = global_transform
-	debris.apply_central_impulse(Vector3(0.0, -0.2, 0.0))
+	var direction_seed: int = absi(block_id.hash())
+	var angle: float = float(direction_seed % 6283) / 1000.0
+	var sideways := Vector3(cos(angle), 0.0, sin(angle))
+	debris.apply_central_impulse(sideways * mass_kg * 0.10 + Vector3(0.0, mass_kg * 0.025, 0.0))
+	debris.apply_torque_impulse(Vector3(
+		float((direction_seed % 7) - 3),
+		float((direction_seed % 5) - 2),
+		float((direction_seed % 11) - 5)
+	) * mass_kg * 0.08)
 	queue_free()
 
 
