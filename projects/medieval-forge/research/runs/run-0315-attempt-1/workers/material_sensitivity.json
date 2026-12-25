@@ -1,0 +1,1097 @@
+{
+  "cases": 150,
+  "generated_utc": "2026-12-25T11:20:07.099138+00:00",
+  "git_sha": "c2e36e5a5a0a4b27e7a1e7d9c85e813e3a286077",
+  "github_run_id": "51776855494",
+  "interpretation": "Shows how the prototype's simplified compressive capacity changes with stone strength, bearing area, and joint efficiency. Values are test inputs, not a regional material-property database.",
+  "parameters": {
+    "bearing_area_m2": [
+      0.16,
+      0.36,
+      0.64,
+      0.92,
+      1.0
+    ],
+    "compressive_strength_pa": [
+      5000000.0,
+      10000000.0,
+      20000000.0,
+      30000000.0,
+      50000000.0,
+      80000000.0
+    ],
+    "joint_efficiency": [
+      0.1,
+      0.22,
+      0.4,
+      0.65,
+      1.0
+    ],
+    "tested_heights_blocks": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ]
+  },
+  "results": [
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 80000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 2
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 176000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 8
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 320000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 8
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 520000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 180000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 8
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 396000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 720000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1170000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 320000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 8
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 704000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1280000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 2080000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 3200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 460000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1012000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1840000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 2990000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 4600000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 500000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 1100000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 2000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 3250000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 5000000.0,
+      "effective_capacity_n": 5000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 160000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 4
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 352000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 640000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 1040000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 1600000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 360000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 792000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 1440000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 2340000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 3600000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 640000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 1408000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 2560000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 4160000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 6400000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 920000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 2024000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 3680000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 5980000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 9200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 1000000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 2200000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 4000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 6500000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 10000000.0,
+      "effective_capacity_n": 10000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 320000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 8
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 704000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 1280000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 2080000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 3200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 720000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 1584000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 2880000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 4680000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 7200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 1280000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 2816000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 5120000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 8320000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 12800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 1840000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 4048000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 7360000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 11960000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 18400000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 2000000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 4400000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 8000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 13000000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 20000000.0,
+      "effective_capacity_n": 20000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 480000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 16
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 1056000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 1920000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 3120000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 4800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 1080000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 2376000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 4320000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 7020000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 10800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 1920000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 4224000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 7680000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 12480000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 19200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 2760000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 6072000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 11040000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 17940000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 27600000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 3000000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 6600000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 12000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 19500000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 30000000.0,
+      "effective_capacity_n": 30000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 800000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 1760000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 3200000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 5200000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 8000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 1800000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 64
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 3960000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 7200000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 11700000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 18000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 3200000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 7040000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 12800000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 20800000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 32000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 4600000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 10120000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 18400000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 29900000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 46000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 5000000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 11000000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 20000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 32500000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 50000000.0,
+      "effective_capacity_n": 50000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 1280000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 32
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 2816000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 5120000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 8320000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.16,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 12800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 2880000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 6336000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 11520000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 18720000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.36,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 28800000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 5120000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 11264000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 20480000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 33280000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.64,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 51200000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 7360000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 16192000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 29440000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 47840000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 0.92,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 73600000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 8000000.0,
+      "joint_efficiency": 0.1,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 17600000.0,
+      "joint_efficiency": 0.22,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 32000000.0,
+      "joint_efficiency": 0.4,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 52000000.0,
+      "joint_efficiency": 0.65,
+      "max_stable_test_height_blocks": 128
+    },
+    {
+      "bearing_area_m2": 1.0,
+      "compressive_strength_pa": 80000000.0,
+      "effective_capacity_n": 80000000.0,
+      "joint_efficiency": 1.0,
+      "max_stable_test_height_blocks": 128
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Parameter sweep under the current vertical-column assumptions.",
+  "title": "Material and mortar sensitivity sweep",
+  "worker": "material_sensitivity"
+}
