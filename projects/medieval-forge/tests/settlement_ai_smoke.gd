@@ -26,6 +26,28 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	for agent in agents:
+		for pivot_name in ["ArmPivotLeft", "ArmPivotRight", "LegPivotLeft", "LegPivotRight"]:
+			if agent.get_node_or_null(pivot_name) == null:
+				push_error("%s is missing animated limb pivot %s." % [agent.agent_id, pivot_name])
+				quit(1)
+				return
+
+	mason.velocity = Vector3(2.8, 0.0, 0.0)
+	mason._update_locomotion_animation(0.1)
+	var left_arm := mason.get_node("ArmPivotLeft") as Node3D
+	var stride_angle := absf(left_arm.rotation.x)
+	if stride_angle < 0.05:
+		push_error("Moving settlers should animate their arms and legs.")
+		quit(1)
+		return
+	mason.velocity = Vector3.ZERO
+	mason._update_locomotion_animation(0.1)
+	if absf(left_arm.rotation.x) >= stride_angle:
+		push_error("Settler limbs should ease back to an idle pose when stopped.")
+		quit(1)
+		return
+
 	if mason.get_skill_level("building") != 1:
 		push_error("New mason should start at building skill level 1.")
 		quit(1)
@@ -47,5 +69,5 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("Settlement AI smoke test passed | agents=3 | mason skill progression and stockpile checks passed.")
+	print("Settlement AI smoke test passed | agents=3 | limb gait, skill progression and stockpile checks passed.")
 	quit(0)
