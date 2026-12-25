@@ -92,6 +92,7 @@ static func build_arch(
 			assembly, index, x0, x1, span_m, rise_m,
 			ring_thickness_m, depth_m, material_type
 		)
+	_add_thrust_line_overlay(assembly, structural_result["samples"], depth_m)
 
 	return {
 		"assembly": assembly,
