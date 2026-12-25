@@ -24,6 +24,9 @@ var _skill_xp: Dictionary = {
 	"defence": 0.0
 }
 var _name_label: Label3D
+var _arm_pivots: Array[Node3D] = []
+var _leg_pivots: Array[Node3D] = []
+var _walk_cycle: float = 0.0
 
 
 func configure(
@@ -76,6 +79,7 @@ func _physics_process(delta: float) -> void:
 			_tick_guard(delta)
 
 	move_and_slide()
+	_update_locomotion_animation(delta)
 
 
 func award_skill(skill_name: String, experience: float) -> void:
@@ -270,6 +274,26 @@ func _move_toward(target: Vector3) -> bool:
 	return false
 
 
+func _update_locomotion_animation(delta: float) -> void:
+	if _arm_pivots.size() != 2 or _leg_pivots.size() != 2:
+		return
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if horizontal_speed > 0.12:
+		_walk_cycle += delta * horizontal_speed * 3.6
+		var stride_strength := clampf(horizontal_speed / WALK_SPEED, 0.25, 1.0)
+		var swing := sin(_walk_cycle) * 0.48 * stride_strength
+		_arm_pivots[0].rotation.x = -swing
+		_arm_pivots[1].rotation.x = swing
+		_leg_pivots[0].rotation.x = swing
+		_leg_pivots[1].rotation.x = -swing
+	else:
+		for pivot in _arm_pivots:
+			pivot.rotation.x = move_toward(pivot.rotation.x, 0.0, delta * 3.5)
+		for pivot in _leg_pivots:
+			pivot.rotation.x = move_toward(pivot.rotation.x, 0.0, delta * 3.5)
+
+
 func _stop_horizontal() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -317,22 +341,42 @@ func _build_visuals() -> void:
 	_add_mesh("Cap", cap_mesh, Vector3(0.0, 2.17, 0.0), cap)
 
 	for side in [-1.0, 1.0]:
+		var side_name := "Left" if side < 0.0 else "Right"
+
+		var arm_pivot := Node3D.new()
+		arm_pivot.name = "ArmPivot%s" % side_name
+		arm_pivot.position = Vector3(side * 0.42, 1.55, 0.0)
+		add_child(arm_pivot)
+		_arm_pivots.append(arm_pivot)
+
 		var arm_mesh := CylinderMesh.new()
 		arm_mesh.top_radius = 0.085
 		arm_mesh.bottom_radius = 0.105
 		arm_mesh.height = 0.82
 		var arm := MeshInstance3D.new()
+		arm.name = "Arm"
 		arm.mesh = arm_mesh
-		arm.position = Vector3(side * 0.42, 1.18, 0.0)
+		arm.position = Vector3(0.0, -0.41, 0.0)
 		arm.rotation.z = side * deg_to_rad(-12.0)
 		arm.material_override = tunic
-		add_child(arm)
+		arm_pivot.add_child(arm)
+
+		var leg_pivot := Node3D.new()
+		leg_pivot.name = "LegPivot%s" % side_name
+		leg_pivot.position = Vector3(side * 0.15, 0.77, 0.0)
+		add_child(leg_pivot)
+		_leg_pivots.append(leg_pivot)
 
 		var leg_mesh := CylinderMesh.new()
 		leg_mesh.top_radius = 0.10
 		leg_mesh.bottom_radius = 0.12
 		leg_mesh.height = 0.74
-		_add_mesh("Leg", leg_mesh, Vector3(side * 0.15, 0.40, 0.0), leather)
+		var leg := MeshInstance3D.new()
+		leg.name = "Leg"
+		leg.mesh = leg_mesh
+		leg.position = Vector3(0.0, -0.37, 0.0)
+		leg.material_override = leather
+		leg_pivot.add_child(leg)
 
 	_name_label = Label3D.new()
 	_name_label.name = "AgentName"
