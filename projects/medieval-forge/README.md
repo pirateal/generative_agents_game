@@ -56,6 +56,10 @@ projects/medieval-forge/
   project.godot
 ```
 
+## MatrixFlow research track
+
+MatrixFlow may later act as a deterministic compute/controller layer for large construction grids and structural updates. The first implementation remains an ordinary CPU reference solver. See [MatrixFlow integration notes](docs/MATRIXFLOW_INTEGRATION.md) for the proposed data layout, chunking strategy, and accuracy rules. Jolt remains responsible for rigid-body motion and collision response.
+
 ## Development sequence
 
 1. **Playable construction yard:** movement, block placement, structural checks, collapse.
