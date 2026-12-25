@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out fourteen independent workers, with up to fourteen concurrent
+The workflow fans out fifteen independent workers, with up to fifteen concurrent
 GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency limits):
 
 | Worker | Responsibility | Output |
@@ -29,6 +29,7 @@ GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency lim
 | masonry_stack_sweep | Two- to four-course stacks with eccentric and lateral loads | 1,350 stacks / 2,700 joints |
 | adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
 | combined_contact_sweep | Biaxial moment, vector shear, friction and cohesion | 10,368 cases |
+| two_block_lateral_sweep | Horizontal load path through upper joint and lower footing | 9,720 cases |
 | adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
@@ -72,6 +73,7 @@ the compute farm; the repository is the persistent source and evidence store.
 - Joint research tests a single planar interface; the new stack worker accumulates free-body resultants through a centred vertical course stack. Neither is yet a non-linear side-contact solver or global arch mechanism solver.
 - The adjacent-column worker tests static gravity load redistribution through unequal piers and a shared lintel; it does not test beam bending or lateral loads.
 - The combined-contact worker exercises a single planar interface under biaxial pressure and two-axis shear. It deliberately flags partial-contact cases as unresolved.
+- The two-block worker follows horizontal shear and overturning through the upper interface and lower footing; it is static and does not model rotation or rocking.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.
 - CPU timing varies with hosted runner contention.
