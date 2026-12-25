@@ -339,5 +339,95 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var two_courses: Array[Dictionary] = [
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0,
+			"weight_n": 10000.0, "vertical_load_n": 20000.0
+		}
+	]
+	var two_course_result: Dictionary = ArchSolverScript.evaluate_masonry_stack(two_courses)
+	if two_course_result.has("error") or int(two_course_result["joint_count"]) != 1:
+		push_error("Two-course masonry stack did not return one valid interface.")
+		quit(1)
+		return
+	var two_course_joint: Dictionary = two_course_result["joints"][0]
+	if not is_equal_approx(float(two_course_joint["normal_force_n"]), 30000.0):
+		push_error("Two-course stack vertical resultant is incorrect.")
+		quit(1)
+		return
+	if not bool(two_course_result["stable"]):
+		push_error("Centred two-course stack should pass its interface check.")
+		quit(1)
+		return
+
+	var three_courses: Array[Dictionary] = [
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0,
+			"weight_n": 10000.0, "lateral_load_n": 1000.0,
+			"lateral_load_height_m": 1.0
+		}
+	]
+	var three_course_result: Dictionary = ArchSolverScript.evaluate_masonry_stack(three_courses)
+	if three_course_result.has("error") or int(three_course_result["joint_count"]) != 2:
+		push_error("Three-course masonry stack did not return two interfaces.")
+		quit(1)
+		return
+	var lower_stack_joint: Dictionary = three_course_result["joints"][0]
+	var upper_stack_joint: Dictionary = three_course_result["joints"][1]
+	if (
+		not is_equal_approx(float(lower_stack_joint["normal_force_n"]), 20000.0)
+		or not is_equal_approx(float(lower_stack_joint["moment_nm"]), 3000.0)
+		or not is_equal_approx(float(upper_stack_joint["moment_nm"]), 1000.0)
+	):
+		push_error("Three-course stack did not accumulate forces and moments down the stack.")
+		quit(1)
+		return
+
+	var eccentric_courses: Array[Dictionary] = [
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0,
+			"weight_n": 20000.0, "vertical_load_n": 100000.0,
+			"vertical_load_eccentricity_m": 0.60
+		}
+	]
+	var eccentric_stack: Dictionary = ArchSolverScript.evaluate_masonry_stack(eccentric_courses)
+	var eccentric_contact: Dictionary = eccentric_stack["joints"][0]["contact"]
+	if (
+		str(eccentric_contact["contact_state"]) != "partial_compression"
+		or not bool(eccentric_contact["stable"])
+	):
+		push_error("Eccentric masonry stack did not detect partial compression.")
+		quit(1)
+		return
+
+	var sliding_courses: Array[Dictionary] = [
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0,
+			"weight_n": 10000.0, "lateral_load_n": 10000.0,
+			"lateral_load_height_m": 0.10
+		}
+	]
+	var sliding_stack: Dictionary = ArchSolverScript.evaluate_masonry_stack(
+		sliding_courses, 0.30
+	)
+	var sliding_contact: Dictionary = sliding_stack["joints"][0]["contact"]
+	if bool(sliding_contact["sliding_ok"]) or bool(sliding_stack["stable"]):
+		push_error("Masonry stack should fail when inter-course friction is exceeded.")
+		quit(1)
+		return
+
+	var invalid_stack: Dictionary = ArchSolverScript.evaluate_masonry_stack([
+		{"height_m": 2.0, "width_m": 2.0, "depth_m": 1.0, "weight_n": 1000.0}
+	])
+	if not invalid_stack.has("error"):
+		push_error("Masonry stack should reject a single course.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript arch thrust-line and abutment tests passed.")
 	quit(0)
