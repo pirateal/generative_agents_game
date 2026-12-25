@@ -13,7 +13,7 @@
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
 - [ ] Eccentric loading and rocking.
-- [ ] Friction and mortar cohesion.
+- [ ] Friction, mortar cohesion, and sliding resistance.
 - [ ] Material database for sandstone, limestone, granite, brick, and timber.
 - [ ] Foundation and soil bearing.
 - [ ] Damage states: sound, cracked, loosened, failed.
