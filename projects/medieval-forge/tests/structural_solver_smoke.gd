@@ -541,7 +541,15 @@ func _initialize() -> void:
 	]
 	var bonded_stack := SolverScript.simulate_bonded_masonry_stack_rocking(
 		bonded_courses, 0.0, 0.4, 1, -1.0, 0.0, 0.005,
-		0.60, 0.0, 20000000.0, 9.80665, 0.001, 5.0
+		0.60, 0.0, 20000000.0, 9.80665, 0.0001, 5.0
+	)
+	print(
+		"BONDED STACK METRICS | energy=%.6f J | force=%.9f N | moment=%.9f N*m"
+		% [
+			float(bonded_stack["energy_balance_residual_j"]),
+			float(bonded_stack["maximum_interface_force_residual_n"]),
+			float(bonded_stack["maximum_interface_moment_residual_nm"])
+		]
 	)
 	if (
 		int(bonded_stack["course_count"]) != 2
