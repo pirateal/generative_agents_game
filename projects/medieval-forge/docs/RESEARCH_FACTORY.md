@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out eighteen independent workers, with up to eighteen concurrent
+The workflow fans out nineteen independent workers, with up to eighteen concurrent
 GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency limits):
 
 | Worker | Responsibility | Output |
@@ -32,8 +32,8 @@ GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency lim
 | two_block_lateral_sweep | Horizontal load path through upper joint and lower footing | 9,720 cases |
 | rigid_block_rocking_sweep | Rigid-body biaxial rocking and sliding threshold | 5,832 cases |
 | rigid_block_dynamic_rocking_sweep | Fixed-toe dynamic rocking with damping and first landing | 432 trajectories |
+| rigid_block_pivot_switching_sweep | Alternating-toe rocking with shape-based restitution and repeated impacts | 432 trajectories |
 | lateral_masonry_column_sweep | Two- to four-course columns with level-specific lateral loads | 1,944 columns / 3,888 joints |
-| adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
@@ -78,7 +78,7 @@ the compute farm; the repository is the persistent source and evidence store.
 - The combined-contact worker exercises a single planar interface under biaxial pressure and two-axis shear. It deliberately flags partial-contact cases as unresolved.
 - The two-block worker follows horizontal shear and overturning through the upper interface and lower footing; it is static and does not model rotation or rocking.
 - The rigid-block worker tests quasi-static rocking onset and a linear biaxial interaction.
-- The dynamic-rocking worker integrates one fixed-pivot episode with symplectic Euler and a perfectly inelastic first landing; it does not switch pivots, calculate restitution or simulate repeated impacts.
+- The fixed-toe dynamic-rocking worker integrates one pivot episode with symplectic Euler and a perfectly inelastic first landing. The alternating-pivot worker switches toes using a rectangular-block geometry restitution map and tracks repeated impacts and energy loss. Both remain single-block 2D reference models; neither models sliding, deformation, block-block impact or 3D rocking.
 - The lateral-column worker checks the distinct shear carried by each interface when horizontal loads act at different course heights; it does not simulate rotations or dynamic collapse.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.
@@ -100,7 +100,9 @@ the compute farm; the repository is the persistent source and evidence store.
 
 After this foundation, delegate these work streams in order:
 
-1. Interactive voussoir placement, arch thrust, vaults, buttresses, and abutment reactions.
+1. Deterministic block-to-block impact/contact and an analytical collision benchmark.
+2. Two-block and multi-course rocking with force and moment conservation.
+3. Interactive voussoir placement, arch thrust, vaults, buttresses, and abutment reactions.
 2. Friction, lateral loading, sliding, overturning, and wall stability.
 3. Deformable soil, foundations, settlement, and water interaction.
 4. Timber beams, scaffolds, cranes, and temporary works.

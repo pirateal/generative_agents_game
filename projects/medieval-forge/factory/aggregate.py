@@ -73,6 +73,14 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"{data.get('unstable_ending_count', 0)}; maximum energy residual: "
                 f"{data.get('maximum_absolute_energy_balance_residual_j', 0.0):.6f} J"
             )
+        elif worker == "rigid_block_pivot_switching_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; states: {data.get('state_counts', {})}; "
+                f"impacts / pivot switches: {data.get('total_impact_count', 0)}; "
+                f"repeated-impact cases: {data.get('cases_with_multiple_impacts', 0)}; "
+                f"maximum energy residual: "
+                f"{data.get('maximum_absolute_energy_balance_residual_j', 0.0):.6f} J"
+            )
         elif worker == "lateral_masonry_column_sweep":
             lines.append(
                 f"- Columns: {data.get('cases', 0)}; joints checked: "
@@ -187,6 +195,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "combined_contact_sweep", "two_block_lateral_sweep",
         "rigid_block_rocking_sweep", "lateral_masonry_column_sweep",
         "rigid_block_dynamic_rocking_sweep",
+        "rigid_block_pivot_switching_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
@@ -202,10 +211,11 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "capacity. The reference solver now supports grid-aligned vertical multi-contact "
         "load sharing, eccentric compression-only bearing, rigid footing full/partial/no "
         "contact, a provisional settlement proxy, four arch centreline families, single-joint friction, multi-course stack equilibrium, "
-        "a biaxial combined-load contact primitive, and two-block lateral load transfer. "
-        "Detailed voussoir-face compatibility, block rotation, hinge formation, vault contact, "
-        "rocking, pier bending, lateral loading, deformable soil, and material ageing "
-        "remain unimplemented.", "",
+        "a biaxial combined-load contact primitive, two-block lateral load transfer, and "
+        "Detailed voussoir-face compatibility, block-to-block collision, three-dimensional "
+        "rocking, hinge formation, vault contact, pier bending, deformable soil, and "
+        "material ageing remain unimplemented. Alternating-toe rocking is currently "
+        "a single-block reference experiment and is not yet the live masonry collapse solver.", "",
         "## Next implementation gates", "",
         "1. Add two/three-block rocking and rotation thresholds from the contact edge.",
         "2. Validate rigid-body rocking and hinge mechanisms against independent analytical free-body cases.",

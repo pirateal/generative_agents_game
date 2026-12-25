@@ -1,7 +1,7 @@
 {
   "factory": "Medieval Forge CPU Research Factory",
   "version": 1,
-  "execution": "GitHub Actions matrix workers on hosted CPU runners (18-way fan-out; subject to repository/account concurrency limits)",
+  "execution": "GitHub Actions matrix workers on hosted CPU runners (19-worker catalogue; up to 18 concurrent jobs, subject to repository/account limits)",
   "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
   "active_workers": [
     {
@@ -93,10 +93,14 @@
       "id": "rigid_block_dynamic_rocking_sweep",
       "role": "Dynamic masonry contact mechanics",
       "objective": "Sweep single-toe fixed-pivot block rocking with inertia, gravity, horizontal load, viscous damping and first landing; check energy balance and classify return versus overturning."
+    },
+    {
+      "id": "rigid_block_pivot_switching_sweep",
+      "role": "Dynamic masonry contact mechanics",
+      "objective": "Sweep alternating-toe rocking with geometry-based impact restitution, damping and repeated impacts; check pivot-switch counts and energy balance."
     }
   ],
   "next_work_queue": [
-    "Add pivot switching and restitution for a block that rocks from one toe to the other; validate angular momentum and energy loss at each impact.",
     "Add deterministic block-to-block impact/contact with an analytical collision benchmark.",
     "Extend time-domain rocking to a two-block column and multi-course stack; verify force and moment conservation at every interface.",
     "Connect validated runtime rocking/collapse events to the Godot rigid-body handoff behind an explicit gameplay setting.",
@@ -137,6 +141,7 @@
     "Added a 432-case dynamic rocking CPU sweep.",
     "Added a fixed-toe time-domain rocking prototype with symplectic Euler integration, angular inertia, gravity and viscous damping.",
     "Added tests for static rocking threshold, subcritical return, supercritical overturning, energy accounting, damping and time-step convergence.",
-    "Added an 432-trajectory CPU rocking sweep using a 1 ms integration step."
+    "Added an 432-trajectory CPU rocking sweep using a 1 ms integration step.",
+    "Added a 432-trajectory CPU worker for alternating-toe rocking, geometry-based restitution, repeated impacts and energy accounting."
   ]
 }

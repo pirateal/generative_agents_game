@@ -17,6 +17,7 @@ from tools.structural_model import (
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
     simulate_rigid_block_rocking,
+    simulate_rigid_block_pivot_switching,
 )
 from tools.arch_model import (
     ArchPointLoad,
@@ -1502,6 +1503,120 @@ def rigid_block_dynamic_rocking_sweep() -> dict[str, Any]:
     }
 
 
+
+def rigid_block_pivot_switching_sweep() -> dict[str, Any]:
+    """Sweep alternating-toe rocking, impact restitution and repeated landings."""
+    masses = (100.0, 500.0)
+    widths = (0.5, 1.0)
+    heights = (1.0, 2.0, 4.0)
+    horizontal_forces = (0.0, 1000.0, 5000.0)
+    initial_velocities = (0.4, 0.8, 1.5)
+    load_height_ratios = (0.5, 1.0)
+    damping_values = (0.0, 50.0)
+    rows = []
+    state_counts = {"resting": 0, "rocking": 0, "settled": 0, "overturning": 0}
+    maximum_abs_energy_residual = 0.0
+    maximum_steps = 0
+    total_impacts = 0
+    cases_with_impacts = 0
+    cases_with_multiple_impacts = 0
+    maximum_impacts = 0
+    outputs_finite = True
+    pivot_counts_match = True
+    restitution_values_valid = True
+
+    for mass in masses:
+        for width in widths:
+            for height in heights:
+                for force in horizontal_forces:
+                    for initial_velocity in initial_velocities:
+                        for height_ratio in load_height_ratios:
+                            for damping in damping_values:
+                                result = simulate_rigid_block_pivot_switching(
+                                    mass_kg=mass,
+                                    width_m=width,
+                                    height_m=height,
+                                    horizontal_force_n=force,
+                                    load_height_m=height * height_ratio,
+                                    initial_angular_velocity_rad_s=initial_velocity,
+                                    damping_nms=damping,
+                                    time_step_s=0.002,
+                                    duration_s=5.0,
+                                )
+                                state = str(result["state"])
+                                state_counts[state] += 1
+                                impact_count = int(result["impact_count"])
+                                pivot_switch_count = int(result["pivot_switch_count"])
+                                residual = abs(float(result["energy_balance_residual_j"]))
+                                restitution = float(result["impact_restitution"])
+                                maximum_abs_energy_residual = max(
+                                    maximum_abs_energy_residual, residual
+                                )
+                                maximum_steps = max(maximum_steps, int(result["integration_steps"]))
+                                total_impacts += impact_count
+                                cases_with_impacts += int(impact_count > 0)
+                                cases_with_multiple_impacts += int(impact_count > 1)
+                                maximum_impacts = max(maximum_impacts, impact_count)
+                                pivot_counts_match = pivot_counts_match and impact_count == pivot_switch_count
+                                restitution_values_valid = restitution_values_valid and 0.0 <= restitution <= 1.0
+                                outputs_finite = outputs_finite and all(
+                                    math.isfinite(float(result[key]))
+                                    for key in (
+                                        "final_angle_rad", "maximum_angle_rad",
+                                        "final_angular_velocity_rad_s", "impact_restitution",
+                                        "energy_balance_residual_j", "impact_energy_loss_j",
+                                        "external_work_j", "damping_energy_j",
+                                    )
+                                )
+                                rows.append({
+                                    "mass_kg": mass,
+                                    "width_m": width,
+                                    "height_m": height,
+                                    "horizontal_force_n": force,
+                                    "initial_angular_velocity_rad_s": initial_velocity,
+                                    "load_height_ratio": height_ratio,
+                                    "damping_nms": damping,
+                                    "state": state,
+                                    "impact_restitution": restitution,
+                                    "impact_count": impact_count,
+                                    "pivot_switch_count": pivot_switch_count,
+                                    "maximum_angle_rad": result["maximum_angle_rad"],
+                                    "final_angle_rad": result["final_angle_rad"],
+                                    "final_angular_velocity_rad_s": result["final_angular_velocity_rad_s"],
+                                    "impact_energy_loss_j": result["impact_energy_loss_j"],
+                                    "energy_balance_residual_j": result["energy_balance_residual_j"],
+                                    "integration_steps": result["integration_steps"],
+                                })
+
+    return {
+        "worker": "rigid_block_pivot_switching_sweep",
+        "title": "Alternating-pivot rigid-block rocking and restitution sweep",
+        "scope": (
+            "Single rigid rectangular block in 2D, alternating between ground toes "
+            "with geometry-based impact restitution, optional damping and repeated "
+            "landings. Sliding, deformation, block-block impact and 3D rocking are excluded."
+        ),
+        "cases": len(rows),
+        "state_counts": state_counts,
+        "total_impact_count": total_impacts,
+        "cases_with_impacts": cases_with_impacts,
+        "cases_with_multiple_impacts": cases_with_multiple_impacts,
+        "maximum_impacts_per_case": maximum_impacts,
+        "maximum_absolute_energy_balance_residual_j": maximum_abs_energy_residual,
+        "maximum_integration_steps": maximum_steps,
+        "all_outputs_finite": outputs_finite,
+        "all_pivot_counts_match": pivot_counts_match,
+        "all_restitution_values_valid": restitution_values_valid,
+        "results": rows,
+        "interpretation": (
+            "Measures toe-to-toe pivot switching, shape-based restitution, impact "
+            "energy loss, damping and repeated rocking cycles across 432 bounded CPU "
+            "trajectories. It is a single-block reference model, not a masonry-stack "
+            "or real-structure certification model."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1521,6 +1636,7 @@ WORKER_FUNCTIONS = {
     "rigid_block_rocking_sweep": rigid_block_rocking_sweep,
     "lateral_masonry_column_sweep": lateral_masonry_column_sweep,
     "rigid_block_dynamic_rocking_sweep": rigid_block_dynamic_rocking_sweep,
+    "rigid_block_pivot_switching_sweep": rigid_block_pivot_switching_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1612,6 +1728,18 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
             f"- Stable endings: {result['stable_ending_count']}",
             f"- Unstable endings: {result['unstable_ending_count']}",
             f"- Maximum energy-balance residual: {result['maximum_absolute_energy_balance_residual_j']:.6f} J",
+            f"- All outputs finite: {result['all_outputs_finite']}",
+        ])
+    elif name == "rigid_block_pivot_switching_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Rocking states: {result['state_counts']}",
+            f"- Total impacts / pivot switches: {result['total_impact_count']}",
+            f"- Cases with repeated impacts: {result['cases_with_multiple_impacts']}",
+            f"- Maximum impacts in one case: {result['maximum_impacts_per_case']}",
+            f"- Maximum energy-balance residual: {result['maximum_absolute_energy_balance_residual_j']:.6f} J",
+            f"- All pivot counts match: {result['all_pivot_counts_match']}",
+            f"- All restitution values valid: {result['all_restitution_values_valid']}",
             f"- All outputs finite: {result['all_outputs_finite']}",
         ])
     elif name == "lateral_masonry_column_sweep":

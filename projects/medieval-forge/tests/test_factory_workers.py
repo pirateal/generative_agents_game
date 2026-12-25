@@ -14,6 +14,7 @@ from factory.worker import (
     rigid_block_rocking_sweep,
     lateral_masonry_column_sweep,
     rigid_block_dynamic_rocking_sweep,
+    rigid_block_pivot_switching_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -25,9 +26,9 @@ from factory.worker import (
 
 
 class ResearchFactoryTests(unittest.TestCase):
-    def test_worker_queue_contains_eleven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 18)
-        self.assertEqual(len(set(WORKERS)), 18)
+    def test_worker_queue_contains_nineteen_cpu_workers(self):
+        self.assertEqual(len(WORKERS), 19)
+        self.assertEqual(len(set(WORKERS)), 19)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -88,6 +89,20 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["stable_ending_count"], 0)
         self.assertTrue(result["all_outputs_finite"])
         self.assertLess(result["maximum_absolute_energy_balance_residual_j"], 5.0)
+
+    def test_pivot_switching_sweep_tracks_repeated_impacts_and_energy(self):
+        result = rigid_block_pivot_switching_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 432)
+        self.assertEqual(sum(result["state_counts"].values()), result["cases"])
+        self.assertGreater(result["total_impact_count"], 0)
+        self.assertGreater(result["cases_with_impacts"], 0)
+        self.assertGreater(result["cases_with_multiple_impacts"], 0)
+        self.assertGreaterEqual(result["maximum_impacts_per_case"], 2)
+        self.assertTrue(result["all_pivot_counts_match"])
+        self.assertTrue(result["all_restitution_values_valid"])
+        self.assertTrue(result["all_outputs_finite"])
+        self.assertLess(result["maximum_absolute_energy_balance_residual_j"], 10.0)
 
     def test_lateral_masonry_column_sweep_checks_each_course_interface(self):
         result = lateral_masonry_column_sweep()

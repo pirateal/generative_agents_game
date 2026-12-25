@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# Retain only the newest validation run for this branch.
+concurrency:
+  group: medieval-forge-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   structural-model-tests:
     name: Structural model (CPU)

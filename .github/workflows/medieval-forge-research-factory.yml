@@ -45,6 +45,7 @@ jobs:
           - rigid_block_rocking_sweep
           - lateral_masonry_column_sweep
           - rigid_block_dynamic_rocking_sweep
+          - rigid_block_pivot_switching_sweep
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
