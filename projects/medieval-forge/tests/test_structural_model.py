@@ -1,6 +1,6 @@
 import unittest
 
-from tools.structural_model import Block, evaluate_structure
+from tools.structural_model import Block, evaluate_combined_contact, evaluate_structure
 
 
 class StructuralModelTests(unittest.TestCase):
@@ -188,6 +188,78 @@ class StructuralModelTests(unittest.TestCase):
             evaluate_structure([
                 Block("same", (0, 0, 0)), Block("same", (2, 0, 0))
             ])
+
+    def test_combined_contact_biaxial_pressure_and_shear(self):
+        result = evaluate_combined_contact(
+            normal_force_n=100_000.0,
+            shear_x_n=30_000.0,
+            shear_z_n=40_000.0,
+            moment_x_nm=-20_000.0,
+            moment_z_nm=10_000.0,
+            width_m=2.0,
+            depth_m=2.0,
+            friction_coefficient=0.60,
+        )
+        self.assertEqual(result["contact_state"], "full_compression")
+        self.assertAlmostEqual(result["eccentricity_x_m"], 0.1)
+        self.assertAlmostEqual(result["eccentricity_z_m"], 0.2)
+        self.assertAlmostEqual(result["minimum_pressure_pa"], 2500.0)
+        self.assertAlmostEqual(result["maximum_pressure_pa"], 47500.0)
+        self.assertAlmostEqual(result["shear_demand_n"], 50000.0)
+        self.assertAlmostEqual(result["shear_capacity_n"], 60000.0)
+        self.assertTrue(result["bearing_ok"])
+        self.assertTrue(result["sliding_ok"])
+        self.assertTrue(result["stable"])
+
+    def test_combined_contact_requires_partial_contact_for_large_biaxial_moment(self):
+        result = evaluate_combined_contact(
+            100_000.0, 0.0, 0.0, 0.0, 100_000.0, 2.0, 2.0
+        )
+        self.assertEqual(result["contact_state"], "partial_contact_required")
+        self.assertFalse(result["bearing_ok"])
+        self.assertFalse(result["stable"])
+        self.assertLess(result["minimum_pressure_pa"], 0.0)
+
+    def test_combined_contact_sliding_failure_uses_vector_shear_magnitude(self):
+        result = evaluate_combined_contact(
+            100_000.0, 40_000.0, 40_000.0, 0.0, 0.0, 2.0, 1.0,
+            friction_coefficient=0.50,
+        )
+        self.assertAlmostEqual(result["shear_demand_n"], (40_000.0**2 * 2.0) ** 0.5)
+        self.assertAlmostEqual(result["shear_capacity_n"], 50_000.0)
+        self.assertFalse(result["sliding_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_combined_contact_cohesion_adds_area_dependent_capacity(self):
+        without = evaluate_combined_contact(
+            100_000.0, 55_000.0, 0.0, 0.0, 0.0, 2.0, 1.0,
+            friction_coefficient=0.50,
+        )
+        with_cohesion = evaluate_combined_contact(
+            100_000.0, 55_000.0, 0.0, 0.0, 0.0, 2.0, 1.0,
+            friction_coefficient=0.50, cohesion_pa=3_000.0,
+        )
+        self.assertFalse(without["sliding_ok"])
+        self.assertTrue(with_cohesion["sliding_ok"])
+        self.assertAlmostEqual(with_cohesion["cohesion_capacity_n"], 6_000.0)
+
+    def test_combined_contact_open_joint_has_zero_shear_capacity(self):
+        result = evaluate_combined_contact(
+            0.0, 1000.0, 500.0, 0.0, 0.0, 2.0, 1.0
+        )
+        self.assertEqual(result["contact_state"], "open")
+        self.assertEqual(result["shear_capacity_n"], 0.0)
+        self.assertEqual(result["sliding_safety_factor"], 0.0)
+        self.assertFalse(result["stable"])
+
+    def test_combined_contact_rejects_invalid_parameters(self):
+        with self.assertRaisesRegex(ValueError, "contact dimensions"):
+            evaluate_combined_contact(1000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+        with self.assertRaisesRegex(ValueError, "friction and cohesion"):
+            evaluate_combined_contact(
+                1000.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+                friction_coefficient=-0.1,
+            )
 
     def test_invalid_material_parameters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "mass_kg must be positive"):
