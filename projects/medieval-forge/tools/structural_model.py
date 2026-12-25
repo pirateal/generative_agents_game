@@ -570,10 +570,24 @@ def evaluate_lateral_masonry_column(
         "base_overturning_moment_x_nm": base_moment_x,
         "base_overturning_moment_z_nm": base_moment_z,
         "footing_contact": footing,
-        "all_horizontal_forces_conserved": all(
-            item["shear_x_n"] == total_shear_x
-            and item["shear_z_n"] == total_shear_z
-            for item in joint_results
+        "all_horizontal_forces_conserved": (
+            all(
+                abs(
+                    item["shear_x_n"] - sum(
+                        course.lateral_force_x_n
+                        for course in course_list[item["upper_course_index"]:]
+                    )
+                ) < 1e-8
+                and abs(
+                    item["shear_z_n"] - sum(
+                        course.lateral_force_z_n
+                        for course in course_list[item["upper_course_index"]:]
+                    )
+                ) < 1e-8
+                for item in joint_results
+            )
+            and abs(total_shear_x - sum(c.lateral_force_x_n for c in course_list)) < 1e-8
+            and abs(total_shear_z - sum(c.lateral_force_z_n for c in course_list)) < 1e-8
         ),
         "stable_joint_count": sum(bool(item["stable"]) for item in joint_results),
         "failed_joint_count": sum(not bool(item["stable"]) for item in joint_results),
