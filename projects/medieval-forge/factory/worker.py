@@ -1,0 +1,307 @@
+"""CPU research workers for Medieval Forge."""
+from __future__ import annotations
+import argparse
+import json
+import os
+import random
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from tools.structural_model import Block, evaluate_structure
+
+WORKERS = (
+    "load_path_scaling", "material_sensitivity",
+    "masonry_contact_topology", "world_chunking", "cpu_scale_benchmark",
+)
+
+
+def _stack(height: int, mass_kg: float = 2200.0,
+           strength_pa: float = 30.0e6, area_m2: float = 0.92,
+           joint_efficiency: float = 0.22) -> list[Block]:
+    return [
+        Block(f"block_{i}", (0, i, 0), mass_kg, strength_pa, area_m2, joint_efficiency)
+        for i in range(height)
+    ]
+
+
+def load_path_scaling() -> dict[str, Any]:
+    heights = (1, 2, 4, 8, 16, 32, 64, 128, 192, 256)
+    masses = (500.0, 1200.0, 2200.0, 4000.0)
+    rows = []
+    for mass in masses:
+        for height in heights:
+            result = evaluate_structure(_stack(height, mass_kg=mass))
+            base = result["block_0"]
+            expected = height * mass * 9.80665
+            rows.append({
+                "mass_kg_per_block": mass,
+                "height_blocks": height,
+                "foundation_load_n": base["applied_load_n"],
+                "expected_load_n": expected,
+                "load_conserved": abs(float(base["applied_load_n"]) - expected) < 1e-5,
+                "stable_blocks": sum(bool(x["stable"]) for x in result.values()),
+                "total_blocks": height,
+            })
+    return {
+        "worker": "load_path_scaling",
+        "title": "Vertical load-path scaling",
+        "scope": "Current one-dimensional aligned-column reference solver.",
+        "cases": len(rows),
+        "all_loads_conserved": all(row["load_conserved"] for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Measures vertical force accumulation and the current solver's "
+            "declared column behaviour. It does not test lateral wall stability."
+        ),
+    }
+
+
+def material_sensitivity() -> dict[str, Any]:
+    strengths = (5e6, 10e6, 20e6, 30e6, 50e6, 80e6)
+    areas = (0.16, 0.36, 0.64, 0.92, 1.0)
+    joints = (0.10, 0.22, 0.40, 0.65, 1.0)
+    heights = (1, 2, 4, 8, 16, 32, 64, 128)
+    rows = []
+    for strength in strengths:
+        for area in areas:
+            for joint in joints:
+                max_stable_height = 0
+                for height in heights:
+                    result = evaluate_structure(_stack(
+                        height, strength_pa=strength,
+                        area_m2=area, joint_efficiency=joint
+                    ))
+                    if all(bool(item["stable"]) for item in result.values()):
+                        max_stable_height = height
+                rows.append({
+                    "compressive_strength_pa": strength,
+                    "bearing_area_m2": area,
+                    "joint_efficiency": joint,
+                    "effective_capacity_n": strength * area * joint,
+                    "max_stable_test_height_blocks": max_stable_height,
+                })
+    return {
+        "worker": "material_sensitivity",
+        "title": "Material and mortar sensitivity sweep",
+        "scope": "Parameter sweep under the current vertical-column assumptions.",
+        "cases": len(rows),
+        "parameters": {
+            "compressive_strength_pa": list(strengths),
+            "bearing_area_m2": list(areas),
+            "joint_efficiency": list(joints),
+            "tested_heights_blocks": list(heights),
+        },
+        "results": rows,
+        "interpretation": (
+            "Shows how the prototype's simplified compressive capacity changes "
+            "with stone strength, bearing area, and joint efficiency. Values are "
+            "test inputs, not a regional material-property database."
+        ),
+    }
+
+
+def _overlap(a_start: float, a_length: float,
+             b_start: float, b_length: float) -> float:
+    return max(0.0, min(a_start + a_length, b_start + b_length)
+               - max(a_start, b_start))
+
+
+def masonry_contact_topology() -> dict[str, Any]:
+    block_length, block_depth = 2.0, 1.0
+    lower = [float(x) for x in range(-12, 13, 2)]
+    upper = {
+        "stack_bond": [float(x) for x in range(-12, 13, 2)],
+        "running_bond": [float(x) for x in range(-11, 12, 2)],
+    }
+    patterns = {}
+    for pattern, starts in upper.items():
+        support_counts, areas, pairs = [], [], 0
+        total_area = 0.0
+        for upper_start in starts:
+            count, area_sum = 0, 0.0
+            for lower_start in lower:
+                overlap = _overlap(upper_start, block_length, lower_start, block_length)
+                if overlap > 1e-9:
+                    count += 1
+                    pairs += 1
+                    area_sum += overlap * block_depth
+            support_counts.append(count)
+            areas.append(area_sum)
+            total_area += area_sum
+        patterns[pattern] = {
+            "upper_blocks": len(starts),
+            "contact_pairs": pairs,
+            "upper_blocks_with_multiple_lower_contacts": sum(n >= 2 for n in support_counts),
+            "maximum_lower_contacts_per_upper": max(support_counts, default=0),
+            "minimum_contact_area_m2": min(areas, default=0.0),
+            "total_interface_area_m2": total_area,
+            "support_counts": support_counts,
+        }
+    return {
+        "worker": "masonry_contact_topology",
+        "title": "Masonry bond contact topology",
+        "scope": "Two-course rectangular footprint overlap study; geometry only.",
+        "block_dimensions_m": {"length": block_length, "depth": block_depth},
+        "patterns": patterns,
+        "interpretation": (
+            "Running bond creates more multi-block interface relationships in "
+            "this idealised layout. This worker does not calculate arch thrust, "
+            "mortar behaviour, friction, bending, or wall capacity."
+        ),
+    }
+
+
+def world_chunking() -> dict[str, Any]:
+    rng = random.Random(20261225)
+    dimensions, edge = (64, 16, 64), 8
+    total = dimensions[0] * dimensions[1] * dimensions[2]
+    occupied_count = int(total * 0.30)
+    dirty_count = int(occupied_count * 0.02)
+    start = time.perf_counter()
+    occupied = set()
+    while len(occupied) < occupied_count:
+        occupied.add((
+            rng.randrange(dimensions[0]),
+            rng.randrange(dimensions[1]),
+            rng.randrange(dimensions[2]),
+        ))
+    dirty = set(rng.sample(sorted(occupied), dirty_count))
+    dirty_chunks = {(x // edge, y // edge, z // edge) for x, y, z in dirty}
+    all_chunks = (
+        ((dimensions[0] + edge - 1) // edge)
+        * ((dimensions[1] + edge - 1) // edge)
+        * ((dimensions[2] + edge - 1) // edge)
+    )
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    return {
+        "worker": "world_chunking",
+        "title": "Construction-world chunking experiment",
+        "scope": "Synthetic occupancy and dirty-cell distribution; CPU only.",
+        "dimensions_cells": list(dimensions),
+        "chunk_edge_cells": edge,
+        "total_cells": total,
+        "occupied_cells": occupied_count,
+        "dirty_cells": dirty_count,
+        "total_chunks": all_chunks,
+        "dirty_chunks": len(dirty_chunks),
+        "dirty_chunk_fraction": len(dirty_chunks) / all_chunks,
+        "dirty_cell_fraction_of_world": dirty_count / total,
+        "measurement_ms": elapsed_ms,
+        "seed": 20261225,
+        "interpretation": (
+            "Estimates how many spatial chunks are touched by a small edit set. "
+            "It is not a benchmark of the final Godot scene or MatrixFlow kernel."
+        ),
+    }
+
+
+def cpu_scale_benchmark() -> dict[str, Any]:
+    sizes = (100, 500, 1000, 2500, 5000, 10000)
+    rows = []
+    for count in sizes:
+        blocks = [Block(f"b{i}", (i, 0, 0)) for i in range(count)]
+        start = time.perf_counter()
+        result = evaluate_structure(blocks)
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        stable_count = sum(bool(item["stable"]) for item in result.values())
+        rows.append({
+            "blocks": count,
+            "elapsed_ms": elapsed_ms,
+            "stable_count": stable_count,
+            "all_stable": stable_count == count,
+        })
+    return {
+        "worker": "cpu_scale_benchmark",
+        "title": "CPU structural reference scaling",
+        "scope": "Python reference solver on independent ground-supported blocks.",
+        "results": rows,
+        "interpretation": (
+            "Provides a local baseline for data structures and bookkeeping. "
+            "Wall-clock values vary with hosted runner load and are not a frame-rate claim."
+        ),
+    }
+
+
+WORKER_FUNCTIONS = {
+    "load_path_scaling": load_path_scaling,
+    "material_sensitivity": material_sensitivity,
+    "masonry_contact_topology": masonry_contact_topology,
+    "world_chunking": world_chunking,
+    "cpu_scale_benchmark": cpu_scale_benchmark,
+}
+WORKERS = tuple(WORKER_FUNCTIONS)
+
+
+def run_worker(name: str) -> dict[str, Any]:
+    if name not in WORKER_FUNCTIONS:
+        raise ValueError(f"Unknown worker {name!r}; expected one of {WORKERS}")
+    return WORKER_FUNCTIONS[name]()
+
+
+def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    result = run_worker(name)
+    result["schema_version"] = 1
+    result["generated_utc"] = datetime.now(timezone.utc).isoformat()
+    result["git_sha"] = os.environ.get("GITHUB_SHA", "local")
+    result["github_run_id"] = os.environ.get("GITHUB_RUN_ID", "local")
+    (output_dir / "result.json").write_text(
+        json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    markdown = [
+        f"# {result['title']}", "",
+        f"- Worker: {name}",
+        f"- Generated: {result['generated_utc']}",
+        f"- Git revision: {result['git_sha']}", "",
+        result.get("scope", ""), "", "## Findings", "",
+        result.get("interpretation", ""), "",
+        "Full machine-readable results are in result.json.", "",
+        "> Research output only. Not structural certification or a claim of real-world safety.",
+    ]
+    if name == "load_path_scaling":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Load conservation: {result['all_loads_conserved']}",
+            "- Sample height range: 1 to 256 blocks",
+        ])
+    elif name == "material_sensitivity":
+        markdown.extend([
+            "", f"- Parameter combinations: {result['cases']}",
+            f"- Material strengths: {len(result['parameters']['compressive_strength_pa'])}",
+            f"- Joint-efficiency values: {len(result['parameters']['joint_efficiency'])}",
+        ])
+    elif name == "masonry_contact_topology":
+        for pattern, values in result["patterns"].items():
+            markdown.append(
+                f"- {pattern}: {values['contact_pairs']} contact pairs; "
+                f"{values['upper_blocks_with_multiple_lower_contacts']} upper "
+                "blocks have multiple lower contacts"
+            )
+    elif name == "world_chunking":
+        markdown.extend([
+            "", f"- Occupied cells: {result['occupied_cells']}",
+            f"- Dirty cells: {result['dirty_cells']}",
+            f"- Dirty chunks: {result['dirty_chunks']} / {result['total_chunks']}",
+            f"- Worker elapsed: {result['measurement_ms']:.3f} ms",
+        ])
+    elif name == "cpu_scale_benchmark":
+        markdown.extend(["", "| Blocks | Elapsed ms | Stable |", "|---:|---:|---:|"])
+        for row in result["results"]:
+            markdown.append(
+                f"| {row['blocks']} | {row['elapsed_ms']:.3f} | {row['stable_count']} |"
+            )
+    (output_dir / "result.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--worker", choices=WORKERS, required=True)
+    parser.add_argument("--output", type=Path, default=Path("worker-output"))
+    args = parser.parse_args()
+    write_worker_output(args.worker, args.output)
+
+
+if __name__ == "__main__":
+    main()
