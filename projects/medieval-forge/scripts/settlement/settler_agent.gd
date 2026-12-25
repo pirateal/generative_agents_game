@@ -6,8 +6,8 @@ const WALK_SPEED: float = 2.8
 
 var agent_id: String = ""
 var role: String = "guard"
-var building_controller: Node
-var settlement_director: Node
+var building_controller
+var settlement_director
 var _spawn_position: Vector3 = Vector3.ZERO
 var _route: Array = []
 var _return_route: Array = []
@@ -29,8 +29,8 @@ var _name_label: Label3D
 func configure(
 	new_id: String,
 	new_role: String,
-	controller: Node,
-	director: Node,
+	controller,
+	director,
 	spawn: Vector3,
 	outbound_route: Array = [],
 	return_route: Array = []
