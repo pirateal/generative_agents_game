@@ -165,6 +165,82 @@ def evaluate_parabolic_arch(
 
 
 
+def evaluate_foundation_bearing(
+    vertical_load_n: float,
+    moment_nm: float,
+    width_m: float,
+    depth_m: float,
+    allowable_bearing_pressure_pa: float = 250_000.0,
+    subgrade_modulus_n_m3: float = 50_000_000.0,
+) -> dict:
+    """Estimate rigid rectangular footing pressure under a vertical load and moment.
+
+    The model uses a linear pressure plane while the resultant remains in the
+    middle third. Outside the middle third it switches to a triangular,
+    compression-only contact patch. The stated bearing pressure and subgrade
+    modulus are provisional game parameters, not site-specific soil properties.
+    """
+    if vertical_load_n <= 0:
+        raise ValueError("foundation vertical load must be positive")
+    if width_m <= 0 or depth_m <= 0:
+        raise ValueError("foundation dimensions must be positive")
+    if allowable_bearing_pressure_pa <= 0:
+        raise ValueError("allowable bearing pressure must be positive")
+    if subgrade_modulus_n_m3 <= 0:
+        raise ValueError("subgrade modulus must be positive")
+
+    eccentricity_m = abs(moment_nm) / vertical_load_n
+    average_pressure_pa = vertical_load_n / (width_m * depth_m)
+    middle_third_limit_m = width_m / 6.0
+    half_width_m = width_m / 2.0
+
+    if eccentricity_m >= half_width_m:
+        contact_state = "no_static_contact"
+        contact_width_m = 0.0
+        minimum_pressure_pa = None
+        maximum_pressure_pa = None
+    elif eccentricity_m <= middle_third_limit_m:
+        contact_state = "full_compression"
+        contact_width_m = width_m
+        minimum_pressure_pa = average_pressure_pa * (
+            1.0 - 6.0 * eccentricity_m / width_m
+        )
+        maximum_pressure_pa = average_pressure_pa * (
+            1.0 + 6.0 * eccentricity_m / width_m
+        )
+    else:
+        contact_state = "partial_compression"
+        contact_width_m = 3.0 * (half_width_m - eccentricity_m)
+        minimum_pressure_pa = 0.0
+        maximum_pressure_pa = (
+            2.0 * vertical_load_n / (contact_width_m * depth_m)
+        )
+
+    bearing_capacity_ok = (
+        maximum_pressure_pa is not None
+        and maximum_pressure_pa <= allowable_bearing_pressure_pa
+    )
+    contact_exists = contact_width_m > 0.0
+    return {
+        "vertical_load_n": vertical_load_n,
+        "moment_nm": moment_nm,
+        "eccentricity_m": eccentricity_m,
+        "middle_third_limit_m": middle_third_limit_m,
+        "middle_third_ok": eccentricity_m <= middle_third_limit_m,
+        "contact_state": contact_state,
+        "contact_width_m": contact_width_m,
+        "contact_area_m2": contact_width_m * depth_m,
+        "average_pressure_pa": average_pressure_pa,
+        "minimum_pressure_pa": minimum_pressure_pa,
+        "maximum_pressure_pa": maximum_pressure_pa,
+        "allowable_bearing_pressure_pa": allowable_bearing_pressure_pa,
+        "bearing_capacity_ok": bearing_capacity_ok,
+        "estimated_settlement_m": average_pressure_pa / subgrade_modulus_n_m3,
+        "settlement_model": "uniform-pressure Winkler estimate using a provisional subgrade modulus",
+        "stable": contact_exists and bearing_capacity_ok,
+    }
+
+
 def evaluate_abutment_stability(
     vertical_reaction_n: float,
     horizontal_thrust_n: float,
@@ -174,6 +250,8 @@ def evaluate_abutment_stability(
     density_kg_m3: float = 2200.0,
     friction_coefficient: float = 0.60,
     load_height_m: float | None = None,
+    allowable_bearing_pressure_pa: float = 250_000.0,
+    subgrade_modulus_n_m3: float = 50_000_000.0,
 ) -> dict:
     """Run a bounded gameplay sliding/overturning check for one rectangular pier.
 
@@ -211,6 +289,14 @@ def evaluate_abutment_stability(
     )
     sliding_ok = sliding_safety_factor >= 1.0
     overturning_ok = overturning_safety_factor >= 1.0
+    foundation_bearing = evaluate_foundation_bearing(
+        vertical_load_n=normal_force_n,
+        moment_nm=overturning_demand_nm,
+        width_m=width_m,
+        depth_m=depth_m,
+        allowable_bearing_pressure_pa=allowable_bearing_pressure_pa,
+        subgrade_modulus_n_m3=subgrade_modulus_n_m3,
+    )
 
     return {
         "vertical_reaction_n": vertical_reaction_n,
@@ -224,5 +310,6 @@ def evaluate_abutment_stability(
         "overturning_safety_factor": overturning_safety_factor,
         "sliding_ok": sliding_ok,
         "overturning_ok": overturning_ok,
-        "stable": sliding_ok and overturning_ok,
+        "foundation_bearing": foundation_bearing,
+        "stable": sliding_ok and overturning_ok and foundation_bearing["stable"],
     }
