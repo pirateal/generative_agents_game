@@ -117,8 +117,8 @@ func _rebuild_chunk(coordinate: Vector3i) -> void:
 
 func _surface_height(x: int, z: int) -> int:
 	var distance := Vector2(float(x), float(z)).length()
-	if distance < 25.0:
-		return 0
+	if distance < 42.0:
+		return -1
 	var broad := sin(float(x) * 0.047) * 3.0 + cos(float(z) * 0.061) * 2.5
 	var ridge := sin(float(x + z) * 0.025) * 2.0
 	var radial := clampf((distance - 25.0) / 55.0, 0.0, 1.0)
