@@ -64,6 +64,7 @@ func _spawn_agents() -> void:
 	_agents.append(mason)
 
 	var gatherer_route: Array[Vector3] = [
+		Vector3(10.0, 0.0, 6.0),
 		Vector3(0.0, 0.0, 14.0),
 		Vector3(0.0, 0.0, 24.0),
 		Vector3(20.0, 0.0, 26.0),
@@ -73,6 +74,7 @@ func _spawn_agents() -> void:
 		Vector3(20.0, 0.0, 26.0),
 		Vector3(0.0, 0.0, 24.0),
 		Vector3(0.0, 0.0, 14.0),
+		Vector3(10.0, 0.0, 6.0),
 		Vector3(8.0, 0.0, -8.0)
 	]
 	var gatherer := SettlerAgentScript.new()
@@ -102,7 +104,7 @@ func _create_resource_pile() -> void:
 	var pile := Node3D.new()
 	pile.name = "StoneResourceDeposit"
 	pile.position = Vector3(32.0, 0.0, 32.0)
-	get_tree().current_scene.add_child(pile)
+	add_child(pile)
 
 	var stone_material := StandardMaterial3D.new()
 	stone_material.albedo_color = Color(0.43, 0.45, 0.44)
