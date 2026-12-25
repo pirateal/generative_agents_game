@@ -1,0 +1,81 @@
+# Medieval Forge
+
+**A physically grounded medieval sandbox focused on building, inhabiting, and defending real structures.**
+
+This is a new, isolated Godot project under `projects/medieval-forge/`. It does not replace or modify the existing Generative Agents code. The long-term goal is a 3D medieval world where construction, materials, structural mechanics, weather, machinery, and inhabitants interact.
+
+## Current prototype
+
+The first playable slice is deliberately small:
+
+- First-person movement in a simple 3D test yard.
+- Place individual sandstone blocks on a one-metre construction grid.
+- Give each block physical mass and material strength.
+- Run a deterministic structural pass after placement.
+- Convert unsupported or overloaded blocks into rigid-body debris.
+- Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
+
+This is a foundation, not a finished game. The first structural solver handles vertical load paths only. It does **not** yet claim to simulate arches, lateral loads, shear, overturning, foundations in deformable soil, or real-world engineering certification.
+
+## Engine and physics
+
+- **Godot 4.8 stable** is the initial project target.
+- **Jolt** is the 3D rigid-body physics backend. Godot 4.8 makes Jolt the default for new 3D projects.
+- Custom structural mechanics sit above the rigid-body engine. Stable masonry remains static; when the structural solver identifies a failure, the affected block is handed to rigid-body physics as debris.
+- The engine physics handles contacts, collisions, falling debris, the player, and later projectiles. The structural solver handles load paths and failure decisions.
+
+Official engine references:
+- [Godot 4.8 release](https://godotengine.org/releases/4.8/)
+- [Godot Jolt physics documentation](https://docs.godotengine.org/en/stable/tutorials/physics/using_jolt_physics.html)
+
+## Run
+
+1. Install Godot 4.8.
+2. Open this folder in the Godot Project Manager.
+3. Run the project (F6/F5). The default scene is `scenes/main.tscn`.
+
+Controls:
+- **WASD**: move
+- **Mouse**: look around
+- **Space**: jump
+- **Left mouse**: place a sandstone block on a surface
+- **Escape**: release the mouse; click the window to capture it again
+
+## Repository layout
+
+```
+projects/medieval-forge/
+  docs/                  design and physics notes
+  scenes/                Godot scenes
+  scripts/
+    building/            block placement and masonry objects
+    player/              first-person controller
+    structural/          runtime structural solver
+  tests/                 CPU-only reference-model tests
+  tools/                 engine-independent structural model
+  project.godot
+```
+
+## Development sequence
+
+1. **Playable construction yard:** movement, block placement, structural checks, collapse.
+2. **Better masonry mechanics:** contact areas, eccentricity, friction, mortar, multi-block load sharing.
+3. **Architectural elements:** foundations, timber frames, lintels, arches, vaults, buttresses, scaffolding.
+4. **Construction logistics:** quarries, carts, cranes, treadwheels, labour, material handling.
+5. **World simulation:** terrain, water, weathering, seasons, fire, and erosion.
+6. **Living settlement:** NPC routines, work roles, needs, memory, reputation, and local economy.
+7. **Siege engineering:** projectiles, rams, siege towers, gates, wall damage, and repair.
+8. **Multiplayer:** only after deterministic construction and structural simulation are reliable.
+
+## Engineering principles
+
+- Separate structural analysis from visual rendering and rigid-body simulation.
+- Prefer deterministic, repeatable structural decisions.
+- Keep expensive per-block rigid bodies out of stable walls.
+- Use material data and explicit units; do not use arbitrary "strength points" where physical quantities are practical.
+- Make every important physical rule testable without a GPU.
+- Treat structural behaviour as a gameplay approximation until validated against reference cases.
+
+## Current limitations
+
+The initial solver assumes a block can transfer its vertical load to one directly aligned block beneath it. It does not distribute loads across adjacent blocks. This limitation is intentional and documented so the prototype can be tested before introducing more complex contact mechanics.
