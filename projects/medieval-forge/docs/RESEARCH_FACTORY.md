@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out nineteen independent workers, with up to eighteen concurrent
+The workflow fans out twenty independent workers, with at most five concurrent
 GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency limits):
 
 | Worker | Responsibility | Output |
@@ -33,6 +33,7 @@ GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency lim
 | rigid_block_rocking_sweep | Rigid-body biaxial rocking and sliding threshold | 5,832 cases |
 | rigid_block_dynamic_rocking_sweep | Fixed-toe dynamic rocking with damping and first landing | 432 trajectories |
 | rigid_block_pivot_switching_sweep | Alternating-toe rocking with shape-based restitution and repeated impacts | 432 trajectories |
+| block_impact_sweep | Two-block normal impulse, restitution and conservation benchmark | 432 cases |
 | lateral_masonry_column_sweep | Two- to four-course columns with level-specific lateral loads | 1,944 columns / 3,888 joints |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
@@ -59,7 +60,7 @@ the repository's default branch.
 
 ## What is and is not autonomous
 
-The CPU workers can execute code, search parameter spaces, run repeatable tests,
+Five concurrent CPU slots execute the specialist catalogue in bounded batches. The CPU workers can execute code, search parameter spaces, run repeatable tests,
 measure timings, and save results without a person operating a local computer.
 They are not LLM coding agents and do not independently invent or safely merge
 gameplay code. New worker logic must be added as reviewed source code. The factory
@@ -78,7 +79,7 @@ the compute farm; the repository is the persistent source and evidence store.
 - The combined-contact worker exercises a single planar interface under biaxial pressure and two-axis shear. It deliberately flags partial-contact cases as unresolved.
 - The two-block worker follows horizontal shear and overturning through the upper interface and lower footing; it is static and does not model rotation or rocking.
 - The rigid-block worker tests quasi-static rocking onset and a linear biaxial interaction.
-- The fixed-toe dynamic-rocking worker integrates one pivot episode with symplectic Euler and a perfectly inelastic first landing. The alternating-pivot worker switches toes using a rectangular-block geometry restitution map and tracks repeated impacts and energy loss. Both remain single-block 2D reference models; neither models sliding, deformation, block-block impact or 3D rocking.
+- The fixed-toe dynamic-rocking worker integrates one pivot episode with symplectic Euler and a perfectly inelastic first landing. The alternating-pivot worker switches toes using a rectangular-block geometry restitution map and tracks repeated impacts and energy loss. Both remain single-block 2D rocking references. The block-impact worker is a separate frictionless 2D normal-impulse benchmark; it does not model rotation, friction, deformable contact or a multi-body solver.
 - The lateral-column worker checks the distinct shear carried by each interface when horizontal loads act at different course heights; it does not simulate rotations or dynamic collapse.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.

@@ -9,6 +9,7 @@ from tools.structural_model import (
     evaluate_lateral_masonry_column,
     simulate_rigid_block_rocking,
     simulate_rigid_block_pivot_switching,
+    evaluate_block_impact,
 )
 
 
@@ -603,6 +604,41 @@ class StructuralModelTests(unittest.TestCase):
     def test_invalid_dimensions_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "dimensions_cells"):
             Block("bad", (0, 0, 0), dimensions_cells=(2, 0, 1))
+
+
+    def test_two_block_impact_conserves_momentum_and_restitution(self):
+        r = evaluate_block_impact(2.0, 2.0, (3.0, 0.0), (0.0, 0.0), (1.0, 0.0), 0.5)
+        self.assertEqual(r["state"], "impact")
+        self.assertAlmostEqual(r["normal_impulse_n_s"], 4.5)
+        self.assertAlmostEqual(r["velocity_a_after_m_s"][0], 0.75)
+        self.assertAlmostEqual(r["velocity_b_after_m_s"][0], 2.25)
+        self.assertAlmostEqual(r["kinetic_energy_loss_j"], 3.375)
+        self.assertLess(r["momentum_residual_kg_m_s"], 1e-12)
+
+    def test_two_block_impact_preserves_tangential_velocity(self):
+        r = evaluate_block_impact(2.0, 2.0, (3.0, 4.0), (0.0, -2.0), (7.0, 0.0), 0.5)
+        self.assertAlmostEqual(r["velocity_a_after_m_s"][1], 4.0)
+        self.assertAlmostEqual(r["velocity_b_after_m_s"][1], -2.0)
+        self.assertLess(r["momentum_residual_kg_m_s"], 1e-12)
+
+    def test_elastic_impact_conserves_kinetic_energy(self):
+        r = evaluate_block_impact(2.0, 2.0, (3.0, 0.0), (0.0, 0.0), (1.0, 0.0), 1.0)
+        self.assertAlmostEqual(r["kinetic_energy_loss_j"], 0.0, places=10)
+        self.assertAlmostEqual(r["velocity_a_after_m_s"][0], 0.0)
+        self.assertAlmostEqual(r["velocity_b_after_m_s"][0], 3.0)
+
+    def test_separating_blocks_receive_no_impulse(self):
+        r = evaluate_block_impact(2.0, 5.0, (-1.0, 0.0), (2.0, 0.0), (1.0, 0.0), 0.5)
+        self.assertEqual(r["state"], "separating")
+        self.assertEqual(r["normal_impulse_n_s"], 0.0)
+
+    def test_block_impact_rejects_invalid_inputs(self):
+        with self.assertRaisesRegex(ValueError, "masses must be positive"):
+            evaluate_block_impact(0.0, 1.0, (1.0, 0.0), (0.0, 0.0), (1.0, 0.0))
+        with self.assertRaisesRegex(ValueError, "contact normal"):
+            evaluate_block_impact(1.0, 1.0, (1.0, 0.0), (0.0, 0.0), (0.0, 0.0))
+        with self.assertRaisesRegex(ValueError, "restitution"):
+            evaluate_block_impact(1.0, 1.0, (1.0, 0.0), (0.0, 0.0), (1.0, 0.0), 1.1)
 
 
 if __name__ == "__main__":

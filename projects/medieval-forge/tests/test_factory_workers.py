@@ -15,6 +15,7 @@ from factory.worker import (
     lateral_masonry_column_sweep,
     rigid_block_dynamic_rocking_sweep,
     rigid_block_pivot_switching_sweep,
+    block_impact_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -247,6 +248,17 @@ class ResearchFactoryTests(unittest.TestCase):
         result = cpu_scale_benchmark()
         self.assertEqual(result["results"][-1]["blocks"], 10000)
         self.assertTrue(all(row["all_stable"] for row in result["results"]))
+
+
+    def test_block_impact_sweep_conserves_momentum_and_energy(self):
+        result = block_impact_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 432)
+        self.assertTrue(result["all_momentum_conserved"])
+        self.assertTrue(result["all_energy_nonincreasing"])
+        self.assertTrue(result["all_outputs_finite"])
+        self.assertLess(result["maximum_momentum_residual_kg_m_s"], 1e-8)
+        self.assertLess(result["maximum_energy_gain_j"], 1e-8)
 
 
 if __name__ == "__main__":

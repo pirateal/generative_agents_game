@@ -16,6 +16,7 @@ from tools.structural_model import (
     evaluate_rigid_block_stability,
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
+    evaluate_block_impact,
     simulate_rigid_block_rocking,
     simulate_rigid_block_pivot_switching,
 )
@@ -1617,6 +1618,76 @@ def rigid_block_pivot_switching_sweep() -> dict[str, Any]:
     }
 
 
+
+def block_impact_sweep() -> dict[str, Any]:
+    """Sweep frictionless 2D two-block impulses and verify conservation."""
+    mass_pairs = ((100.0, 100.0), (100.0, 500.0), (500.0, 100.0),
+                  (500.0, 500.0), (250.0, 500.0), (500.0, 250.0))
+    normal_speeds = (1.0, 3.0, 6.0)
+    normal_angles = (0.0, 15.0, 30.0, 45.0)
+    tangential_speeds = (0.0, 2.0)
+    restitutions = (0.0, 0.25, 0.5)
+    rows = []
+    max_momentum_residual = 0.0
+    max_energy_gain = 0.0
+    all_momentum_conserved = True
+    all_energy_nonincreasing = True
+    all_outputs_finite = True
+    for mass_a, mass_b in mass_pairs:
+        for normal_speed in normal_speeds:
+            for degrees in normal_angles:
+                angle = math.radians(degrees)
+                normal = (math.cos(angle), math.sin(angle))
+                tangent = (-normal[1], normal[0])
+                for tangent_speed in tangential_speeds:
+                    velocity_a = (
+                        normal_speed * normal[0] + tangent_speed * tangent[0],
+                        normal_speed * normal[1] + tangent_speed * tangent[1],
+                    )
+                    for restitution in restitutions:
+                        result = evaluate_block_impact(
+                            mass_a, mass_b, velocity_a, (0.0, 0.0), normal, restitution
+                        )
+                        momentum_error = float(result["momentum_residual_kg_m_s"])
+                        energy_gain = max(0.0, float(result["kinetic_energy_after_j"]) - float(result["kinetic_energy_before_j"]))
+                        max_momentum_residual = max(max_momentum_residual, momentum_error)
+                        max_energy_gain = max(max_energy_gain, energy_gain)
+                        all_momentum_conserved = all_momentum_conserved and momentum_error < 1e-8
+                        all_energy_nonincreasing = all_energy_nonincreasing and energy_gain < 1e-8
+                        all_outputs_finite = all_outputs_finite and all(
+                            math.isfinite(float(result[k])) for k in (
+                                "normal_impulse_n_s", "momentum_residual_kg_m_s",
+                                "kinetic_energy_before_j", "kinetic_energy_after_j",
+                                "kinetic_energy_loss_j"
+                            )
+                        )
+                        rows.append({
+                            "mass_a_kg": mass_a, "mass_b_kg": mass_b,
+                            "normal_speed_m_s": normal_speed,
+                            "normal_angle_degrees": degrees,
+                            "tangential_speed_m_s": tangent_speed,
+                            "restitution": restitution,
+                            "normal_impulse_n_s": result["normal_impulse_n_s"],
+                            "momentum_residual_kg_m_s": momentum_error,
+                            "kinetic_energy_before_j": result["kinetic_energy_before_j"],
+                            "kinetic_energy_after_j": result["kinetic_energy_after_j"],
+                            "kinetic_energy_loss_j": result["kinetic_energy_loss_j"],
+                        })
+    return {
+        "worker": "block_impact_sweep",
+        "title": "Two-block collision impulse and conservation sweep",
+        "scope": "Analytical frictionless 2D point-normal impacts between two translating rigid blocks; no rotation, friction, deformation or multi-body resolution.",
+        "cases": len(rows),
+        "maximum_momentum_residual_kg_m_s": max_momentum_residual,
+        "maximum_energy_gain_j": max_energy_gain,
+        "all_momentum_conserved": all_momentum_conserved,
+        "all_energy_nonincreasing": all_energy_nonincreasing,
+        "all_outputs_finite": all_outputs_finite,
+        "results": rows,
+        "interpretation": "Tests 432 combinations of mass ratio, approach speed, normal direction, tangential velocity and restitution. This is an analytical benchmark, not yet the live Jolt collision response.",
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1637,6 +1708,7 @@ WORKER_FUNCTIONS = {
     "lateral_masonry_column_sweep": lateral_masonry_column_sweep,
     "rigid_block_dynamic_rocking_sweep": rigid_block_dynamic_rocking_sweep,
     "rigid_block_pivot_switching_sweep": rigid_block_pivot_switching_sweep,
+    "block_impact_sweep": block_impact_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1865,6 +1937,16 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
             markdown.append(
                 f"| {row['blocks']} | {row['elapsed_ms']:.3f} | {row['stable_count']} |"
             )
+
+    elif name == "block_impact_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Maximum momentum residual: {result['maximum_momentum_residual_kg_m_s']:.3e} kg·m/s",
+            f"- Maximum energy gain: {result['maximum_energy_gain_j']:.3e} J",
+            f"- Momentum conserved: {result['all_momentum_conserved']}",
+            f"- Kinetic energy non-increasing: {result['all_energy_nonincreasing']}",
+            f"- All outputs finite: {result['all_outputs_finite']}",
+        ])
     (output_dir / "result.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     return result
 

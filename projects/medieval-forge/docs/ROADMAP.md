@@ -23,7 +23,9 @@
 - [x] Multi-course lateral column resultants with loads applied at different levels and per-interface force checks (Python/GDScript tests).
 - [x] Initial quasi-static rigid-block biaxial rocking and sliding threshold (Python/GDScript tests).
 - [x] Initial fixed-toe time-domain rocking integration with angular inertia, damping, energy accounting and first inelastic landing (Python/GDScript tests).
-- [ ] Pivot switching, restitution, repeated impacts and nonlinear contact redistribution.
+- [x] Single-block pivot switching, geometry-based restitution and repeated impacts (Python/GDScript parity tests; 432-case CPU sweep).
+- [x] Analytical frictionless two-block normal-impact impulse with momentum and energy tests (Python/GDScript parity checks; 432-case CPU sweep).
+- [ ] Nonlinear contact redistribution, rotational impact and multi-block collision solving.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
 - [x] Centred two-, three-, and four-course planar stack resultants with joint compression/friction checks (Python/GDScript tests).
 - [x] Shared-lintel load redistribution across unequal-width adjacent support columns, checked by the CPU reference sweep.

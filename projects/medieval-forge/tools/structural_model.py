@@ -1184,3 +1184,66 @@ def evaluate_structure(
         }
 
     return results
+
+
+def evaluate_block_impact(
+    mass_a_kg: float,
+    mass_b_kg: float,
+    velocity_a_m_s: tuple[float, float],
+    velocity_b_m_s: tuple[float, float],
+    contact_normal: tuple[float, float],
+    restitution: float = 0.0,
+) -> dict[str, Any]:
+    """Resolve a frictionless 2D impact with a scalar normal impulse.
+
+    The contact normal points from A toward B. Tangential velocity is unchanged.
+    Rotation, friction, finite contact duration and deformation are excluded.
+    """
+    if not all(math.isfinite(v) for v in (mass_a_kg, mass_b_kg, restitution)):
+        raise ValueError("impact masses and restitution must be finite")
+    if mass_a_kg <= 0.0 or mass_b_kg <= 0.0:
+        raise ValueError("impact masses must be positive")
+    if not 0.0 <= restitution <= 1.0:
+        raise ValueError("restitution must be between zero and one")
+    vectors = (velocity_a_m_s, velocity_b_m_s, contact_normal)
+    if any(len(v) != 2 for v in vectors):
+        raise ValueError("impact vectors must contain two components")
+    if not all(math.isfinite(float(x)) for v in vectors for x in v):
+        raise ValueError("impact vector components must be finite")
+    normal_length = math.hypot(float(contact_normal[0]), float(contact_normal[1]))
+    if normal_length <= 1e-12:
+        raise ValueError("contact normal must be non-zero")
+    nx, ny = float(contact_normal[0]) / normal_length, float(contact_normal[1]) / normal_length
+    ax, ay = map(float, velocity_a_m_s)
+    bx, by = map(float, velocity_b_m_s)
+    relative_normal_speed = (bx - ax) * nx + (by - ay) * ny
+    momentum_before = (mass_a_kg * ax + mass_b_kg * bx, mass_a_kg * ay + mass_b_kg * by)
+    energy_before = 0.5 * mass_a_kg * (ax * ax + ay * ay) + 0.5 * mass_b_kg * (bx * bx + by * by)
+    impulse = 0.0
+    state = "separating"
+    if relative_normal_speed < 0.0:
+        impulse = -(1.0 + restitution) * relative_normal_speed / (1.0 / mass_a_kg + 1.0 / mass_b_kg)
+        ax -= impulse * nx / mass_a_kg
+        ay -= impulse * ny / mass_a_kg
+        bx += impulse * nx / mass_b_kg
+        by += impulse * ny / mass_b_kg
+        state = "impact"
+    momentum_after = (mass_a_kg * ax + mass_b_kg * bx, mass_a_kg * ay + mass_b_kg * by)
+    energy_after = 0.5 * mass_a_kg * (ax * ax + ay * ay) + 0.5 * mass_b_kg * (bx * bx + by * by)
+    return {
+        "state": state,
+        "normal_impulse_n_s": impulse,
+        "relative_normal_speed_before_m_s": relative_normal_speed,
+        "velocity_a_after_m_s": [ax, ay],
+        "velocity_b_after_m_s": [bx, by],
+        "momentum_before_kg_m_s": list(momentum_before),
+        "momentum_after_kg_m_s": list(momentum_after),
+        "momentum_residual_kg_m_s": math.hypot(
+            momentum_after[0] - momentum_before[0], momentum_after[1] - momentum_before[1]
+        ),
+        "kinetic_energy_before_j": energy_before,
+        "kinetic_energy_after_j": energy_after,
+        "kinetic_energy_loss_j": max(0.0, energy_before - energy_after),
+        "restitution": restitution,
+        "scope": "Frictionless 2D normal impulse for two translating blocks; no rotation, friction or deformation.",
+    }

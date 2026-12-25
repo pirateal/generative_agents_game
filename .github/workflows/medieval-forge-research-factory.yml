@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 5
       matrix:
         worker:
           - load_path_scaling
@@ -46,6 +46,7 @@ jobs:
           - lateral_masonry_column_sweep
           - rigid_block_dynamic_rocking_sweep
           - rigid_block_pivot_switching_sweep
+          - block_impact_sweep
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4

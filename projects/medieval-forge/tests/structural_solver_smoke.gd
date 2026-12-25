@@ -524,5 +524,35 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
+
+	var impact := SolverScript.evaluate_block_impact(
+		2.0, 2.0, Vector2(3.0, 0.0), Vector2.ZERO, Vector2.RIGHT, 0.5
+	)
+	if (
+		str(impact["state"]) != "impact"
+		or not is_equal_approx(float(impact["normal_impulse_n_s"]), 4.5)
+		or not is_equal_approx(float(impact["velocity_a_after_m_s"].x), 0.75)
+		or not is_equal_approx(float(impact["velocity_b_after_m_s"].x), 2.25)
+		or float(impact["momentum_residual_kg_m_s"]) > 0.000001
+		or not is_equal_approx(float(impact["kinetic_energy_loss_j"]), 3.375)
+	):
+		push_error("Two-block impact impulse or conservation check failed.")
+		quit(1)
+		return
+	var separating := SolverScript.evaluate_block_impact(
+		2.0, 5.0, Vector2(-1.0, 0.0), Vector2(2.0, 0.0), Vector2.RIGHT, 0.5
+	)
+	if str(separating["state"]) != "separating" or not is_zero_approx(float(separating["normal_impulse_n_s"])):
+		push_error("Separating blocks must not receive an impulse.")
+		quit(1)
+		return
+	var invalid := SolverScript.evaluate_block_impact(
+		1.0, 1.0, Vector2.RIGHT, Vector2.ZERO, Vector2.ZERO, 0.5
+	)
+	if not invalid.has("error"):
+		push_error("Impact solver must reject a zero-length contact normal.")
+		quit(1)
+		return
+
+	print("Medieval Forge GDScript structural, rocking and impact tests passed.")
 	quit(0)

@@ -773,6 +773,61 @@ static func simulate_rigid_block_pivot_switching(
 	}
 
 
+
+static func evaluate_block_impact(
+    mass_a_kg: float, mass_b_kg: float,
+    velocity_a_m_s: Vector2, velocity_b_m_s: Vector2,
+    contact_normal: Vector2, restitution: float = 0.0
+) -> Dictionary:
+    if (
+        is_nan(mass_a_kg) or is_inf(mass_a_kg)
+        or is_nan(mass_b_kg) or is_inf(mass_b_kg)
+        or is_nan(restitution) or is_inf(restitution)
+    ):
+        return {"error": "Impact masses and restitution must be finite."}
+    if mass_a_kg <= 0.0 or mass_b_kg <= 0.0:
+        return {"error": "Impact masses must be positive."}
+    if restitution < 0.0 or restitution > 1.0:
+        return {"error": "Restitution must be between zero and one."}
+    var values: Array[float] = [
+        velocity_a_m_s.x, velocity_a_m_s.y, velocity_b_m_s.x,
+        velocity_b_m_s.y, contact_normal.x, contact_normal.y
+    ]
+    for value in values:
+        if is_nan(value) or is_inf(value):
+            return {"error": "Impact vector components must be finite."}
+    if contact_normal.length_squared() <= 1.0e-24:
+        return {"error": "Contact normal must be non-zero."}
+    var normal: Vector2 = contact_normal.normalized()
+    var relative_speed: float = (velocity_b_m_s - velocity_a_m_s).dot(normal)
+    var velocity_a_after: Vector2 = velocity_a_m_s
+    var velocity_b_after: Vector2 = velocity_b_m_s
+    var impulse: float = 0.0
+    var state: String = "separating"
+    if relative_speed < 0.0:
+        impulse = -(1.0 + restitution) * relative_speed / (1.0 / mass_a_kg + 1.0 / mass_b_kg)
+        velocity_a_after -= normal * impulse / mass_a_kg
+        velocity_b_after += normal * impulse / mass_b_kg
+        state = "impact"
+    var momentum_before: Vector2 = mass_a_kg * velocity_a_m_s + mass_b_kg * velocity_b_m_s
+    var momentum_after: Vector2 = mass_a_kg * velocity_a_after + mass_b_kg * velocity_b_after
+    var energy_before: float = 0.5 * mass_a_kg * velocity_a_m_s.length_squared() + 0.5 * mass_b_kg * velocity_b_m_s.length_squared()
+    var energy_after: float = 0.5 * mass_a_kg * velocity_a_after.length_squared() + 0.5 * mass_b_kg * velocity_b_after.length_squared()
+    return {
+        "state": state,
+        "normal_impulse_n_s": impulse,
+        "relative_normal_speed_before_m_s": relative_speed,
+        "velocity_a_after_m_s": velocity_a_after,
+        "velocity_b_after_m_s": velocity_b_after,
+        "momentum_residual_kg_m_s": (momentum_after - momentum_before).length(),
+        "kinetic_energy_before_j": energy_before,
+        "kinetic_energy_after_j": energy_after,
+        "kinetic_energy_loss_j": maxf(0.0, energy_before - energy_after),
+        "restitution": restitution,
+        "scope": "Frictionless 2D normal impulse for two translating blocks; no rotation, friction or deformation."
+    }
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}
