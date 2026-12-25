@@ -6,6 +6,7 @@ research. It is not a finite-element solver or a real structural certification.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Iterable
 
 
@@ -19,6 +20,21 @@ class ArchPointLoad:
             raise ValueError("point-load x_m must be >= 0")
         if self.force_n < 0:
             raise ValueError("point-load force_n must be >= 0")
+
+
+@dataclass(frozen=True)
+class MasonryCourse:
+    """One centred, rectangular masonry course in a vertical planar stack."""
+
+    height_m: float
+    width_m: float
+    depth_m: float
+    weight_n: float
+    vertical_load_n: float = 0.0
+    vertical_load_eccentricity_m: float = 0.0
+    lateral_load_n: float = 0.0
+    lateral_load_height_m: float | None = None
+    applied_moment_nm: float = 0.0
 
 
 def arch_profile_height(x_m: float, span_m: float, rise_m: float,
@@ -325,6 +341,109 @@ def evaluate_masonry_joint_contact(
         "sliding_safety_factor": sliding_safety_factor,
         "sliding_ok": sliding_ok,
         "stable": contact_ok and compression_ok and sliding_ok,
+    }
+
+
+def evaluate_masonry_stack(
+    courses: Iterable[MasonryCourse],
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+) -> dict:
+    """Check every interface in a centred vertical stack of masonry courses.
+
+    Courses are ordered bottom-to-top. For each interface, the resultant is
+    accumulated from all courses above it: vertical compression, horizontal
+    shear, and the moment of lateral/vertical eccentric loads about the joint.
+    Different course widths/depths are treated as centred, so the joint face is
+    the overlap of the two adjacent rectangles.
+
+    This is an exact free-body resultant calculation for a one-dimensional
+    stack with planar interfaces. It does not solve a 2D/3D contact network,
+    block rotations, non-centred support topology, or displacement compatibility.
+    """
+    course_list = list(courses)
+    if len(course_list) < 2:
+        raise ValueError("masonry stack must contain at least two courses")
+    if friction_coefficient < 0 or cohesion_pa < 0 or compressive_strength_pa <= 0:
+        raise ValueError("joint material parameters are invalid")
+
+    for index, course in enumerate(course_list):
+        values = (
+            course.height_m, course.width_m, course.depth_m, course.weight_n,
+            course.vertical_load_n, course.vertical_load_eccentricity_m,
+            course.lateral_load_n, course.applied_moment_nm,
+        )
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError(f"course {index} contains a non-finite property")
+        if course.height_m <= 0 or course.width_m <= 0 or course.depth_m <= 0:
+            raise ValueError(f"course {index} dimensions must be positive")
+        if course.weight_n < 0 or course.vertical_load_n < 0:
+            raise ValueError(f"course {index} vertical loads must be non-negative")
+        if course.lateral_load_height_m is not None:
+            if not math.isfinite(course.lateral_load_height_m):
+                raise ValueError(f"course {index} lateral load height must be finite")
+            if not 0 <= course.lateral_load_height_m <= course.height_m:
+                raise ValueError(f"course {index} lateral load height is outside the course")
+
+    joint_results = []
+    for lower_index in range(len(course_list) - 1):
+        normal_force_n = 0.0
+        shear_force_n = 0.0
+        moment_nm = 0.0
+        height_above_joint_m = 0.0
+        for course in course_list[lower_index + 1:]:
+            normal_force_n += course.weight_n + course.vertical_load_n
+            shear_force_n += course.lateral_load_n
+            load_height = (
+                course.height_m * 0.5
+                if course.lateral_load_height_m is None
+                else course.lateral_load_height_m
+            )
+            moment_nm += (
+                course.applied_moment_nm
+                + course.lateral_load_n * (height_above_joint_m + load_height)
+                + course.vertical_load_n * course.vertical_load_eccentricity_m
+            )
+            height_above_joint_m += course.height_m
+
+        lower_course = course_list[lower_index]
+        upper_course = course_list[lower_index + 1]
+        joint_length_m = min(lower_course.width_m, upper_course.width_m)
+        joint_depth_m = min(lower_course.depth_m, upper_course.depth_m)
+        contact = evaluate_masonry_joint_contact(
+            normal_force_n=normal_force_n,
+            shear_force_n=shear_force_n,
+            moment_nm=moment_nm,
+            joint_length_m=joint_length_m,
+            joint_depth_m=joint_depth_m,
+            friction_coefficient=friction_coefficient,
+            cohesion_pa=cohesion_pa,
+            compressive_strength_pa=compressive_strength_pa,
+        )
+        joint_results.append({
+            "lower_course_index": lower_index,
+            "upper_course_index": lower_index + 1,
+            "normal_force_n": normal_force_n,
+            "shear_force_n": shear_force_n,
+            "moment_nm": moment_nm,
+            "joint_length_m": joint_length_m,
+            "joint_depth_m": joint_depth_m,
+            "contact": contact,
+            "stable": bool(contact["stable"]),
+        })
+
+    return {
+        "course_count": len(course_list),
+        "joint_count": len(joint_results),
+        "stable_joint_count": sum(bool(item["stable"]) for item in joint_results),
+        "failed_joint_count": sum(not bool(item["stable"]) for item in joint_results),
+        "stable": all(bool(item["stable"]) for item in joint_results),
+        "joints": joint_results,
+        "equilibrium_note": (
+            "Each joint resultant is accumulated from all applied loads above "
+            "that interface; the stack is a centred planar free-body model."
+        ),
     }
 
 
