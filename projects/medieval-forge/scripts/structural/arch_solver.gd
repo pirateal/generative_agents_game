@@ -210,6 +210,78 @@ static func evaluate_foundation_bearing(
 	}
 
 
+static func evaluate_masonry_joint_contact(
+	normal_force_n: float,
+	shear_force_n: float,
+	moment_nm: float,
+	joint_length_m: float,
+	joint_depth_m: float,
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0,
+	compressive_strength_pa: float = 20000000.0
+) -> Dictionary:
+	if joint_length_m <= 0.0 or joint_depth_m <= 0.0:
+		return {"error": "Joint dimensions must be positive."}
+	if friction_coefficient < 0.0 or cohesion_pa < 0.0:
+		return {"error": "Joint friction and cohesion must be non-negative."}
+	if compressive_strength_pa <= 0.0:
+		return {"error": "Joint compressive strength must be positive."}
+
+	if normal_force_n <= 0.0:
+		return {
+			"normal_force_n": normal_force_n,
+			"shear_force_n": absf(shear_force_n),
+			"moment_nm": moment_nm,
+			"contact_state": "open",
+			"contact_width_m": 0.0,
+			"contact_area_m2": 0.0,
+			"maximum_pressure_pa": 0.0,
+			"compression_ok": false,
+			"friction_capacity_n": 0.0,
+			"cohesion_capacity_n": 0.0,
+			"shear_capacity_n": 0.0,
+			"sliding_safety_factor": 0.0 if not is_zero_approx(shear_force_n) else INF,
+			"sliding_ok": is_zero_approx(shear_force_n),
+			"stable": false
+		}
+
+	var bearing: Dictionary = evaluate_foundation_bearing(
+		normal_force_n, moment_nm, joint_length_m, joint_depth_m,
+		compressive_strength_pa, 50000000.0
+	)
+	if bearing.has("error"):
+		return bearing
+	var contact_area: float = float(bearing["contact_area_m2"])
+	var friction_capacity: float = friction_coefficient * normal_force_n
+	var cohesion_capacity: float = cohesion_pa * contact_area
+	var shear_capacity: float = friction_capacity + cohesion_capacity
+	var shear_demand: float = absf(shear_force_n)
+	var sliding_sf: float = INF if is_zero_approx(shear_demand) else shear_capacity / shear_demand
+	var sliding_ok: bool = sliding_sf >= 1.0
+	var compression_ok: bool = bool(bearing["bearing_capacity_ok"])
+	var contact_ok: bool = str(bearing["contact_state"]) != "no_static_contact"
+	return {
+		"normal_force_n": normal_force_n,
+		"shear_force_n": shear_demand,
+		"moment_nm": moment_nm,
+		"contact_state": bearing["contact_state"],
+		"contact_width_m": bearing["contact_width_m"],
+		"contact_area_m2": contact_area,
+		"eccentricity_m": bearing["eccentricity_m"],
+		"maximum_pressure_pa": bearing["maximum_pressure_pa"],
+		"compressive_strength_pa": compressive_strength_pa,
+		"compression_ok": compression_ok,
+		"friction_coefficient": friction_coefficient,
+		"friction_capacity_n": friction_capacity,
+		"cohesion_pa": cohesion_pa,
+		"cohesion_capacity_n": cohesion_capacity,
+		"shear_capacity_n": shear_capacity,
+		"sliding_safety_factor": sliding_sf,
+		"sliding_ok": sliding_ok,
+		"stable": contact_ok and compression_ok and sliding_ok
+	}
+
+
 static func evaluate_abutment(
 	vertical_reaction_n: float,
 	horizontal_thrust_n: float,
