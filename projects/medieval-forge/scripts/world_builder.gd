@@ -2,6 +2,7 @@ extends RefCounted
 class_name MedievalWorldBuilder
 
 const WORLD_SIZE: float = 240.0
+const VoxelTerrainRendererScript = preload("res://scripts/world/voxel_terrain_renderer.gd")
 
 
 static func build(world_root: Node3D) -> void:
@@ -119,6 +120,13 @@ void fragment() {
 	collision.position.y = -0.25
 	ground.add_child(collision)
 	world_root.add_child(ground)
+
+	# Voxel chunks are the editable surface; the original plane remains a safe
+	# fallback beyond the generated demo region and beneath the terrain volume.
+	var voxel_terrain := VoxelTerrainRendererScript.new()
+	voxel_terrain.name = "EditableVoxelLandscape"
+	world_root.add_child(voxel_terrain)
+	voxel_terrain.generate_demo_landscape(64)
 
 	var courtyard := MeshInstance3D.new()
 	courtyard.name = "CastleCourtyard"
