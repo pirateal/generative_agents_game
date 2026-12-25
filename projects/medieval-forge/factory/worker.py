@@ -11,9 +11,11 @@ from typing import Any
 from tools.structural_model import Block, evaluate_structure
 from tools.arch_model import (
     ArchPointLoad,
+    MasonryCourse,
     evaluate_abutment_stability,
     evaluate_foundation_bearing,
     evaluate_masonry_joint_contact,
+    evaluate_masonry_stack,
     evaluate_parabolic_arch,
 )
 
@@ -675,6 +677,156 @@ def joint_contact_sweep() -> dict[str, Any]:
     }
 
 
+def masonry_stack_sweep() -> dict[str, Any]:
+    """Sweep vertical stacks under combined eccentric and lateral loads."""
+    course_counts = (2, 3, 4)
+    top_vertical_loads = (0.0, 50_000.0, 150_000.0)
+    top_lateral_loads = (-20_000.0, -5_000.0, 0.0, 5_000.0, 20_000.0)
+    eccentricity_ratios = (-0.55, -0.30, 0.0, 0.30, 0.55)
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 2_500.0)
+    course_height_m = 2.0
+    course_width_m = 2.0
+    course_depth_m = 1.0
+    course_weight_n = 20_000.0
+    compressive_strength_pa = 500_000.0
+    rows = []
+    contact_counts = {
+        "full_compression": 0,
+        "partial_compression": 0,
+        "no_static_contact": 0,
+        "open": 0,
+    }
+    sliding_failures = 0
+    compression_failures = 0
+    total_joint_checks = 0
+    max_vertical_residual = 0.0
+    max_lateral_residual = 0.0
+    max_moment_residual = 0.0
+
+    for count in course_counts:
+        for top_vertical in top_vertical_loads:
+            for top_lateral in top_lateral_loads:
+                for eccentricity_ratio in eccentricity_ratios:
+                    for friction in friction_values:
+                        for cohesion in cohesion_values:
+                            courses = [
+                                MasonryCourse(
+                                    height_m=course_height_m,
+                                    width_m=course_width_m,
+                                    depth_m=course_depth_m,
+                                    weight_n=course_weight_n,
+                                )
+                                for _ in range(count)
+                            ]
+                            courses[-1] = MasonryCourse(
+                                height_m=course_height_m,
+                                width_m=course_width_m,
+                                depth_m=course_depth_m,
+                                weight_n=course_weight_n,
+                                vertical_load_n=top_vertical,
+                                vertical_load_eccentricity_m=eccentricity_ratio * course_width_m,
+                                lateral_load_n=top_lateral,
+                                lateral_load_height_m=course_height_m * 0.5,
+                            )
+                            result = evaluate_masonry_stack(
+                                courses,
+                                friction_coefficient=friction,
+                                cohesion_pa=cohesion,
+                                compressive_strength_pa=compressive_strength_pa,
+                            )
+                            max_stack_vertical_error = 0.0
+                            max_stack_lateral_error = 0.0
+                            max_stack_moment_error = 0.0
+                            for joint in result["joints"]:
+                                lower_index = int(joint["lower_course_index"])
+                                above = courses[lower_index + 1:]
+                                expected_vertical = sum(
+                                    course.weight_n + course.vertical_load_n
+                                    for course in above
+                                )
+                                expected_lateral = sum(
+                                    course.lateral_load_n for course in above
+                                )
+                                expected_moment = 0.0
+                                height_above = 0.0
+                                for course in above:
+                                    lateral_height = (
+                                        course.height_m * 0.5
+                                        if course.lateral_load_height_m is None
+                                        else course.lateral_load_height_m
+                                    )
+                                    expected_moment += (
+                                        course.applied_moment_nm
+                                        + course.lateral_load_n * (height_above + lateral_height)
+                                        + course.vertical_load_n * course.vertical_load_eccentricity_m
+                                    )
+                                    height_above += course.height_m
+                                max_stack_vertical_error = max(
+                                    max_stack_vertical_error,
+                                    abs(float(joint["normal_force_n"]) - expected_vertical),
+                                )
+                                max_stack_lateral_error = max(
+                                    max_stack_lateral_error,
+                                    abs(float(joint["shear_force_n"]) - expected_lateral),
+                                )
+                                max_stack_moment_error = max(
+                                    max_stack_moment_error,
+                                    abs(float(joint["moment_nm"]) - expected_moment),
+                                )
+                                contact = joint["contact"]
+                                contact_counts[str(contact["contact_state"])] += 1
+                                sliding_failures += int(not bool(contact["sliding_ok"]))
+                                compression_failures += int(not bool(contact["compression_ok"]))
+                            total_joint_checks += int(result["joint_count"])
+                            max_vertical_residual = max(max_vertical_residual, max_stack_vertical_error)
+                            max_lateral_residual = max(max_lateral_residual, max_stack_lateral_error)
+                            max_moment_residual = max(max_moment_residual, max_stack_moment_error)
+                            rows.append({
+                                "course_count": count,
+                                "top_vertical_load_n": top_vertical,
+                                "top_lateral_load_n": top_lateral,
+                                "top_eccentricity_ratio": eccentricity_ratio,
+                                "friction_coefficient": friction,
+                                "cohesion_pa": cohesion,
+                                "joint_count": result["joint_count"],
+                                "stable_joint_count": result["stable_joint_count"],
+                                "failed_joint_count": result["failed_joint_count"],
+                                "stable": result["stable"],
+                                "vertical_resultant_error_n": max_stack_vertical_error,
+                                "lateral_resultant_error_n": max_stack_lateral_error,
+                                "moment_resultant_error_nm": max_stack_moment_error,
+                            })
+
+    return {
+        "worker": "masonry_stack_sweep",
+        "title": "Multi-course masonry stack equilibrium sweep",
+        "scope": "Two-, three- and four-course centred planar stacks with vertical weight, eccentric top loads, lateral shear, Coulomb friction, cohesion and local compression limits.",
+        "cases": len(rows),
+        "joint_checks": total_joint_checks,
+        "contact_state_counts": contact_counts,
+        "sliding_failures": sliding_failures,
+        "compression_failures": compression_failures,
+        "stable_stack_count": sum(bool(row["stable"]) for row in rows),
+        "unstable_stack_count": sum(not bool(row["stable"]) for row in rows),
+        "all_resultants_conserved": (
+            max_vertical_residual < 1e-8
+            and max_lateral_residual < 1e-8
+            and max_moment_residual < 1e-8
+        ),
+        "maximum_vertical_resultant_error_n": max_vertical_residual,
+        "maximum_lateral_resultant_error_n": max_lateral_residual,
+        "maximum_moment_resultant_error_nm": max_moment_residual,
+        "results": rows,
+        "interpretation": (
+            "Each joint resultant is accumulated from all courses above its "
+            "interface. The sweep checks exact free-body summation and local "
+            "compression/friction conditions. It remains a centred planar stack, "
+            "not a global wall, arch, vault or deformable multi-contact solution."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -687,6 +839,7 @@ WORKER_FUNCTIONS = {
     "arch_profile_sweep": arch_profile_sweep,
     "foundation_bearing_sweep": foundation_bearing_sweep,
     "joint_contact_sweep": joint_contact_sweep,
+    "masonry_stack_sweep": masonry_stack_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -770,6 +923,27 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"| {row['abutment_width_m']:.1f} | {row['load_case']} | "
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
+                )
+    elif name == "masonry_stack_sweep":
+        markdown.extend([
+            "", f"- Stacks: {result['cases']}",
+            f"- Individual joints checked: {result['joint_checks']}",
+            f"- Contact states: {result['contact_state_counts']}",
+            f"- Sliding failures: {result['sliding_failures']}",
+            f"- Compression failures: {result['compression_failures']}",
+            f"- Stable stacks: {result['stable_stack_count']}",
+            f"- All force/moment resultants conserved: {result['all_resultants_conserved']}",
+            f"- Maximum residuals: vertical {result['maximum_vertical_resultant_error_n']:.3e} N; lateral {result['maximum_lateral_resultant_error_n']:.3e} N; moment {result['maximum_moment_resultant_error_nm']:.3e} N·m",
+            "| Courses | Top vertical (kN) | Top lateral (kN) | e / B | μ | c (kPa) | Stable |",
+            "|---:|---:|---:|---:|---:|---:|:---:|",
+        ])
+        for row in result["results"]:
+            if row["friction_coefficient"] == 0.60 and row["cohesion_pa"] == 0.0 and row["top_lateral_load_n"] in (0.0, 20000.0) and row["top_eccentricity_ratio"] in (0.0, 0.55):
+                markdown.append(
+                    f"| {row['course_count']} | {row['top_vertical_load_n'] / 1000:.1f} | "
+                    f"{row['top_lateral_load_n'] / 1000:.1f} | {row['top_eccentricity_ratio']:.2f} | "
+                    f"{row['friction_coefficient']:.2f} | {row['cohesion_pa'] / 1000:.2f} | "
+                    f"{row['stable']} |"
                 )
     elif name == "joint_contact_sweep":
         markdown.extend([
