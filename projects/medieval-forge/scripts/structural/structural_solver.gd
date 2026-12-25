@@ -183,6 +183,82 @@ static func evaluate_two_block_lateral_system(
 	}
 
 
+static func evaluate_rigid_block_stability(
+	weight_n: float,
+	width_m: float,
+	depth_m: float,
+	height_m: float,
+	shear_x_n: float = 0.0,
+	shear_z_n: float = 0.0,
+	load_height_m: float = -1.0,
+	applied_moment_x_nm: float = 0.0,
+	applied_moment_z_nm: float = 0.0,
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0
+) -> Dictionary:
+	if minf(weight_n, width_m, depth_m, height_m) <= 0.0:
+		return {"error": "Rigid-block weight and geometry must be positive."}
+	var applied_height: float = height_m * 0.5 if load_height_m < 0.0 else load_height_m
+	if applied_height < 0.0 or applied_height > height_m:
+		return {"error": "Load height must lie within the block."}
+	if friction_coefficient < 0.0 or cohesion_pa < 0.0:
+		return {"error": "Friction and cohesion must be non-negative."}
+
+	var moment_x: float = applied_moment_x_nm - shear_z_n * applied_height
+	var moment_z: float = applied_moment_z_nm + shear_x_n * applied_height
+	var restoring_moment_x: float = weight_n * depth_m * 0.5
+	var restoring_moment_z: float = weight_n * width_m * 0.5
+	var rocking_ratio_x: float = absf(moment_x) / restoring_moment_x
+	var rocking_ratio_z: float = absf(moment_z) / restoring_moment_z
+	var rocking_interaction: float = rocking_ratio_x + rocking_ratio_z
+	var rocking_margin: float = 1.0 - rocking_interaction
+	var rocking_onset: bool = rocking_interaction >= 1.0
+	var rocking_ok: bool = not rocking_onset
+
+	var shear_demand: float = Vector2(shear_x_n, shear_z_n).length()
+	var contact_area: float = width_m * depth_m
+	var friction_capacity: float = friction_coefficient * weight_n
+	var cohesion_capacity: float = cohesion_pa * contact_area
+	var sliding_capacity: float = friction_capacity + cohesion_capacity
+	var sliding_factor: Variant = null if is_zero_approx(shear_demand) else sliding_capacity / shear_demand
+	var sliding_ok: bool = (
+		true if is_zero_approx(shear_demand) else float(sliding_factor) >= 1.0
+	)
+	var rocking_state: String = "overturning" if rocking_interaction > 1.0 else (
+		"incipient_rocking" if rocking_onset else "no_rocking"
+	)
+	var rocking_sf: Variant = null if is_zero_approx(rocking_interaction) else 1.0 / rocking_interaction
+	return {
+		"weight_n": weight_n,
+		"width_m": width_m,
+		"depth_m": depth_m,
+		"height_m": height_m,
+		"load_height_m": applied_height,
+		"shear_x_n": shear_x_n,
+		"shear_z_n": shear_z_n,
+		"shear_demand_n": shear_demand,
+		"moment_x_nm": moment_x,
+		"moment_z_nm": moment_z,
+		"restoring_moment_x_nm": restoring_moment_x,
+		"restoring_moment_z_nm": restoring_moment_z,
+		"rocking_ratio_x": rocking_ratio_x,
+		"rocking_ratio_z": rocking_ratio_z,
+		"rocking_interaction": rocking_interaction,
+		"rocking_margin": rocking_margin,
+		"rocking_onset": rocking_onset,
+		"rocking_state": rocking_state,
+		"rocking_safety_factor": rocking_sf,
+		"friction_capacity_n": friction_capacity,
+		"cohesion_capacity_n": cohesion_capacity,
+		"sliding_capacity_n": sliding_capacity,
+		"sliding_safety_factor": sliding_factor,
+		"sliding_ok": sliding_ok,
+		"rocking_ok": rocking_ok,
+		"stable": rocking_ok and sliding_ok,
+		"scope": "Quasi-static rigid-block threshold; no inertia, impact or cyclic rocking integration."
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}
