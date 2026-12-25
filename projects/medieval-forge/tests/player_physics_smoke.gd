@@ -33,10 +33,15 @@ func _run_player_physics_test() -> void:
 		push_error("Physics test stone was created with the wrong mass.")
 		quit(1)
 		return
-	if stone.get_node_or_null("CollisionShape3D") == null:
-		push_error("Physics test stone is missing its collision shape.")
+	var stone_collision := stone.get_node_or_null("StoneCollisionShape") as CollisionShape3D
+	if stone_collision == null or stone_collision.shape == null:
+		push_error("Physics test stone is missing its configured collision shape.")
+		quit(1)
+		return
+	if not stone_collision.shape is SphereShape3D:
+		push_error("Physics test stone collision is not spherical.")
 		quit(1)
 		return
 
-	print("Player physics input test passed | F spawned an 80 kg rigid body with collision.")
+	print("Player physics input test passed | F spawned an 80 kg rigid body with a spherical collision shape.")
 	quit(0)
