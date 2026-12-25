@@ -135,3 +135,67 @@ def evaluate_parabolic_arch(
             "compression thrust line must remain within ring thickness",
         ],
     }
+
+
+
+def evaluate_abutment_stability(
+    vertical_reaction_n: float,
+    horizontal_thrust_n: float,
+    width_m: float,
+    depth_m: float,
+    height_m: float,
+    density_kg_m3: float = 2200.0,
+    friction_coefficient: float = 0.60,
+    load_height_m: float | None = None,
+) -> dict:
+    """Run a bounded gameplay sliding/overturning check for one rectangular pier.
+
+    The vertical arch reaction and the pier's own weight provide the normal
+    force. Sliding resistance is mu*N. Overturning resistance is N*width/2,
+    compared with horizontal thrust acting at load_height_m. The model assumes
+    centred vertical force and a rigid rectangular base; it omits soil failure,
+    eccentric vertical bearing, joint opening, pier bending, and safety-code
+    partial factors. It is an early gameplay filter, not engineering certification.
+    """
+    if vertical_reaction_n < 0 or horizontal_thrust_n < 0:
+        raise ValueError("abutment reactions must be non-negative")
+    if width_m <= 0 or depth_m <= 0 or height_m <= 0:
+        raise ValueError("abutment dimensions must be positive")
+    if density_kg_m3 <= 0:
+        raise ValueError("abutment density must be positive")
+    if not 0 < friction_coefficient <= 1:
+        raise ValueError("friction_coefficient must be in (0, 1]")
+    application_height = height_m if load_height_m is None else load_height_m
+    if application_height < 0:
+        raise ValueError("load_height_m must be non-negative")
+
+    pier_weight_n = width_m * depth_m * height_m * density_kg_m3 * 9.80665
+    normal_force_n = vertical_reaction_n + pier_weight_n
+    sliding_capacity_n = friction_coefficient * normal_force_n
+    sliding_safety_factor = (
+        float("inf") if horizontal_thrust_n == 0
+        else sliding_capacity_n / horizontal_thrust_n
+    )
+    overturning_resistance_nm = normal_force_n * width_m * 0.5
+    overturning_demand_nm = horizontal_thrust_n * application_height
+    overturning_safety_factor = (
+        float("inf") if overturning_demand_nm == 0
+        else overturning_resistance_nm / overturning_demand_nm
+    )
+    sliding_ok = sliding_safety_factor >= 1.0
+    overturning_ok = overturning_safety_factor >= 1.0
+
+    return {
+        "vertical_reaction_n": vertical_reaction_n,
+        "horizontal_thrust_n": horizontal_thrust_n,
+        "pier_weight_n": pier_weight_n,
+        "normal_force_n": normal_force_n,
+        "sliding_capacity_n": sliding_capacity_n,
+        "sliding_safety_factor": sliding_safety_factor,
+        "overturning_resistance_nm": overturning_resistance_nm,
+        "overturning_demand_nm": overturning_demand_nm,
+        "overturning_safety_factor": overturning_safety_factor,
+        "sliding_ok": sliding_ok,
+        "overturning_ok": overturning_ok,
+        "stable": sliding_ok and overturning_ok,
+    }
