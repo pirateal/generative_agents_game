@@ -265,7 +265,7 @@ func _try_remove_block() -> void:
 	var collider: Object = hit.get("collider")
 	if not (collider is StoneBlock):
 		return
-	var block: StoneBlock = collider
+	var block := collider as StoneBlock
 	if not _blocks.has(block.block_id):
 		return
 	_blocks.erase(block.block_id)
@@ -280,7 +280,7 @@ func _save_blueprint() -> void:
 	if root == null:
 		push_error("Cannot access the user data directory.")
 		return
-	var directory_error: Error = root.make_dir_recursive("blueprints")
+	var directory_error = root.make_dir_recursive("blueprints")
 	if directory_error != OK:
 		push_error("Cannot create blueprint directory: %s" % error_string(directory_error))
 		return
