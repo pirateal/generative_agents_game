@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from tools.structural_model import Block, evaluate_structure
+from tools.arch_model import ArchPointLoad, evaluate_parabolic_arch
 
 WORKERS = (
     "load_path_scaling", "material_sensitivity",
@@ -336,6 +337,73 @@ def eccentricity_middle_third_sweep() -> dict[str, Any]:
     }
 
 
+
+def arch_thrust_sweep() -> dict[str, Any]:
+    """Sweep parabolic arch span, rise, ring thickness, and external load position."""
+    spans = (8.0, 10.0, 12.0)
+    rise_ratios = (0.20, 0.30, 0.40)
+    ring_thicknesses = (0.25, 0.50, 1.00)
+    load_cases = (
+        ("uniform_self_weight", None),
+        ("quarter_left", (0.25, 500.0)),
+        ("crown_load", (0.50, 1000.0)),
+        ("quarter_right", (0.75, 500.0)),
+    )
+    rows = []
+    for span in spans:
+        for ratio in rise_ratios:
+            for thickness in ring_thicknesses:
+                for load_name, load_case in load_cases:
+                    count = 20
+                    weights = [1000.0 / count] * count
+                    extra_loads = []
+                    if load_case is not None:
+                        fraction, force = load_case
+                        extra_loads = [ArchPointLoad(span * fraction, force)]
+                    result = evaluate_parabolic_arch(
+                        span_m=span,
+                        rise_m=span * ratio,
+                        ring_thickness_m=thickness,
+                        voussoir_weights_n=weights,
+                        point_loads=extra_loads,
+                    )
+                    reaction_sum = (
+                        float(result["left_vertical_reaction_n"])
+                        + float(result["right_vertical_reaction_n"])
+                    )
+                    total_load = float(result["total_vertical_load_n"])
+                    rows.append({
+                        "span_m": span,
+                        "rise_m": span * ratio,
+                        "rise_to_span": ratio,
+                        "ring_thickness_m": thickness,
+                        "load_case": load_name,
+                        "horizontal_abutment_thrust_n": result["horizontal_abutment_thrust_n"],
+                        "maximum_thrust_line_deviation_m": result["maximum_thrust_line_deviation_m"],
+                        "thrust_line_within_ring": result["thrust_line_within_ring"],
+                        "stable": result["stable"],
+                        "vertical_force_conserved": abs(reaction_sum - total_load) < 1e-6,
+                    })
+    return {
+        "worker": "arch_thrust_sweep",
+        "title": "Parabolic voussoir arch thrust-line sweep",
+        "scope": "Three-hinged parabolic arch equilibrium with discrete voussoir self-weight and selected point loads.",
+        "cases": len(rows),
+        "all_vertical_reactions_conserved": all(
+            row["vertical_force_conserved"] for row in rows
+        ),
+        "stable_case_count": sum(bool(row["stable"]) for row in rows),
+        "unstable_case_count": sum(not bool(row["stable"]) for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Explores how rise/span, ring thickness, and load position change "
+            "the compression thrust-line fit inside an idealised parabolic masonry ring. "
+            "It does not model friction, shear, voussoir rotation, local crushing, "
+            "lateral loads, or transient collapse."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -344,6 +412,7 @@ WORKER_FUNCTIONS = {
     "cpu_scale_benchmark": cpu_scale_benchmark,
     "multi_contact_load_sharing": multi_contact_load_sharing,
     "eccentricity_middle_third_sweep": eccentricity_middle_third_sweep,
+    "arch_thrust_sweep": arch_thrust_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -410,6 +479,13 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                 f"| {row['target_eccentricity_m']:.2f} | {row['actual_eccentricity_m']:.3f} | "
                 f"{row['minimum_pressure_pa']:.3f} | {row['middle_third_ok']} |"
             )
+    elif name == "arch_thrust_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Vertical reaction force conserved: {result['all_vertical_reactions_conserved']}",
+            f"- Stable cases: {result['stable_case_count']}",
+            f"- Thrust line outside ring: {result['unstable_case_count']}",
+        ])
     elif name == "cpu_scale_benchmark":
         markdown.extend(["", "| Blocks | Elapsed ms | Stable |", "|---:|---:|---:|"])
         for row in result["results"]:
