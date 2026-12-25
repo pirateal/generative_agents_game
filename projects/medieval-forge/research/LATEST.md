@@ -1,7 +1,7 @@
 # Latest Medieval Forge Research Run
 
-[Open run report](runs/run-0039-attempt-1/SUMMARY.md)
+[Open run report](runs/run-0044-attempt-1/SUMMARY.md)
 
-- Run ID: 51743382725
-- Run number: 39
+- Run ID: 51743514760
+- Run number: 44
 - Worker results: 7
