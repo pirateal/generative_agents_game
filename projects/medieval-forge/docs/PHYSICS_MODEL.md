@@ -60,6 +60,19 @@ C_i=f_{c,i}\min(A_{b,i},A_{c,i})\eta_i
 where \(A_b\) is configured bearing area, \(A_c\) is contact area, and \(\eta\)
 is the joint-efficiency factor.
 
+## Arch abutment checks
+
+The prototype arch builder calculates vertical abutment reactions and horizontal thrust.
+It then applies a simple rectangular-pier check using the pier's own weight plus the
+vertical arch reaction as normal force. Sliding resistance is estimated as
+\(\mu N\); overturning resistance is estimated as normal force times half the
+pier width. A pier must pass both checks before the arch can be placed.
+
+This is a basic gameplay filter only. It assumes a rigid rectangular pier, a centred
+vertical reaction, a user-selected friction coefficient, and a fixed horizontal thrust
+application height. It does not model soil, eccentric bearing under combined actions,
+joint opening, pier bending, or code safety factors.
+
 ## Important limitations
 
 This is a deterministic gameplay approximation, not an engineering design tool or
