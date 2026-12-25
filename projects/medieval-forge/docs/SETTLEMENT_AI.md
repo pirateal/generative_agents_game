@@ -9,7 +9,8 @@ Each agent has:
 - a current task/state;
 - a small route or work target;
 - role-specific experience and level;
-- a visual status label above the character.
+- a visual status label above the character;
+- procedural opposing arm/leg swing while walking, easing back to idle when stopped.
 
 ## Current agents
 
@@ -31,11 +32,12 @@ Skills start at level 1. Each 100 experience points adds a level. The current pr
 
 ## Next steps
 
-1. Replace fixed waypoint routes with navigation over a dynamic obstacle map.
-2. Give agents needs (food, rest, safety), memory and schedules.
-3. Introduce raiders and threat detection so guards can raise alarms, intercept and fight.
-4. Add a job board and multi-step work orders with resource requirements.
-5. Persist agent traits, skill levels and settlement events in the blueprint/save system.
-6. Experiment with a local planner or MatrixFlow policy for task selection. The planner may suggest actions, but the structural solver and resource ledger remain deterministic authorities that accept or reject each action.
+1. Replace fixed waypoint routes with navigation over a dynamic obstacle map, including collision-aware path recovery.
+2. Add role-specific work animations and simple equipment props so building, gathering and guarding look distinct.
+3. Give agents needs (food, rest, safety), memory and schedules.
+4. Introduce raiders and threat detection so guards can raise alarms, intercept and fight.
+5. Add a job board and multi-step work orders with resource requirements.
+6. Persist agent traits, skill levels and settlement events in the blueprint/save system.
+7. Experiment with a local planner or MatrixFlow policy for task selection. The planner may suggest actions, but the structural solver and resource ledger remain deterministic authorities that accept or reject each action.
 
 The current agent code is a prototype task system, not a claim of human-level AI or neural learning.
