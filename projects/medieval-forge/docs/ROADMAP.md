@@ -9,7 +9,8 @@
 - [x] CPU-only reference-model tests and GitHub Actions validation.
 - [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
 - [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [x] Add block removal and settlement blueprint save/load.
-- [ ] Add repair, undo, and construction staging.
+- [x] Add bounded undo/redo snapshots for block/arch placement, removal, and blueprint loading.
+- [ ] Add repair and construction staging.
 
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
