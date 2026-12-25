@@ -57,8 +57,9 @@ Controls:
 - **, / .**: narrow / widen the abutment piers
 - **Left mouse**: place a block, or an arch while arch mode is active
 - **Right mouse**: remove a placed block or arch
+- **H**: repair the most recently failed block after its support is restored
 - **Z / Y**: undo / redo the last construction or removal action (50-step history)
-- **F5 / F9**: save / load the settlement blueprint, including arch profile and pier settings
+- **F5 / F9**: save / load the settlement blueprint (version 3 includes the repair queue; version 1 and 2 remain supported)
 - **Escape**: release the mouse; click the window to capture it again
 
 ## Repository layout
