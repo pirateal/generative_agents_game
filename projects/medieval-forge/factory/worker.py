@@ -526,8 +526,6 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
             "|---:|:---|---:|---:|:---:|",
         ])
         for row in result["results"]:
-            if row["load_case"] == "uniform_self_weight":
-                c = row
             if row["span_m"] == 10.0 and row["rise_to_span"] == 0.30 and row["ring_thickness_m"] == 0.50:
                 markdown.append(
                     f"| {row['abutment_width_m']:.1f} | {row['load_case']} | "
