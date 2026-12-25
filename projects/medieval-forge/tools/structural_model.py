@@ -1,8 +1,8 @@
-"""Deterministic grid-aligned masonry reference model.
+"""Grid-aligned masonry reference model for Medieval Forge.
 
-The solver supports vertical gravity loads distributed across multiple directly
-contacting supports. It is a bounded gameplay/research model, not engineering
-certification and not a replacement for a finite-element or masonry specialist.
+The model solves vertical gravity loads and compression-only bearing pressure on
+rectangular contact faces. It is a deterministic gameplay approximation, not
+engineering certification or a general finite-element solver.
 """
 from __future__ import annotations
 
@@ -18,13 +18,12 @@ class Block:
     compressive_strength_pa: float = 30.0e6
     bearing_area_m2: float = 0.92
     joint_efficiency: float = 0.22
-    # Integer metre-grid dimensions (width, height, depth).
     dimensions_cells: tuple[int, int, int] = (1, 1, 1)
 
     def __post_init__(self) -> None:
         if not self.block_id:
             raise ValueError("block_id must not be empty")
-        if len(self.cell) != 3 or any(type(value) is not int for value in self.cell):
+        if len(self.cell) != 3 or any(type(v) is not int for v in self.cell):
             raise ValueError("cell must contain three integer grid coordinates")
         if self.cell[1] < 0:
             raise ValueError("block y-cell must be >= 0")
@@ -38,25 +37,71 @@ class Block:
             raise ValueError("joint_efficiency must be in (0, 1]")
         if (
             len(self.dimensions_cells) != 3
-            or any(type(value) is not int or value <= 0
-                   for value in self.dimensions_cells)
+            or any(type(v) is not int or v <= 0 for v in self.dimensions_cells)
         ):
             raise ValueError("dimensions_cells must contain three positive integers")
+
+
+def _bearing_pressure(
+    force_n: float,
+    resultant_x_m: float,
+    resultant_z_m: float,
+    centre_x_m: float,
+    centre_z_m: float,
+    width_m: float,
+    depth_m: float,
+) -> dict[str, float | bool]:
+    """Linear compression-only pressure plane over a rectangular bearing face.
+
+    The pressure plane is chosen to conserve vertical force and first moments.
+    A negative edge pressure means tension would be required and full contact
+    is not possible in this compression-only model.
+    """
+    area = width_m * depth_m
+    if force_n <= 0.0 or area <= 0.0:
+        raise ValueError("bearing force and area must be positive")
+    eccentricity_x = resultant_x_m - centre_x_m
+    eccentricity_z = resultant_z_m - centre_z_m
+    mean_pressure = force_n / area
+    gradient_x = 12.0 * force_n * eccentricity_x / (area * width_m**2)
+    gradient_z = 12.0 * force_n * eccentricity_z / (area * depth_m**2)
+    edge_pressure_delta = (
+        abs(gradient_x) * width_m / 2.0
+        + abs(gradient_z) * depth_m / 2.0
+    )
+    minimum_pressure = mean_pressure - edge_pressure_delta
+    maximum_pressure = mean_pressure + edge_pressure_delta
+    # This is the rectangular kern/middle-third condition for biaxial
+    # eccentricity under a linear compression-only pressure assumption.
+    middle_third_ok = minimum_pressure >= -1e-8
+    return {
+        "eccentricity_x_m": eccentricity_x,
+        "eccentricity_z_m": eccentricity_z,
+        "mean_pressure_pa": mean_pressure,
+        "pressure_gradient_x_pa_per_m": gradient_x,
+        "pressure_gradient_z_pa_per_m": gradient_z,
+        "minimum_pressure_pa": minimum_pressure,
+        "maximum_pressure_pa": maximum_pressure,
+        "middle_third_ok": middle_third_ok,
+    }
 
 
 def evaluate_structure(
     blocks: Iterable[Block], gravity: float = 9.80665
 ) -> dict[str, dict[str, Any]]:
-    """Evaluate vertical gravity loads across grid-aligned multi-block contacts.
+    """Evaluate vertical load paths, multi-contact reactions, and bearing pressure.
 
-    Each block footprint is an integer number of one-metre x/z cells. A support
-    is a block whose top face is exactly at the upper block's bottom elevation
-    and occupies one or more of the same x/z footprint cells. The upper block's
-    load is split between supports in proportion to their shared cell count.
+    Blocks occupy integer-metre rectangular footprints. A support must meet the
+    upper block's bottom face and cover its entire footprint. The solver:
+      1. accumulates block self-weight and incoming vertical forces/moments;
+      2. computes a linear pressure plane over the rectangular bearing face;
+      3. rejects a block if any bearing edge would need tensile pressure;
+      4. integrates pressure over each one-square-metre contact cell and passes
+         the cell's force and local resultant position to its supporting block.
 
-    A non-ground block must have its entire footprint supported, and every
-    supporting block must itself be stable. The model omits lateral loads,
-    eccentricity, friction, shear, bending, and arch/vault thrust.
+    The support reactions conserve vertical force and both horizontal first
+    moments to floating-point precision. Lateral forces, shear, bending and
+    dynamic collapse are outside this model.
     """
     block_list = list(blocks)
     if gravity <= 0:
@@ -64,93 +109,157 @@ def evaluate_structure(
 
     by_id: dict[str, Block] = {}
     support_index: dict[tuple[int, int, int], str] = {}
+    occupied: dict[tuple[int, int, int], str] = {}
     loads: dict[str, float] = {}
-
+    moment_x: dict[str, float] = {}
+    moment_z: dict[str, float] = {}
     for block in block_list:
         if block.block_id in by_id:
             raise ValueError(f"block_id values must be unique: {block.block_id}")
         by_id[block.block_id] = block
-        loads[block.block_id] = block.mass_kg * gravity
-
         x0, y0, z0 = block.cell
         width, height, depth = block.dimensions_cells
+        centre_x = x0 + width / 2.0
+        centre_z = z0 + depth / 2.0
+        weight = block.mass_kg * gravity
+        loads[block.block_id] = weight
+        moment_x[block.block_id] = weight * centre_x
+        moment_z[block.block_id] = weight * centre_z
+
+        # Reject intersecting solid volumes, not just duplicate base cells.
+        for y in range(y0, y0 + height):
+            for x in range(x0, x0 + width):
+                for z in range(z0, z0 + depth):
+                    volume_key = (x, y, z)
+                    if volume_key in occupied:
+                        raise ValueError(
+                            f"overlapping block volumes: {occupied[volume_key]} "
+                            f"and {block.block_id} at {volume_key}"
+                        )
+                    occupied[volume_key] = block.block_id
+
         top_y = y0 + height
         for x in range(x0, x0 + width):
             for z in range(z0, z0 + depth):
-                key = (top_y, x, z)
-                if key in support_index:
-                    other = support_index[key]
+                face_key = (top_y, x, z)
+                if face_key in support_index:
                     raise ValueError(
-                        "overlapping block footprints at support plane: "
-                        f"{other} and {block.block_id} at {key}"
+                        "overlapping block top faces: "
+                        f"{support_index[face_key]} and {block.block_id}"
                     )
-                support_index[key] = block.block_id
+                support_index[face_key] = block.block_id
 
-    # Build support contact maps and area coverage once. The spatial hash avoids
-    # all-pairs block comparisons for large, sparsely occupied construction grids.
-    contacts: dict[str, dict[str, int]] = {}
-    contact_cells: dict[str, int] = {}
+    contacts: dict[str, list[tuple[str, int, int]]] = {}
     footprint_cells: dict[str, int] = {}
-
     for block in block_list:
         block_id = block.block_id
         x0, y0, z0 = block.cell
         width, _, depth = block.dimensions_cells
-        footprint = width * depth
-        found: dict[str, int] = {}
+        footprint_cells[block_id] = width * depth
+        found: list[tuple[str, int, int]] = []
         if y0 > 0:
             for x in range(x0, x0 + width):
                 for z in range(z0, z0 + depth):
                     support_id = support_index.get((y0, x, z))
                     if support_id is not None:
-                        found[support_id] = found.get(support_id, 0) + 1
+                        found.append((support_id, x, z))
         contacts[block_id] = found
-        contact_cells[block_id] = sum(found.values()) if y0 > 0 else footprint
-        footprint_cells[block_id] = footprint
 
-    # Accumulate load from upper blocks to their supports, top-down.
+    bearing: dict[str, dict[str, Any]] = {}
+    # Process high blocks first so their reactions are present before a support
+    # block's own bearing interface is evaluated.
     for block in sorted(block_list, key=lambda item: item.cell[1], reverse=True):
         block_id = block.block_id
-        found = contacts[block_id]
-        total_contacts = sum(found.values())
-        if total_contacts == 0:
-            continue
-        for support_id, shared_cells in found.items():
-            share = loads[block_id] * (shared_cells / total_contacts)
-            loads[support_id] += share
+        x0, y0, z0 = block.cell
+        width_cells, _, depth_cells = block.dimensions_cells
+        width = float(width_cells)
+        depth = float(depth_cells)
+        centre_x = x0 + width / 2.0
+        centre_z = z0 + depth / 2.0
+        force = loads[block_id]
+        resultant_x = moment_x[block_id] / force
+        resultant_z = moment_z[block_id] / force
+        contact_list = contacts[block_id]
+        footprint = footprint_cells[block_id]
+        full_contact = y0 == 0 or len(contact_list) == footprint
 
-    # Evaluate stability bottom-up so every support classification is available.
+        pressure = _bearing_pressure(
+            force, resultant_x, resultant_z, centre_x, centre_z, width, depth
+        )
+        bearing_ok = full_contact and bool(pressure["middle_third_ok"])
+        bearing[block_id] = {
+            **pressure,
+            "bearing_ok": bearing_ok,
+            "full_contact": full_contact,
+        }
+
+        # A compression-only block that loses contact cannot pass a valid
+        # reaction into the supports beneath it. It is classified as failed.
+        if y0 <= 0 or not bearing_ok:
+            continue
+
+        gx = float(pressure["pressure_gradient_x_pa_per_m"])
+        gz = float(pressure["pressure_gradient_z_pa_per_m"])
+        mean_pressure = float(pressure["mean_pressure_pa"])
+        for support_id, x, z in contact_list:
+            dx = (x + 0.5) - centre_x
+            dz = (z + 0.5) - centre_z
+            cell_pressure = mean_pressure + gx * dx + gz * dz
+            if cell_pressure < -1e-8:
+                # Defensive guard; the corner check above should already reject it.
+                bearing[block_id]["bearing_ok"] = False
+                break
+            reaction = max(0.0, cell_pressure)  # one m² contact cell
+            if reaction <= 0.0:
+                continue
+            # Integrate the linear pressure within this unit square. The small
+            # centroid shift preserves first moments even for a one-cell-wide pier.
+            reaction_x = x + 0.5 + gx / (12.0 * cell_pressure)
+            reaction_z = z + 0.5 + gz / (12.0 * cell_pressure)
+            loads[support_id] += reaction
+            moment_x[support_id] += reaction * reaction_x
+            moment_z[support_id] += reaction * reaction_z
+
+    # Classify from the ground upwards after all forces and moments are known.
     stable: dict[str, bool] = {}
     results: dict[str, dict[str, Any]] = {}
     for block in sorted(block_list, key=lambda item: item.cell[1]):
         block_id = block.block_id
-        y0 = block.cell[1]
+        x0, y0, z0 = block.cell
+        width_cells, _, depth_cells = block.dimensions_cells
         footprint = footprint_cells[block_id]
-        covered = contact_cells[block_id]
         found = contacts[block_id]
+        support_ids = sorted({item[0] for item in found})
+        covered = len(found)
+        full_contact = y0 == 0 or covered == footprint
+        supports_stable = all(stable.get(support_id, False) for support_id in support_ids)
+        supported = full_contact and supports_stable
 
-        fully_supported = y0 == 0 or covered == footprint
-        supports_stable = all(stable.get(support_id, False) for support_id in found)
-        supported = fully_supported and supports_stable
-
-        contact_area = float(covered)
-        effective_bearing_area = min(block.bearing_area_m2, contact_area)
-        capacity = (
-            block.compressive_strength_pa
-            * effective_bearing_area
-            * block.joint_efficiency
-        )
         applied_load = loads[block_id]
-        is_stable = supported and applied_load <= capacity
+        resultant_x = moment_x[block_id] / applied_load
+        resultant_z = moment_z[block_id] / applied_load
+        bearing_data = bearing[block_id]
+        contact_area = float(footprint if y0 == 0 else covered)
+        effective_area = min(by_id[block_id].bearing_area_m2, contact_area)
+        capacity = (
+            by_id[block_id].compressive_strength_pa
+            * effective_area
+            * by_id[block_id].joint_efficiency
+        )
+        bearing_ok = bool(bearing_data["bearing_ok"])
+        is_stable = supported and bearing_ok and applied_load <= capacity
         stable[block_id] = is_stable
         results[block_id] = {
             "supported": supported,
-            "support_count": len(found),
-            "support_ids": sorted(found),
+            "support_count": len(support_ids),
+            "support_ids": support_ids,
             "contact_area_m2": contact_area,
             "footprint_area_m2": float(footprint),
             "applied_load_n": applied_load,
+            "applied_resultant_x_m": resultant_x,
+            "applied_resultant_z_m": resultant_z,
             "capacity_n": capacity,
+            **bearing_data,
             "stable": is_stable,
         }
 
