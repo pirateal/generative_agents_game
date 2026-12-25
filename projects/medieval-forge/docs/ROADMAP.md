@@ -22,7 +22,8 @@
 - [ ] Stone foundations and footings.
 - [ ] Load-bearing walls and buttresses.
 - [ ] Lintels and timber floors.
-- [ ] Arches with wedge-shaped voussoirs.
+- [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
+- [ ] Interactive wedge-shaped voussoir placement and abutment/buttress reaction gameplay.
 - [ ] Vaults and roof structures.
 - [ ] Towers and concentric fortifications.
 - [ ] Scaffolding, hoists, treadwheels, and cranes.
