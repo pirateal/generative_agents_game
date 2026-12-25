@@ -32,7 +32,7 @@ func _build_hud() -> void:
 func _spawn_player() -> void:
 	var player := PlayerControllerScript.new()
 	player.name = "Player"
-	player.position = Vector3(0.0, 0.0, 46.0)
+	player.position = Vector3(0.0, 2.0, 46.0)
 	add_child(player)
 
 
