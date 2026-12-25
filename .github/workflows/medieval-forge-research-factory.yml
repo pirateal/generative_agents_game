@@ -107,7 +107,17 @@ jobs:
             echo "No report changes to commit."
           else
             git commit -m "Save Medieval Forge CPU research run ${{ github.run_number }}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase "origin/${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                exit 0
+              fi
+              echo "Report push raced with another branch update; retry ${attempt}/3."
+              sleep 2
+            done
+            echo "Could not save reports after three push attempts." >&2
+            exit 1
           fi
 
       - name: Remove temporary downloaded worker files
