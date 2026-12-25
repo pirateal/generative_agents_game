@@ -11,6 +11,7 @@ from factory.worker import (
     adjacent_column_lintel_sweep,
     combined_contact_sweep,
     two_block_lateral_sweep,
+    rigid_block_rocking_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -23,8 +24,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_eleven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 15)
-        self.assertEqual(len(set(WORKERS)), 15)
+        self.assertEqual(len(WORKERS), 16)
+        self.assertEqual(len(set(WORKERS)), 16)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -72,6 +73,18 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["unstable_stack_count"], 0)
         self.assertGreater(result["sliding_failures"], 0)
         self.assertGreater(result["compression_failures"], 0)
+
+    def test_rigid_block_rocking_sweep_covers_onset_overturning_and_sliding(self):
+        result = rigid_block_rocking_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 5832)
+        self.assertEqual(sum(result["rocking_state_counts"].values()), result["cases"])
+        self.assertGreater(result["rocking_state_counts"]["no_rocking"], 0)
+        self.assertGreater(result["rocking_state_counts"]["overturning"], 0)
+        self.assertGreater(result["sliding_failures"], 0)
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
+        self.assertTrue(result["all_results_json_safe"])
 
     def test_two_block_lateral_sweep_tracks_load_to_footing(self):
         result = two_block_lateral_sweep()
