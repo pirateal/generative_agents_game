@@ -8,6 +8,7 @@ from factory.worker import (
     foundation_bearing_sweep,
     joint_contact_sweep,
     masonry_stack_sweep,
+    adjacent_column_lintel_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -20,8 +21,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_eleven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 12)
-        self.assertEqual(len(set(WORKERS)), 12)
+        self.assertEqual(len(WORKERS), 13)
+        self.assertEqual(len(set(WORKERS)), 13)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -69,6 +70,19 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["unstable_stack_count"], 0)
         self.assertGreater(result["sliding_failures"], 0)
         self.assertGreater(result["compression_failures"], 0)
+
+    def test_adjacent_column_lintel_sweep_conserves_reactions(self):
+        result = adjacent_column_lintel_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 36)
+        self.assertTrue(result["all_support_layouts_retained"])
+        self.assertTrue(result["all_force_conserved"])
+        self.assertTrue(result["all_first_moments_conserved"])
+        self.assertLess(result["maximum_force_error_n"], 1e-5)
+        self.assertLess(result["maximum_first_moment_error_nm"], 1e-5)
+        self.assertGreater(result["maximum_left_reaction_share"], 0.5)
+        self.assertLess(result["minimum_left_reaction_share"], 0.5)
+        self.assertGreater(result["stable_case_count"], 0)
 
     def test_joint_contact_sweep_covers_friction_and_contact_states(self):
         result = joint_contact_sweep()
