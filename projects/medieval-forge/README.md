@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a foundation, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem has a tested parabolic thrust-line model and a prototype voussoir placement mode. It does **not** yet simulate full arch contact/friction, lateral loads, shear deformation, deformable foundations, or real-world engineering certification.
+This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds a 20-voussoir parabolic arch and checks the thrust line plus simplified pier sliding and overturning. It does **not** yet simulate detailed wedge contact, mortar friction, lateral loads, pier bending, deformable foundations, or real-world engineering certification.
 
 ## Engine and physics
 
@@ -39,7 +39,7 @@ Official engine references:
 
 3. Open `projects\\medieval-forge\\project.godot` in the Godot Project Manager.
 4. A tested Windows/Linux build is also published under a successful `Medieval Forge validation` run's **Artifacts**.
-4. Double-click `RUN_MEDIEVAL_FORGE.bat` to open the editor, then press F6/F5. Use `RUN_MEDIEVAL_FORGE.bat play` to launch the game directly.
+5. Double-click `RUN_MEDIEVAL_FORGE.bat` to open the editor, then press F6/F5. Use `RUN_MEDIEVAL_FORGE.bat play` to launch the game directly.
 
 If Godot is not on your PATH, set the `GODOT_EXE` environment variable to the full path of `Godot_v4.8-stable_win64.exe`.
 
@@ -49,7 +49,7 @@ Controls:
 - **Space**: jump
 - **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier\n- **R**: rotate the selected block footprint by 90 degrees\n- **Left mouse**: place a block when the structural preview is green
 - **Right mouse**: remove a placed block
-- **F5 / F9**: save / load the settlement blueprint
+- **F5 / F9**: save / load the settlement blueprint (including arches and pier settings)
 - **Escape**: release the mouse; click the window to capture it again
 
 ## Repository layout
