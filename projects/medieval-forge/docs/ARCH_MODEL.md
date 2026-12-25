@@ -119,6 +119,25 @@ model does not yet derive compatible normal/shear/moment resultants for every
 voussoir interface, and block rotation, hinge formation and kinematic
 compatibility remain future work.
 
+## Two-block lateral load path
+
+The reference now has a two-block static system. A horizontal point load is applied
+to the upper block at a configurable height. The upper interface is checked using
+the upper block's normal load and the point-load lever arm above that interface.
+The lower footing is then checked with the combined vertical weights and the full
+lever arm from the ground to the load application point. Both checks use the same
+biaxial pressure plane and two-axis Coulomb/cohesion contact law.
+
+This distinguishes upper-joint sliding from lower-footing overturning: an upper
+interface may remain in full compression while the lower footing loses its
+compression-only pressure condition. Paired Python/GDScript tests cover that case,
+force transfer and invalid load application heights. The CPU worker sweeps 9,720
+two-block configurations.
+
+The solver remains static and centred. It does not calculate displacement,
+rotation, dynamic rocking history, non-linear partial contact, or load redistribution
+through a multi-block lateral contact network.
+
 ## Biaxial combined-load contact primitive
 
 A separate cross-language primitive evaluates one rectangular interface under a
