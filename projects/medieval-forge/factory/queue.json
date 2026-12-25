@@ -46,7 +46,9 @@
     }
   ],
   "next_work_queue": [
-    "Convert the arch thrust-line solver into interactive voussoir arch construction and abutment/buttress reaction gameplay.",
+    "Add live abutment thrust indicators and bearing checks for arch piers; add configurable span/rise/ring dimensions.",
+    "Add voussoir contact/friction, sliding and hinge formation tests.",
+    "Extend from parabolic arch to pointed, round and segmental arch profiles.",
     "Add block repair, undo, and construction staging.",
     "Add frictional contact, shear transfer, lateral loading, and overturning checks.",
     "Add deformable soil bearing, foundation settlement, and water interaction.",
