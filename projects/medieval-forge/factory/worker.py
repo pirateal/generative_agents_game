@@ -790,7 +790,7 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['eccentricity_ratio']:.3f} | {row['friction_coefficient']:.2f} | "
                     f"{row['cohesion_pa'] / 1000:.1f} | "
                     f"{'--' if qmax is None else f'{qmax / 1000:.2f}'} | "
-                    f"{row['contact_state']} | {'inf' if sf == float('inf') else f'{sf:.2f}'} | "
+                    f"{row['contact_state']} | {'--' if sf is None else f'{sf:.2f}'} | "
                     f"{row['stable']} |"
                 )
     elif name == "foundation_bearing_sweep":
