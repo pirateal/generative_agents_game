@@ -1,0 +1,59 @@
+# Medieval Forge Research Factory
+
+- GitHub Actions run: 51741789874
+- Run number: 5
+- Source commit: 657b8453e0227ceeff9eb6054c92c2685108fa30
+- Report generated: 2026-12-25T06:45:07.645691+00:00
+- Workers completed: **5**
+
+## Parallel worker results
+
+### CPU structural reference scaling
+
+- Worker ID: cpu_scale_benchmark
+- Scope: Python reference solver on independent ground-supported blocks.
+- Interpretation: Provides a local baseline for data structures and bookkeeping. Wall-clock values vary with hosted runner load and are not a frame-rate claim.
+- Largest reference case: 10000 blocks in 29.084 ms
+
+### Vertical load-path scaling
+
+- Worker ID: load_path_scaling
+- Scope: Current one-dimensional aligned-column reference solver.
+- Interpretation: Measures vertical force accumulation and the current solver's declared column behaviour. It does not test lateral wall stability.
+- Load conservation across 40 cases: **True**
+
+### Masonry bond contact topology
+
+- Worker ID: masonry_contact_topology
+- Scope: Two-course rectangular footprint overlap study; geometry only.
+- Interpretation: Running bond creates more multi-block interface relationships in this idealised layout. This worker does not calculate arch thrust, mortar behaviour, friction, bending, or wall capacity.
+- running_bond: 24 contact pairs; 12 multi-support upper blocks
+- stack_bond: 13 contact pairs; 0 multi-support upper blocks
+
+### Material and mortar sensitivity sweep
+
+- Worker ID: material_sensitivity
+- Scope: Parameter sweep under the current vertical-column assumptions.
+- Interpretation: Shows how the prototype's simplified compressive capacity changes with stone strength, bearing area, and joint efficiency. Values are test inputs, not a regional material-property database.
+- Parameter combinations: 150
+
+### Construction-world chunking experiment
+
+- Worker ID: world_chunking
+- Scope: Synthetic occupancy and dirty-cell distribution; CPU only.
+- Interpretation: Estimates how many spatial chunks are touched by a small edit set. It is not a benchmark of the final Godot scene or MatrixFlow kernel.
+- Dirty chunks: 118 / 128
+
+## Engineering interpretation
+
+These are bounded CPU experiments against the current prototype/reference model. Geometry-only and chunking studies do not establish structural capacity. The current reference solver remains a vertical aligned-column model; arch thrust, multi-contact force distribution, lateral stability, soil, friction, and material ageing remain unimplemented.
+
+## Next implementation gates
+
+1. Implement multi-contact bearing and verify vertical force conservation.
+2. Add eccentricity, friction, sliding, and overturning checks with reference cases.
+3. Introduce voussoir arch geometry and abutment reactions.
+4. Add terrain, water, weather, and damage models as separate testable systems.
+5. Profile the Godot scene and move only proven bottlenecks to MatrixFlow.
+
+> CPU research output only. It is not structural certification and must not be used to approve real buildings.
