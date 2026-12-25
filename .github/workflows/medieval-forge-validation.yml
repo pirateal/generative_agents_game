@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - medieval-forge-prototype
+      - settlement-ai-prototype
     paths:
       - "projects/medieval-forge/**"
       - ".github/workflows/medieval-forge-validation.yml"
@@ -26,7 +27,7 @@ permissions:
 # Keep one current validation run; the first job also clears older runs created
 # before this concurrency policy was added.
 concurrency:
-  group: medieval-forge-validation-${{ inputs.target_branch || github.head_ref || github.ref }}
+  group: medieval-forge-validation-${{ inputs.target_branch || github.head_ref || github.ref_name || github.ref }}
   cancel-in-progress: true
 
 jobs:
