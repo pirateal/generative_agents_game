@@ -149,7 +149,7 @@ jobs:
       - name: Upload playable game builds
         uses: actions/upload-artifact@v4
         with:
-          name: Medieval-Forge-playable-\${{ github.sha }}
+          name: Medieval-Forge-playable-${{ github.sha }}
           path: projects/medieval-forge/build/
           if-no-files-found: error
           retention-days: 30
