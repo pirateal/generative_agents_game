@@ -44,7 +44,7 @@ class ArchModelTests(unittest.TestCase):
         result = evaluate_parabolic_arch(
             span_m=10.0,
             rise_m=3.0,
-            ring_thickness_m=1.8,
+            ring_thickness_m=3.2,
             voussoir_weights_n=[50.0] * 20,
             point_loads=[ArchPointLoad(2.5, 2000.0)],
         )
