@@ -240,7 +240,7 @@ static func evaluate_masonry_joint_contact(
 			"friction_capacity_n": 0.0,
 			"cohesion_capacity_n": 0.0,
 			"shear_capacity_n": 0.0,
-			"sliding_safety_factor": 0.0 if not is_zero_approx(shear_force_n) else INF,
+			"sliding_safety_factor": 0.0 if not is_zero_approx(shear_force_n) else null,
 			"sliding_ok": is_zero_approx(shear_force_n),
 			"stable": false
 		}
@@ -256,8 +256,10 @@ static func evaluate_masonry_joint_contact(
 	var cohesion_capacity: float = cohesion_pa * contact_area
 	var shear_capacity: float = friction_capacity + cohesion_capacity
 	var shear_demand: float = absf(shear_force_n)
-	var sliding_sf: float = INF if is_zero_approx(shear_demand) else shear_capacity / shear_demand
-	var sliding_ok: bool = sliding_sf >= 1.0
+	var sliding_sf: Variant = null if is_zero_approx(shear_demand) else shear_capacity / shear_demand
+	var sliding_ok: bool = (
+		true if is_zero_approx(shear_demand) else float(sliding_sf) >= 1.0
+	)
 	var compression_ok: bool = bool(bearing["bearing_capacity_ok"])
 	var contact_ok: bool = str(bearing["contact_state"]) != "no_static_contact"
 	return {
