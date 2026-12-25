@@ -108,44 +108,44 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
 
-      - name: Import and parse project scripts
+      - name: Import and parse project scripts (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --editor --path projects/medieval-forge --quit
 
-      - name: Run GDScript structural solver tests
+      - name: Run GDScript structural solver tests (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --script res://tests/structural_solver_smoke.gd
 
-      - name: Run GDScript arch thrust-line tests
+      - name: Run GDScript arch thrust-line tests (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --script res://tests/arch_solver_smoke.gd
 
-      - name: Run GDScript blueprint undo/redo tests
+      - name: Run GDScript blueprint undo/redo tests (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --script res://tests/blueprint_history_smoke.gd
 
-      - name: Run GDScript masonry repair queue tests
+      - name: Run GDScript masonry repair queue tests (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --script res://tests/masonry_repair_queue_smoke.gd
 
-      - name: Run GDScript construction plan tests
+      - name: Run GDScript construction plan tests (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --script res://tests/construction_plan_smoke.gd
 
-      - name: Launch main scene headlessly
+      - name: Launch main scene headlessly (120s hard limit)
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge --quit-after 8
 
   export-playable-build:
@@ -183,19 +183,19 @@ jobs:
 
       - name: Import project resources
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --editor --path projects/medieval-forge --quit
 
       - name: Export Windows release
         run: |
           mkdir -p projects/medieval-forge/build
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --export-release "Windows Desktop" build/MedievalForge.exe
 
       - name: Export Linux release
         run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge \
             --export-release "Linux/X11" build/MedievalForge.x86_64
           chmod +x projects/medieval-forge/build/MedievalForge.x86_64
