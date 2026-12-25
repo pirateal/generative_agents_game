@@ -5,6 +5,97 @@ class_name StructuralSolver
 # bearing pressure. This is a gameplay model; it does not solve lateral loads,
 # shear, bending, friction, arch thrust, or dynamic collapse.
 
+static func evaluate_combined_contact(
+	normal_force_n: float,
+	shear_x_n: float,
+	shear_z_n: float,
+	moment_x_nm: float,
+	moment_z_nm: float,
+	width_m: float,
+	depth_m: float,
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0,
+	compressive_strength_pa: float = 20000000.0
+) -> Dictionary:
+	if (
+		width_m <= 0.0 or depth_m <= 0.0
+		or friction_coefficient < 0.0 or cohesion_pa < 0.0
+		or compressive_strength_pa <= 0.0
+	):
+		return {"error": "Combined-contact dimensions and material parameters are invalid."}
+	var shear_demand: float = Vector2(shear_x_n, shear_z_n).length()
+	var area: float = width_m * depth_m
+	if normal_force_n <= 0.0:
+		return {
+			"contact_state": "open",
+			"normal_force_n": normal_force_n,
+			"shear_x_n": shear_x_n,
+			"shear_z_n": shear_z_n,
+			"shear_demand_n": shear_demand,
+			"moment_x_nm": moment_x_nm,
+			"moment_z_nm": moment_z_nm,
+			"eccentricity_x_m": null,
+			"eccentricity_z_m": null,
+			"minimum_pressure_pa": null,
+			"maximum_pressure_pa": null,
+			"friction_capacity_n": 0.0,
+			"cohesion_capacity_n": 0.0,
+			"shear_capacity_n": 0.0,
+			"sliding_safety_factor": 0.0 if shear_demand > 0.0 else null,
+			"bearing_ok": false,
+			"sliding_ok": is_zero_approx(shear_demand),
+			"stable": false
+		}
+
+	var centre_x: float = width_m * 0.5
+	var centre_z: float = depth_m * 0.5
+	var eccentricity_x: float = moment_z_nm / normal_force_n
+	var eccentricity_z: float = -moment_x_nm / normal_force_n
+	var mean_pressure: float = normal_force_n / area
+	var gradient_x: float = 12.0 * normal_force_n * eccentricity_x / (area * width_m * width_m)
+	var gradient_z: float = 12.0 * normal_force_n * eccentricity_z / (area * depth_m * depth_m)
+	var edge_delta: float = absf(gradient_x) * width_m * 0.5 + absf(gradient_z) * depth_m * 0.5
+	var minimum_pressure: float = mean_pressure - edge_delta
+	var maximum_pressure: float = mean_pressure + edge_delta
+	var middle_third_ok: bool = minimum_pressure >= -0.00000001
+	var contact_state: String = "full_compression" if middle_third_ok else "partial_contact_required"
+	var bearing_ok: bool = middle_third_ok and maximum_pressure <= compressive_strength_pa
+	var friction_capacity: float = friction_coefficient * normal_force_n
+	var cohesion_capacity: float = cohesion_pa * area
+	var shear_capacity: float = friction_capacity + cohesion_capacity
+	var sliding_factor: Variant = null if is_zero_approx(shear_demand) else shear_capacity / shear_demand
+	var sliding_ok: bool = (
+		true if is_zero_approx(shear_demand) else float(sliding_factor) >= 1.0
+	)
+	return {
+		"contact_state": contact_state,
+		"normal_force_n": normal_force_n,
+		"shear_x_n": shear_x_n,
+		"shear_z_n": shear_z_n,
+		"shear_demand_n": shear_demand,
+		"moment_x_nm": moment_x_nm,
+		"moment_z_nm": moment_z_nm,
+		"eccentricity_x_m": eccentricity_x,
+		"eccentricity_z_m": eccentricity_z,
+		"mean_pressure_pa": mean_pressure,
+		"pressure_gradient_x_pa_per_m": gradient_x,
+		"pressure_gradient_z_pa_per_m": gradient_z,
+		"minimum_pressure_pa": minimum_pressure,
+		"maximum_pressure_pa": maximum_pressure,
+		"friction_coefficient": friction_coefficient,
+		"friction_capacity_n": friction_capacity,
+		"cohesion_pa": cohesion_pa,
+		"cohesion_capacity_n": cohesion_capacity,
+		"shear_capacity_n": shear_capacity,
+		"sliding_safety_factor": sliding_factor,
+		"compressive_strength_pa": compressive_strength_pa,
+		"middle_third_ok": middle_third_ok,
+		"bearing_ok": bearing_ok,
+		"sliding_ok": sliding_ok,
+		"stable": bearing_ok and sliding_ok
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}
