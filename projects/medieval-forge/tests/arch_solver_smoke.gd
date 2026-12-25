@@ -97,6 +97,58 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var joint_pass := ArchSolverScript.evaluate_masonry_joint_contact(
+		100000.0, 30000.0, 10000.0, 2.0, 1.0, 0.60
+	)
+	if joint_pass.has("error") or not bool(joint_pass["stable"]):
+		push_error("Full-contact masonry joint should pass the tested friction check.")
+		quit(1)
+		return
+	if str(joint_pass["contact_state"]) != "full_compression":
+		push_error("Masonry joint full-contact state was not detected.")
+		quit(1)
+		return
+	if not is_equal_approx(float(joint_pass["maximum_pressure_pa"]), 65000.0):
+		push_error("Masonry joint maximum pressure is incorrect.")
+		quit(1)
+		return
+
+	var joint_slide := ArchSolverScript.evaluate_masonry_joint_contact(
+		100000.0, 70000.0, 40000.0, 2.0, 1.0, 0.50, 1000.0
+	)
+	if joint_slide.has("error") or str(joint_slide["contact_state"]) != "partial_compression":
+		push_error("Masonry joint partial-contact state was not detected.")
+		quit(1)
+		return
+	if bool(joint_slide["sliding_ok"]) or bool(joint_slide["stable"]):
+		push_error("Overloaded masonry joint should fail the Coulomb sliding check.")
+		quit(1)
+		return
+
+	var joint_cohesion := ArchSolverScript.evaluate_masonry_joint_contact(
+		100000.0, 70000.0, 0.0, 2.0, 1.0, 0.50, 10000.0
+	)
+	if not bool(joint_cohesion["sliding_ok"]):
+		push_error("Joint cohesion should contribute to shear capacity.")
+		quit(1)
+		return
+
+	var joint_open := ArchSolverScript.evaluate_masonry_joint_contact(
+		0.0, 1000.0, 0.0, 2.0, 1.0
+	)
+	if str(joint_open["contact_state"]) != "open" or bool(joint_open["stable"]):
+		push_error("Non-compressive joint should be classified as open.")
+		quit(1)
+		return
+
+	var joint_no_contact := ArchSolverScript.evaluate_masonry_joint_contact(
+		100000.0, 0.0, 100000.0, 2.0, 1.0
+	)
+	if str(joint_no_contact["contact_state"]) != "no_static_contact":
+		push_error("Joint resultant outside the face should lose static contact.")
+		quit(1)
+		return
+
 	var full_bearing := ArchSolverScript.evaluate_foundation_bearing(
 		100000.0, 10000.0, 2.0, 1.0
 	)
