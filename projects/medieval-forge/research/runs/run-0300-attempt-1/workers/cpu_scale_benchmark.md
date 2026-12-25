@@ -1,0 +1,24 @@
+# CPU structural reference scaling
+
+- Worker: cpu_scale_benchmark
+- Generated: 2026-12-25T10:30:39.728688+00:00
+- Git revision: dec8b184ef0130dde66a54118cd442815f855704
+
+Python reference solver on independent ground-supported blocks.
+
+## Findings
+
+Provides a local baseline for data structures and bookkeeping. Wall-clock values vary with hosted runner load and are not a frame-rate claim.
+
+Full machine-readable results are in result.json.
+
+> Research output only. Not structural certification or a claim of real-world safety.
+
+| Blocks | Elapsed ms | Stable |
+|---:|---:|---:|
+| 100 | 0.527 | 100 |
+| 500 | 2.693 | 500 |
+| 1000 | 5.969 | 1000 |
+| 2500 | 14.403 | 2500 |
+| 5000 | 30.535 | 5000 |
+| 10000 | 59.840 | 10000 |
