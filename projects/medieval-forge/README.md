@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a foundation, not a finished game. The structural solver now distributes vertical loads across multiple grid-aligned supports. It does **not** yet simulate eccentricity, lateral loads, shear, overturning, arch thrust, foundations in deformable soil, or real-world engineering certification.
+This is a foundation, not a finished game. The structural solver now distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing against a rectangular middle-third/kern condition. It does **not** yet simulate lateral loads, friction, shear deformation, arch thrust, foundations in deformable soil, or real-world engineering certification.
 
 ## Engine and physics
 
@@ -70,7 +70,7 @@ MatrixFlow may later act as a deterministic compute/controller layer for large c
 
 ## CPU research factory
 
-The GitHub Actions research factory fans out six independent CPU workers, saves JSON/Markdown outputs as Actions artifacts, and commits an aggregate report back to this branch. It uses no Copilot. See [Research Factory documentation](docs/RESEARCH_FACTORY.md) and the latest report in research/LATEST.md after the first run completes.
+The GitHub Actions research factory fans out seven independent CPU workers, saves JSON/Markdown outputs as Actions artifacts, and commits an aggregate report back to this branch. It uses no Copilot. See [Research Factory documentation](docs/RESEARCH_FACTORY.md) and the latest report in research/LATEST.md after the first run completes.
 
 ## Development sequence
 
