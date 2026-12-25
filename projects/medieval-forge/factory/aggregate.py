@@ -66,6 +66,16 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "masonry_stack_sweep":
+            lines.append(
+                f"- Stacks: {data.get('cases', 0)}; individual joints checked: "
+                f"{data.get('joint_checks', 0)}; contact states: "
+                f"{data.get('contact_state_counts', {})}; stable stacks: "
+                f"{data.get('stable_stack_count', 0)}; unstable stacks: "
+                f"{data.get('unstable_stack_count', 0)}; resultants conserved: "
+                f"**{data.get('all_resultants_conserved', False)}**; maximum "
+                f"moment residual: {data.get('maximum_moment_resultant_error_nm', 0.0):.3e} N·m"
+            )
         elif worker == "joint_contact_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; contact states: "
@@ -120,6 +130,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
         "eccentricity_middle_third_sweep", "arch_thrust_sweep",
         "arch_profile_sweep", "foundation_bearing_sweep", "joint_contact_sweep",
+        "masonry_stack_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
@@ -134,14 +145,15 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "model. Geometry-only and chunking studies do not establish structural "
         "capacity. The reference solver now supports grid-aligned vertical multi-contact "
         "load sharing, eccentric compression-only bearing, rigid footing full/partial/no "
-        "contact, a provisional settlement proxy, four arch centreline families, and "
-        "simplified abutment checks. Detailed voussoir joint contact, mortar friction, "
+        "contact, a provisional settlement proxy, four arch centreline families, "
+        "single-joint friction, and multi-course planar stack equilibrium. Detailed "
+        "voussoir-face compatibility, block rotation, hinge formation, vault contact, "
         "rocking, pier bending, lateral loading, deformable soil, and material ageing "
         "remain unimplemented.", "",
         "## Next implementation gates", "",
-        "1. Add voussoir contact, friction, and hinge-formation models.",
-        "2. Add contact opening, sliding, rocking, and hinge-formation validation.",
-        "3. Add vault geometry and transverse stability studies.",
+        "1. Extend planar stack equilibrium to multiple interacting masonry columns and side contacts.",
+        "2. Add kinematic block rotation and hinge-formation validation against analytical mechanisms.",
+        "3. Connect validated joint resultants to the live arch placement and collapse runtime.",
         "4. Extend the footing model to site-parameterized deformable soil, settlement over time, and water interaction.",
         "5. Profile settlement updates and test MatrixFlow acceleration against CPU reference results.", "",
         "> CPU research output only. It is not structural certification and must not be "
