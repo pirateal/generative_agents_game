@@ -25,8 +25,9 @@
 - [ ] Load-bearing walls and buttresses.
 - [ ] Lintels and timber floors.
 - [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
-- [x] Prototype 20-voussoir parabolic arch placement with abutment thrust, sliding and overturning checks.
-- [ ] Live thrust overlays, configurable buttresses, detailed wedge contact, and alternate arch profiles.
+- [x] Prototype parabolic arch placement with 20+ wedge voussoirs, abutment sliding/overturning checks, and visible thrust-line overlay.
+- [x] Interactive span, rise and pier-width configuration.
+- [ ] Detailed wedge contact, adjustable buttresses and alternate arch profiles.
 - [ ] Vaults and roof structures.
 - [ ] Towers and concentric fortifications.
 - [ ] Scaffolding, hoists, treadwheels, and cranes.
