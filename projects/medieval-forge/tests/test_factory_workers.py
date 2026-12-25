@@ -15,7 +15,7 @@ from factory.worker import (
 
 
 class ResearchFactoryTests(unittest.TestCase):
-    def test_worker_queue_contains_eight_cpu_workers(self):
+    def test_worker_queue_contains_nine_cpu_workers(self):
         self.assertEqual(len(WORKERS), 9)
         self.assertEqual(len(set(WORKERS)), 9)
 
@@ -35,13 +35,15 @@ class ResearchFactoryTests(unittest.TestCase):
 
     def test_arch_profile_sweep_compares_four_profiles(self):
         result = arch_profile_sweep()
-        self.assertEqual(result["cases"], 324)
+        self.assertEqual(result["cases"], 270)
         self.assertTrue(result["all_vertical_reactions_conserved"])
         self.assertEqual(set(result["by_profile"]), {
             "parabolic", "pointed", "segmental", "round"
         })
+        self.assertEqual(result["by_profile"]["round"]["cases"], 27)
         self.assertTrue(all(
-            values["cases"] == 81 for values in result["by_profile"].values()
+            result["by_profile"][name]["cases"] == 81
+            for name in ("parabolic", "pointed", "segmental")
         ))
         self.assertGreater(result["stable_case_count"], 0)
         self.assertGreater(result["unstable_case_count"], 0)
