@@ -96,6 +96,93 @@ static func evaluate_combined_contact(
 	}
 
 
+static func evaluate_two_block_lateral_system(
+	lower_height_m: float,
+	lower_width_m: float,
+	lower_depth_m: float,
+	lower_weight_n: float,
+	upper_height_m: float,
+	upper_width_m: float,
+	upper_depth_m: float,
+	upper_weight_n: float,
+	lateral_force_x_n: float = 0.0,
+	lateral_force_z_n: float = 0.0,
+	lateral_load_height_m: float = -1.0,
+	applied_moment_x_nm: float = 0.0,
+	applied_moment_z_nm: float = 0.0,
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0,
+	compressive_strength_pa: float = 20000000.0
+) -> Dictionary:
+	if (
+		minf(lower_height_m, lower_width_m, lower_depth_m,
+			upper_height_m, upper_width_m, upper_depth_m) <= 0.0
+		or lower_weight_n <= 0.0 or upper_weight_n <= 0.0
+	):
+		return {"error": "Two-block geometry and weights must be positive."}
+	var load_height: float = (
+		upper_height_m * 0.5 if lateral_load_height_m < 0.0
+		else lateral_load_height_m
+	)
+	if load_height < 0.0 or load_height > upper_height_m:
+		return {"error": "Lateral load height must lie within the upper block."}
+	if friction_coefficient < 0.0 or cohesion_pa < 0.0 or compressive_strength_pa <= 0.0:
+		return {"error": "Two-block contact material parameters are invalid."}
+
+	var interface_width: float = minf(lower_width_m, upper_width_m)
+	var interface_depth: float = minf(lower_depth_m, upper_depth_m)
+	var interface_moment_x: float = applied_moment_x_nm - lateral_force_z_n * load_height
+	var interface_moment_z: float = applied_moment_z_nm + lateral_force_x_n * load_height
+	var interface_contact: Dictionary = evaluate_combined_contact(
+		upper_weight_n, lateral_force_x_n, lateral_force_z_n,
+		interface_moment_x, interface_moment_z,
+		interface_width, interface_depth,
+		friction_coefficient, cohesion_pa, compressive_strength_pa
+	)
+	if interface_contact.has("error"):
+		return interface_contact
+
+	var total_weight: float = lower_weight_n + upper_weight_n
+	var total_height: float = lower_height_m + load_height
+	var base_moment_x: float = applied_moment_x_nm - lateral_force_z_n * total_height
+	var base_moment_z: float = applied_moment_z_nm + lateral_force_x_n * total_height
+	var footing_contact: Dictionary = evaluate_combined_contact(
+		total_weight, lateral_force_x_n, lateral_force_z_n,
+		base_moment_x, base_moment_z,
+		lower_width_m, lower_depth_m,
+		friction_coefficient, cohesion_pa, compressive_strength_pa
+	)
+	if footing_contact.has("error"):
+		return footing_contact
+
+	return {
+		"lower_weight_n": lower_weight_n,
+		"upper_weight_n": upper_weight_n,
+		"total_vertical_reaction_n": total_weight,
+		"lateral_force_x_n": lateral_force_x_n,
+		"lateral_force_z_n": lateral_force_z_n,
+		"lateral_load_height_m": load_height,
+		"total_height_to_load_m": total_height,
+		"interface_contact": interface_contact,
+		"footing_contact": footing_contact,
+		"horizontal_force_conserved": (
+			is_equal_approx(
+				float(interface_contact["shear_x_n"]),
+				float(footing_contact["shear_x_n"])
+			)
+			and is_equal_approx(
+				float(interface_contact["shear_z_n"]),
+				float(footing_contact["shear_z_n"])
+			)
+		),
+		"vertical_force_conserved": is_equal_approx(
+			total_weight, lower_weight_n + upper_weight_n
+		),
+		"stable": bool(interface_contact["stable"] and footing_contact["stable"]),
+		"scope": "Centred two-block static system; no displacement, rocking history or nonlinear partial-contact redistribution."
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}
