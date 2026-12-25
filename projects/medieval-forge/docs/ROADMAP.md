@@ -10,7 +10,8 @@
 - [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
 - [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [x] Add block removal and settlement blueprint save/load.
 - [x] Add bounded undo/redo snapshots for block/arch placement, removal, and blueprint loading.
-- [ ] Add repair and construction staging.
+- [x] Add a repair queue and H-key rebuild for structurally failed blocks; persist in blueprint version 3.
+- [ ] Add construction staging and multi-step build orders.
 
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
