@@ -63,10 +63,17 @@
       "id": "masonry_stack_sweep",
       "role": "Multi-course masonry equilibrium",
       "objective": "Sweep two-, three- and four-course planar masonry stacks under eccentric vertical and lateral loading; verify force and moment resultants at every joint and test sliding/contact classifications."
+    },
+    {
+      "id": "adjacent_column_lintel_sweep",
+      "role": "Side-by-side support redistribution",
+      "objective": "Sweep unequal support widths under shared lintels with eccentric top loading; verify all support reactions and first moments are conserved."
     }
   ],
   "next_work_queue": [
-    "Extend the planar stack solver to two adjacent columns with a shared lintel/cap; solve load redistribution and check equilibrium at every interface.",
+    "Add explicit external point loads and couples to the 3D grid solver, with vertical/lateral equilibrium and biaxial pressure checks.",
+    "Add rigid-block rotation/rocking and opening/sliding kinematic mechanisms for two- and three-block examples.",
+    "Connect verified frictional joint checks to live wall/arch placement and collapse using independently tested failure criteria.",
     "Add rigid-block rotation and kinematic hinge detection for two- and three-block mechanisms; validate against analytical free-body cases.",
     "Integrate verified joint checks into the runtime wall/arch placement path; trigger collapse only after deterministic failure classifications.",
     "Extend arch analysis to calculate normal, shear and moment at individual voussoir joints, then compare with the planar joint law.",
@@ -89,6 +96,7 @@
     "Implemented a reusable multi-course planar masonry stack solver in Python and GDScript.",
     "Added two- and three-course equilibrium tests for vertical resultants, lateral shear and accumulated moments.",
     "Added tests for partial contact, loss of contact, inter-course sliding and centred overlap.",
-    "Added a 1,350-case multi-course CPU sweep covering 2,700 joint interfaces."
+    "Added a 1,350-case multi-course CPU sweep covering 2,700 joint interfaces.",
+    "Added an adjacent-column shared-lintel worker with unequal pier widths and off-centre superimposed loading."
   ]
 }
