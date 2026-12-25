@@ -85,8 +85,7 @@ func _initialize() -> void:
 	var partial_lintel := _base_block("partial_lintel", Vector3i(0, 1, 0))
 	partial_lintel["dimensions_cells"] = Vector3i(2, 1, 1)
 	partial_lintel["bearing_area_m2"] = 1.84
-	var partial_stack: Array[Dictionary] = [left, partial_lintel]
-	var partial_result: Dictionary = SolverScript.evaluate(partial_stack)
+	var partial_result: Dictionary = SolverScript.evaluate([left, partial_lintel])
 	if partial_result.has("error"):
 		push_error("Partial-support stack returned an error: %s" % str(partial_result["error"]))
 		quit(1)
@@ -96,5 +95,89 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("Medieval Forge GDScript structural solver tests passed.")
+	var eccentric_base := _base_block("eccentric_base", Vector3i(0, 0, 0))
+	eccentric_base["dimensions_cells"] = Vector3i(3, 1, 1)
+	eccentric_base["mass_kg"] = 1000.0
+	eccentric_base["bearing_area_m2"] = 3.0
+	var heavy_upper := _base_block("heavy_upper", Vector3i(2, 1, 0))
+	heavy_upper["mass_kg"] = 2200.0
+	var eccentric_result: Dictionary = SolverScript.evaluate([eccentric_base, heavy_upper])
+	if eccentric_result.has("error"):
+		push_error("Eccentric stack returned an error: %s" % str(eccentric_result["error"]))
+		quit(1)
+		return
+	var eccentric_base_result: Dictionary = eccentric_result["blocks"]["eccentric_base"]
+	if bool(eccentric_base_result["middle_third_ok"]) or bool(eccentric_base_result["stable"]):
+		push_error("An out-of-kern load was incorrectly marked stable.")
+		quit(1)
+		return
+	if float(eccentric_base_result["minimum_pressure_pa"]) >= 0.0:
+		push_error("Out-of-kern load did not produce negative edge pressure.")
+		quit(1)
+		return
+
+	var safe_base := _base_block("safe_base", Vector3i(0, 0, 0))
+	safe_base["dimensions_cells"] = Vector3i(3, 1, 1)
+	safe_base["mass_kg"] = 1000.0
+	safe_base["bearing_area_m2"] = 3.0
+	var light_upper := _base_block("light_upper", Vector3i(2, 1, 0))
+	light_upper["mass_kg"] = 300.0
+	var safe_result: Dictionary = SolverScript.evaluate([safe_base, light_upper])
+	if safe_result.has("error"):
+		push_error("Safe eccentric stack returned an error: %s" % str(safe_result["error"]))
+		quit(1)
+		return
+	if not bool(safe_result["blocks"]["safe_base"]["middle_third_ok"]):
+		push_error("An in-kern load was incorrectly rejected.")
+		quit(1)
+		return
+
+	var left_pier := _base_block("left_pier", Vector3i(0, 0, 0))
+	var right_pier := _base_block("right_pier", Vector3i(1, 0, 0))
+	var cap := _base_block("cap", Vector3i(0, 1, 0))
+	cap["dimensions_cells"] = Vector3i(2, 1, 1)
+	cap["mass_kg"] = 4400.0
+	cap["bearing_area_m2"] = 1.84
+	var upper_right := _base_block("upper_right", Vector3i(1, 2, 0))
+	var moment_stack: Array[Dictionary] = [left_pier, right_pier, cap, upper_right]
+	var moment_result: Dictionary = SolverScript.evaluate(moment_stack)
+	if moment_result.has("error"):
+		push_error("Moment-conservation stack returned an error: %s" % str(moment_result["error"]))
+		quit(1)
+		return
+	var moment_blocks: Dictionary = moment_result["blocks"]
+	var total_force: float = (
+		float(moment_blocks["left_pier"]["applied_load_n"])
+		+ float(moment_blocks["right_pier"]["applied_load_n"])
+	)
+	var total_moment: float = (
+		float(moment_blocks["left_pier"]["applied_load_n"])
+		* float(moment_blocks["left_pier"]["applied_resultant_x_m"])
+		+ float(moment_blocks["right_pier"]["applied_load_n"])
+		* float(moment_blocks["right_pier"]["applied_resultant_x_m"])
+	)
+	var expected_force := 3.0 * 4400.0 * 9.80665
+	var expected_moment := (
+		2200.0 * 9.80665 * 0.5
+		+ 2200.0 * 9.80665 * 1.5
+		+ 4400.0 * 9.80665 * 1.0
+		+ 2200.0 * 9.80665 * 1.5
+	)
+	if not is_equal_approx(total_force, expected_force):
+		push_error("Vertical reaction force was not conserved.")
+		quit(1)
+		return
+	if not is_equal_approx(total_moment, expected_moment):
+		push_error("Horizontal first moment was not conserved.")
+		quit(1)
+		return
+	if is_equal_approx(
+		float(moment_blocks["left_pier"]["applied_load_n"]),
+		float(moment_blocks["right_pier"]["applied_load_n"])
+	):
+		push_error("Eccentric load did not shift reactions between piers.")
+		quit(1)
+		return
+
+	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
