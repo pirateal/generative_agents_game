@@ -43,9 +43,16 @@
       "id": "arch_thrust_sweep",
       "role": "Medieval architecture",
       "objective": "Sweep arch span, rise, ring thickness, and voussoir/point loading; conserve abutment reactions and check thrust-line containment."
+    },
+    {
+      "id": "arch_profile_sweep",
+      "role": "Comparative medieval architecture",
+      "objective": "Compare parabolic, pointed, circular segmental and semicircular round arch profiles under uniform and off-centre vertical loading."
     }
   ],
   "next_work_queue": [
+    "Implement voussoir joint contact with compression-only normals, Coulomb friction and hinge detection; validate against independent free-body benchmarks.",
+    "Add abutment footing eccentricity, linear bearing-pressure distribution and settlement sensitivity studies.",
     "Add pointed, round and segmental arch profiles and compare their thrust lines with parabolic arches.",
     "Add real voussoir face-contact, mortar friction and hinge formation checks.",
     "Add abutment footing width/depth, bearing pressure and soil settlement models.",
@@ -53,7 +60,6 @@
     "Implement arch foundation bearing pressure, eccentricity, soil and settlement checks.",
     "Add voussoir contact, friction, sliding and hinge formation tests.",
     "Add voussoir contact/friction, sliding and hinge formation tests.",
-    "Extend from parabolic arch to pointed, round and segmental arch profiles.",
     "Add block repair, undo, and construction staging.",
     "Add frictional contact, shear transfer, lateral loading, and overturning checks.",
     "Add deformable soil bearing, foundation settlement, and water interaction.",
