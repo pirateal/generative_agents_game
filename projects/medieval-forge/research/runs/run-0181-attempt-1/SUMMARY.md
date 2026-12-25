@@ -1,0 +1,105 @@
+# Medieval Forge Research Factory
+
+- GitHub Actions run: 51752461204
+- Run number: 181
+- Source commit: adefa13e09e3f9f36955bcaf69e15959721240ee
+- Report generated: 2026-12-25T08:08:00.214502+00:00
+- Workers completed: **11**
+
+## Parallel worker results
+
+### Comparative arch profile sweep
+
+- Worker ID: arch_profile_sweep
+- Scope: Four centreline families under gravity self-weight and symmetric/off-centre vertical point loads. Supports are ideal pins; this worker does not model voussoir friction or soil.
+- Interpretation: Compares thrust-line containment and horizontal reaction for parabolic, pointed power-curve, circular segmental and semicircular round centreline families. The pointed profile is an approximate geometric family, not a historic template; all results remain simplified equilibrium research.
+- Cases: 270; vertical reactions conserved: **True**; stable profile cases: 70; unstable profile cases: 200
+- parabolic: 41 / 81 stable; mean thrust 66276.23 N
+- pointed: 0 / 81 stable; mean thrust 66276.23 N
+- round: 0 / 27 stable; mean thrust 36706.84 N
+- segmental: 29 / 81 stable; mean thrust 66276.23 N
+
+### Arch thrust-line and abutment stability sweep
+
+- Worker ID: arch_thrust_sweep
+- Scope: Three-hinged parabolic arch equilibrium with discrete voussoir self-weight, selected point loads, and simplified rectangular pier sliding/overturning checks.
+- Interpretation: Explores arch thrust-line containment and how pier width affects sliding and overturning safety factors under a rigid rectangular-pier gameplay approximation. It does not model soil failure, eccentric pier bearing, joint opening, pier bending, lateral wind, or code safety factors.
+- Cases: 432; vertical reactions conserved: **True**; stable arch+piers: 89; ring failures: 343; abutment checks pass: 229; abutment checks fail: 203
+
+### CPU structural reference scaling
+
+- Worker ID: cpu_scale_benchmark
+- Scope: Python reference solver on independent ground-supported blocks.
+- Interpretation: Provides a local baseline for data structures and bookkeeping. Wall-clock values vary with hosted runner load and are not a frame-rate claim.
+- Largest reference case: 10000 blocks in 59.618 ms
+
+### Eccentric bearing and middle-third sweep
+
+- Worker ID: eccentricity_middle_third_sweep
+- Scope: Three-metre rectangular base, vertical point loads, compression-only linear pressure.
+- Interpretation: Checks the middle-third/kern boundary and the pressure plane for eccentric vertical loading. This remains a static simplified model; it does not model horizontal loads, bending deformation, cracking, or soil-structure interaction.
+- Cases: 7; middle-third classifications match: **True**
+
+### Footing eccentric bearing and contact-state sweep
+
+- Worker ID: foundation_bearing_sweep
+- Scope: Rigid rectangular footing, compression-only linear pressure plane, triangular partial-contact fallback, provisional allowable soil pressures and a linear settlement proxy.
+- Interpretation: Maps the transition from full compression to partial contact and loss of static contact as eccentricity increases. Soil pressure limits and subgrade modulus are explicit provisional game inputs, not geotechnical design values for a real site.
+- Cases: 630; full compression: 180; partial contact: 270; no contact: 180; bearing failures: 341
+
+### Masonry joint contact and friction sweep
+
+- Worker ID: joint_contact_sweep
+- Scope: Single planar rectangular joint; compression-only normal contact, eccentric pressure envelope, Coulomb friction plus cohesion and a local compressive pressure limit.
+- Interpretation: Maps the local joint's transition between full contact, partial compression and loss of contact, while varying Coulomb friction, cohesion, shear demand and compression strength. This is a local constitutive primitive; it is not a global arch or wall equilibrium solution and does not predict compatible block motion.
+- Cases: 2160; contact states: {'full_compression': 540, 'no_static_contact': 270, 'open': 540, 'partial_compression': 810}; sliding failures: 396; compression failures: 1620; stable: 424
+
+### Vertical load-path scaling
+
+- Worker ID: load_path_scaling
+- Scope: Current one-dimensional aligned-column reference solver.
+- Interpretation: Measures vertical force accumulation and the current solver's declared column behaviour. It does not test lateral wall stability.
+- Load conservation across 40 cases: **True**
+
+### Masonry bond contact topology
+
+- Worker ID: masonry_contact_topology
+- Scope: Two-course rectangular footprint overlap study; geometry only.
+- Interpretation: Running bond creates more multi-block interface relationships in this idealised layout. This worker does not calculate arch thrust, mortar behaviour, friction, bending, or wall capacity.
+- running_bond: 24 contact pairs; 12 multi-support upper blocks
+- stack_bond: 13 contact pairs; 0 multi-support upper blocks
+
+### Material and mortar sensitivity sweep
+
+- Worker ID: material_sensitivity
+- Scope: Parameter sweep under the current vertical-column assumptions.
+- Interpretation: Shows how the prototype's simplified compressive capacity changes with stone strength, bearing area, and joint efficiency. Values are test inputs, not a regional material-property database.
+- Parameter combinations: 150
+
+### Multi-contact masonry load-sharing sweep
+
+- Worker ID: multi_contact_load_sharing
+- Scope: Grid-aligned cap/lintel over multiple one-metre piers; vertical load only.
+- Interpretation: Checks that a wide cap transfers its own weight across all contacted piers in proportion to discrete contact area. It does not test bending, shear, deflection, eccentricity, or real lintel capacity.
+- Cases: 9; force conserved: **True**; maximum reaction error: 0.000000 N
+
+### Construction-world chunking experiment
+
+- Worker ID: world_chunking
+- Scope: Synthetic occupancy and dirty-cell distribution; CPU only.
+- Interpretation: Estimates how many spatial chunks are touched by a small edit set. It is not a benchmark of the final Godot scene or MatrixFlow kernel.
+- Dirty chunks: 118 / 128
+
+## Engineering interpretation
+
+These are bounded CPU experiments against the current prototype/reference model. Geometry-only and chunking studies do not establish structural capacity. The reference solver now supports grid-aligned vertical multi-contact load sharing, eccentric compression-only bearing, rigid footing full/partial/no contact, a provisional settlement proxy, four arch centreline families, and simplified abutment checks. Detailed voussoir joint contact, mortar friction, rocking, pier bending, lateral loading, deformable soil, and material ageing remain unimplemented.
+
+## Next implementation gates
+
+1. Add voussoir contact, friction, and hinge-formation models.
+2. Add contact opening, sliding, rocking, and hinge-formation validation.
+3. Add vault geometry and transverse stability studies.
+4. Extend the footing model to site-parameterized deformable soil, settlement over time, and water interaction.
+5. Profile settlement updates and test MatrixFlow acceleration against CPU reference results.
+
+> CPU research output only. It is not structural certification and must not be used to approve real buildings.
