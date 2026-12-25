@@ -206,12 +206,14 @@ class ArchModelTests(unittest.TestCase):
                 self.assertEqual(result["contact_state"], "open")
                 self.assertFalse(result["stable"])
                 self.assertFalse(result["sliding_ok"])
+                self.assertIsNone(result["maximum_pressure_pa"])
 
     def test_masonry_joint_fails_when_resultant_is_outside_face(self):
         result = evaluate_masonry_joint_contact(
             100_000.0, 0.0, 100_000.0, 2.0, 1.0
         )
         self.assertEqual(result["contact_state"], "no_static_contact")
+        self.assertIsNone(result["maximum_pressure_pa"])
         self.assertFalse(result["stable"])
 
     def test_masonry_joint_fails_local_compressive_strength(self):
