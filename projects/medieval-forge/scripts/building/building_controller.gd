@@ -5,6 +5,7 @@ const ArchAssemblyScript = preload("res://scripts/building/arch_assembly.gd")
 const StructuralSolverScript = preload("res://scripts/structural/structural_solver.gd")
 const BlueprintHistoryScript = preload("res://scripts/building/blueprint_history.gd")
 const MasonryRepairQueueScript = preload("res://scripts/building/masonry_repair_queue.gd")
+const ConstructionPlanScript = preload("res://scripts/building/construction_plan.gd")
 const BLUEPRINT_PATH := "user://blueprints/settlement.json"
 const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 
@@ -12,6 +13,9 @@ var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _arch_assemblies: Array[Node3D] = []
 var _repair_queue = MasonryRepairQueueScript.new()
+var _construction_plan = ConstructionPlanScript.new()
+var _staging_mode: bool = false
+var _staged_previews: Array[MeshInstance3D] = []
 var _history = BlueprintHistoryScript.new()
 var _arch_mode: bool = false
 var _arch_span_m: float = 10.0
@@ -81,6 +85,12 @@ func _input(event: InputEvent) -> void:
 				_redo_build()
 			KEY_H:
 				_repair_last_failed_block()
+			KEY_B:
+				_toggle_staging_mode()
+			KEY_C:
+				_commit_staged_plan()
+			KEY_X:
+				_cancel_staged_plan()
 			KEY_T:
 				_cycle_material()
 			KEY_P:
@@ -236,7 +246,15 @@ func _update_preview() -> void:
 		float(cell.z) + float(_selected_dimensions.z) * 0.5
 	)
 	_preview.visible = true
-	if _candidate_is_stable(cell):
+	var candidate_ok: bool
+	if _staging_mode:
+		candidate_ok = (
+			_volume_is_clear(cell, _selected_dimensions)
+			and _construction_plan.can_add(cell, _selected_dimensions, _selected_material)
+		)
+	else:
+		candidate_ok = _candidate_is_stable(cell)
+	if candidate_ok:
 		_preview_material.albedo_color = Color(0.2, 0.9, 0.35, 0.38)
 	else:
 		_preview_material.albedo_color = Color(0.95, 0.18, 0.12, 0.38)
@@ -315,6 +333,9 @@ func _try_place_block() -> void:
 	if _arch_mode:
 		_try_place_arch()
 		return
+	if _staging_mode:
+		_stage_block()
+		return
 	var target := _get_target_cell()
 	if target.is_empty():
 		return
@@ -371,6 +392,146 @@ func _recalculate_structure() -> void:
 				failed_block.spawn_debris()
 				_structure_revision += 1
 				_preview_cache_revision = -1
+
+
+func _toggle_staging_mode() -> void:
+	if _arch_mode:
+		print("Turn off arch mode before entering construction staging.")
+		return
+	_staging_mode = not _staging_mode
+	print(
+		"Construction staging %s | %d blocks staged | C: commit | X: cancel"
+		% ["enabled" if _staging_mode else "paused", _construction_plan.size()]
+	)
+
+
+func _stage_block() -> void:
+	var target := _get_target_cell()
+	if target.is_empty():
+		return
+	var cell: Vector3i = target["cell"]
+	if not _volume_is_clear(cell, _selected_dimensions):
+		print("Staged block overlaps an existing block.")
+		return
+	if not _construction_plan.can_add(cell, _selected_dimensions, _selected_material):
+		print("Staged block overlaps another planned block or exceeds the plan limit.")
+		return
+	_record_build_history()
+	if not _construction_plan.add(cell, _selected_dimensions, _selected_material):
+		push_warning("Could not add the staged block to the construction plan.")
+		return
+	_refresh_staged_previews()
+	print("Staged block %d at %s." % [_construction_plan.size(), str(cell)])
+
+
+func _commit_staged_plan() -> void:
+	if _construction_plan.is_empty():
+		print("There are no staged blocks to commit.")
+		return
+
+	var records: Array[Dictionary] = []
+	for block in _blocks.values():
+		records.append(block.solver_record())
+	var planned_ids: Array[String] = []
+	var entries: Array[Dictionary] = _construction_plan.entries()
+	for index in range(entries.size()):
+		var entry: Dictionary = entries[index]
+		var dimensions: Vector3i = entry["dimensions_cells"]
+		var profile: Dictionary = StoneBlockScript.material_profile(str(entry["material"]))
+		var volume: float = float(dimensions.x * dimensions.y * dimensions.z)
+		var planned_id := "__staged_%d" % index
+		planned_ids.append(planned_id)
+		records.append({
+			"id": planned_id,
+			"cell": entry["cell"],
+			"dimensions_cells": dimensions,
+			"mass_kg": float(profile["density_kg_m3"]) * volume,
+			"compressive_strength_pa": float(profile["compressive_strength_pa"]),
+			"bearing_area_m2": 0.92 * float(dimensions.x * dimensions.z),
+			"joint_efficiency": 0.22
+		})
+
+	var evaluation: Dictionary = StructuralSolverScript.evaluate(records)
+	if evaluation.has("error"):
+		print("Construction plan rejected: %s" % str(evaluation["error"]))
+		return
+	var results: Dictionary = evaluation.get("blocks", {})
+	for block_id in results:
+		if not bool(results[block_id].get("stable", false)):
+			print(
+				"Construction plan rejected: block %s would be unstable. "
+				+ "Adjust the staged layout before committing."
+				% str(block_id)
+			)
+			return
+	for planned_id in planned_ids:
+		if not results.has(planned_id) or not bool(results[planned_id].get("stable", false)):
+			print("Construction plan rejected: one or more planned blocks are unstable.")
+			return
+
+	_record_build_history()
+	for entry in entries:
+		var block: StoneBlock = StoneBlockScript.new()
+		var block_id := str(_next_block_id)
+		_next_block_id += 1
+		block.configure(
+			block_id,
+			entry["cell"],
+			str(entry["material"]),
+			entry["dimensions_cells"]
+		)
+		get_tree().current_scene.add_child(block)
+		_blocks[block_id] = block
+
+	var committed_count: int = entries.size()
+	_construction_plan.clear()
+	_staging_mode = false
+	_refresh_staged_previews()
+	_structure_revision += 1
+	_preview_cache_revision = -1
+	_recalculate_structure()
+	print("Committed %d staged blocks as one construction action." % committed_count)
+
+
+func _cancel_staged_plan() -> void:
+	if _construction_plan.is_empty():
+		_staging_mode = false
+		_refresh_staged_previews()
+		print("Construction staging cleared.")
+		return
+	_record_build_history()
+	var cancelled_count: int = _construction_plan.size()
+	_construction_plan.clear()
+	_staging_mode = false
+	_refresh_staged_previews()
+	print("Cancelled %d staged blocks." % cancelled_count)
+
+
+func _refresh_staged_previews() -> void:
+	for preview in _staged_previews:
+		if is_instance_valid(preview):
+			preview.queue_free()
+	_staged_previews.clear()
+	if get_tree() == null or get_tree().current_scene == null:
+		return
+
+	for entry in _construction_plan.entries():
+		var dimensions: Vector3i = entry["dimensions_cells"]
+		var cell: Vector3i = entry["cell"]
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(dimensions) * 0.96
+		var preview := MeshInstance3D.new()
+		preview.name = "StagedConstructionPreview"
+		preview.mesh = mesh
+		preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var material := StandardMaterial3D.new()
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color(0.18, 0.48, 1.0, 0.30)
+		preview.material_override = material
+		preview.position = Vector3(cell) + Vector3(dimensions) * 0.5
+		get_tree().current_scene.add_child(preview)
+		_staged_previews.append(preview)
 
 
 func _try_place_arch() -> void:
@@ -510,11 +671,13 @@ func _blueprint_payload() -> Dictionary:
 			"arch_profile": str(arch.get_meta("arch_profile", "parabolic"))
 		})
 	var repair_entries: Array[Dictionary] = _repair_queue.to_serialized()
+	var staged_entries: Array[Dictionary] = _construction_plan.to_serialized()
 	return {
-		"version": 3,
+		"version": 4,
 		"blocks": entries,
 		"arches": arch_entries,
-		"repair_queue": repair_entries
+		"repair_queue": repair_entries,
+		"staged_plan": staged_entries
 	}
 
 
@@ -557,7 +720,7 @@ func _restore_blueprint_snapshot(snapshot: String) -> bool:
 
 func _blueprint_payload_is_valid(payload: Dictionary) -> bool:
 	var version: int = int(payload.get("version", 1))
-	if version < 1 or version > 3:
+	if version < 1 or version > 4:
 		return false
 	var entries: Variant = payload.get("blocks", [])
 	if not (entries is Array):
@@ -566,7 +729,10 @@ func _blueprint_payload_is_valid(payload: Dictionary) -> bool:
 	if not (arches is Array):
 		return false
 	var repairs: Variant = payload.get("repair_queue", [])
-	return repairs is Array
+	if not (repairs is Array):
+		return false
+	var staged: Variant = payload.get("staged_plan", [])
+	return staged is Array
 
 
 func _restore_blueprint_payload(payload: Dictionary) -> bool:
@@ -582,6 +748,9 @@ func _restore_blueprint_payload(payload: Dictionary) -> bool:
 		old_arch.queue_free()
 	_arch_assemblies.clear()
 	_repair_queue.clear()
+	_construction_plan.clear()
+	_staging_mode = false
+	_refresh_staged_previews()
 	_next_block_id = 1
 
 	for entry in entries:
@@ -646,13 +815,22 @@ func _restore_blueprint_payload(payload: Dictionary) -> bool:
 	if not _repair_queue.load_serialized(saved_repairs):
 		push_warning("Invalid saved repair queue; it was cleared.")
 		_repair_queue.clear()
+	var saved_plan: Variant = payload.get("staged_plan", [])
+	if not _construction_plan.load_serialized(saved_plan):
+		push_warning("Invalid saved construction plan; it was cleared.")
+		_construction_plan.clear()
+	_staging_mode = not _construction_plan.is_empty()
+	_refresh_staged_previews()
 
 	_structure_revision += 1
 	_preview_cache_revision = -1
 	_recalculate_structure()
 	print(
-		"Restored Medieval Forge blueprint: %s stone blocks, %s arches, %s repairs queued"
-		% [_blocks.size(), _arch_assemblies.size(), _repair_queue.size()]
+		"Restored Medieval Forge blueprint: %s stone blocks, %s arches, %s repairs queued, %s staged blocks"
+		% [
+			_blocks.size(), _arch_assemblies.size(),
+			_repair_queue.size(), _construction_plan.size()
+		]
 	)
 	return true
 
