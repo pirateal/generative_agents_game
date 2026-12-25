@@ -155,6 +155,13 @@ class ArchModelTests(unittest.TestCase):
         self.assertAlmostEqual(soft["estimated_settlement_m"], 4.0 * stiff["estimated_settlement_m"])
         self.assertGreater(soft["estimated_settlement_m"], 0.0)
 
+    def test_masonry_joint_zero_shear_has_no_infinite_safety_factor(self):
+        result = evaluate_masonry_joint_contact(
+            100_000.0, 0.0, 0.0, 2.0, 1.0
+        )
+        self.assertIsNone(result["sliding_safety_factor"])
+        self.assertTrue(result["sliding_ok"])
+
     def test_masonry_joint_full_contact_and_friction_pass(self):
         result = evaluate_masonry_joint_contact(
             normal_force_n=100_000.0,
