@@ -57,6 +57,13 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"- Dirty chunks: {data.get('dirty_chunks', 0)} / "
                 f"{data.get('total_chunks', 0)}"
             )
+        elif worker == "arch_thrust_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; vertical reactions conserved: "
+                f"**{data.get('all_vertical_reactions_conserved', False)}**; "
+                f"stable: {data.get('stable_case_count', 0)}; "
+                f"thrust outside ring: {data.get('unstable_case_count', 0)}"
+            )
         elif worker == "eccentricity_middle_third_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; middle-third classifications match: "
@@ -80,7 +87,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
     required = {
         "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
-        "eccentricity_middle_third_sweep",
+        "eccentricity_middle_third_sweep", "arch_thrust_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
