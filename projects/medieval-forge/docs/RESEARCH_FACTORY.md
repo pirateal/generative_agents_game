@@ -28,6 +28,7 @@ GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency lim
 | joint_contact_sweep | Joint compression, opening, Coulomb friction and cohesion | 2,160 cases |
 | masonry_stack_sweep | Two- to four-course stacks with eccentric and lateral loads | 1,350 stacks / 2,700 joints |
 | adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
+| adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
