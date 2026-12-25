@@ -53,6 +53,7 @@ class StructuralModelTests(unittest.TestCase):
             Block(
                 "wide_support",
                 (1, 0, 0),
+                mass_kg=4400.0,
                 bearing_area_m2=1.84,
                 dimensions_cells=(2, 1, 1),
             ),
