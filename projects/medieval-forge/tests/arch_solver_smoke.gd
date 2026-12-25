@@ -21,8 +21,40 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var arch_node: Node3D = arch_build["assembly"]
-	if int(arch_build["voussoir_count"]) != 20 or arch_node.get_child_count() != 22:
-		push_error("Arch assembly should contain 20 voussoirs and two abutments.")
+	if int(arch_build["voussoir_count"]) != 20 or arch_node.get_child_count() != 23:
+		push_error("Arch assembly should contain 20 voussoirs, two abutments and one thrust overlay.")
+		quit(1)
+		return
+	var overlay: Node3D = arch_node.get_node("ThrustLineOverlay")
+	if overlay.get_child_count() != 20:
+		push_error("Thrust overlay should contain one segment per arch interval.")
+		quit(1)
+		return
+	var first_segment := overlay.get_child(0) as MeshInstance3D
+	if first_segment == null or first_segment.mesh == null:
+		push_error("Thrust overlay segment has no renderable mesh.")
+		quit(1)
+		return
+
+	var configured_arch: Dictionary = ArchAssemblyScript.build_arch(
+		12.0, 3.6, 0.8, 24, 1.0, "granite", 4.0, 1.0, 0.60
+	)
+	if configured_arch.has("error"):
+		push_error("Configurable granite arch was rejected: %s" % str(configured_arch["error"]))
+		quit(1)
+		return
+	var configured_node: Node3D = configured_arch["assembly"]
+	if (
+		not is_equal_approx(float(configured_node.get_meta("span_m")), 12.0)
+		or not is_equal_approx(float(configured_node.get_meta("rise_m")), 3.6)
+		or not is_equal_approx(float(configured_node.get_meta("abutment_width_m")), 4.0)
+	):
+		push_error("Configurable arch dimensions were not preserved.")
+		quit(1)
+		return
+	var configured_overlay: Node3D = configured_node.get_node("ThrustLineOverlay")
+	if configured_overlay.get_child_count() != 24:
+		push_error("Configured arch thrust overlay should contain 24 segments.")
 		quit(1)
 		return
 
