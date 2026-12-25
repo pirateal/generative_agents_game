@@ -8,6 +8,7 @@ from tools.structural_model import (
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
     simulate_rigid_block_rocking,
+    simulate_rigid_block_pivot_switching,
 )
 
 
@@ -532,6 +533,68 @@ class StructuralModelTests(unittest.TestCase):
             simulate_rigid_block_rocking(100.0, 1.0, 2.0, time_step_s=0.1)
         with self.assertRaisesRegex(ValueError, "load height"):
             simulate_rigid_block_rocking(100.0, 1.0, 2.0, load_height_m=2.1)
+
+    def test_pivot_switching_uses_geometry_based_restitution_and_settles(self):
+        result = simulate_rigid_block_pivot_switching(
+            100.0, 1.0, 2.0,
+            initial_angular_velocity_rad_s=0.8,
+            duration_s=5.0, time_step_s=0.001,
+        )
+        self.assertAlmostEqual(result["impact_restitution"], 0.70)
+        self.assertEqual(result["state"], "settled")
+        self.assertGreater(result["impact_count"], 1)
+        self.assertEqual(result["pivot_switch_count"], result["impact_count"])
+        self.assertGreater(result["impact_energy_loss_j"], 0.0)
+        self.assertLess(abs(result["energy_balance_residual_j"]), 2.0)
+        self.assertTrue(result["stable"])
+
+    def test_pivot_switching_zero_restitution_stops_on_first_landing(self):
+        result = simulate_rigid_block_pivot_switching(
+            100.0, 1.0, 2.0,
+            initial_angular_velocity_rad_s=0.8,
+            impact_restitution=0.0,
+            duration_s=3.0, time_step_s=0.001,
+        )
+        self.assertEqual(result["state"], "settled")
+        self.assertEqual(result["impact_count"], 1)
+        self.assertEqual(result["final_angular_velocity_rad_s"], 0.0)
+
+    def test_pivot_switching_energy_and_step_size_converge(self):
+        coarse = simulate_rigid_block_pivot_switching(
+            100.0, 1.0, 2.0,
+            initial_angular_velocity_rad_s=0.8,
+            duration_s=5.0, time_step_s=0.002,
+        )
+        fine = simulate_rigid_block_pivot_switching(
+            100.0, 1.0, 2.0,
+            initial_angular_velocity_rad_s=0.8,
+            duration_s=5.0, time_step_s=0.001,
+        )
+        self.assertEqual(coarse["state"], fine["state"])
+        self.assertEqual(coarse["impact_count"], fine["impact_count"])
+        self.assertLess(abs(fine["energy_balance_residual_j"]), abs(coarse["energy_balance_residual_j"]))
+        self.assertLess(abs(fine["energy_balance_residual_j"]), 2.0)
+
+    def test_pivot_switching_reverses_pivot_for_opposite_initial_side(self):
+        result = simulate_rigid_block_pivot_switching(
+            100.0, 1.0, 2.0,
+            initial_pivot_side=-1,
+            initial_angular_velocity_rad_s=0.8,
+            duration_s=1.5, time_step_s=0.001,
+        )
+        self.assertEqual(result["initial_pivot_side"], -1)
+        self.assertEqual(result["final_pivot_side"], 1)
+        self.assertGreater(result["impact_count"], 0)
+
+    def test_pivot_switching_rejects_invalid_impact_parameters(self):
+        with self.assertRaisesRegex(ValueError, "pivot side"):
+            simulate_rigid_block_pivot_switching(
+                100.0, 1.0, 2.0, initial_pivot_side=0
+            )
+        with self.assertRaisesRegex(ValueError, "impact restitution"):
+            simulate_rigid_block_pivot_switching(
+                100.0, 1.0, 2.0, impact_restitution=1.2
+            )
 
     def test_invalid_material_parameters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "mass_kg must be positive"):

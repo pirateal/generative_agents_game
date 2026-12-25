@@ -561,6 +561,218 @@ static func simulate_rigid_block_rocking(
 	}
 
 
+static func simulate_rigid_block_pivot_switching(
+	mass_kg: float,
+	width_m: float,
+	height_m: float,
+	horizontal_force_n: float = 0.0,
+	load_height_m: float = -1.0,
+	applied_moment_nm: float = 0.0,
+	initial_angle_rad: float = 0.0,
+	initial_angular_velocity_rad_s: float = 0.0,
+	initial_pivot_side: int = 1,
+	impact_restitution: float = -1.0,
+	damping_nms: float = 0.0,
+	angular_velocity_tolerance_rad_s: float = 0.005,
+	gravity: float = 9.80665,
+	time_step_s: float = 0.001,
+	duration_s: float = 5.0
+) -> Dictionary:
+	var values: Array[float] = [
+		mass_kg, width_m, height_m, horizontal_force_n, applied_moment_nm,
+		initial_angle_rad, initial_angular_velocity_rad_s, damping_nms,
+		angular_velocity_tolerance_rad_s, gravity, time_step_s, duration_s
+	]
+	for value in values:
+		if is_nan(value) or is_inf(value):
+			return {"error": "Pivot-switching inputs must be finite."}
+	if minf(mass_kg, width_m, height_m, gravity, time_step_s) <= 0.0:
+		return {"error": "Pivot-switching mass, geometry, gravity and time step must be positive."}
+	if duration_s < 0.0 or damping_nms < 0.0 or angular_velocity_tolerance_rad_s < 0.0:
+		return {"error": "Duration, damping and velocity tolerance must be non-negative."}
+	if time_step_s > 0.02:
+		return {"error": "Time step must be <= 0.02 seconds."}
+	var step_count: int = int(ceil(duration_s / time_step_s)) if duration_s > 0.0 else 0
+	if step_count > 250000:
+		return {"error": "Pivot-switching simulation exceeds 250000 integration steps."}
+	if initial_pivot_side != -1 and initial_pivot_side != 1:
+		return {"error": "Initial pivot side must be -1 or 1."}
+	if initial_angle_rad < 0.0 or (
+		initial_angle_rad == 0.0 and initial_angular_velocity_rad_s < 0.0
+	):
+		return {"error": "Initial angle or angular velocity is invalid."}
+	var load_height: float = height_m * 0.5 if load_height_m < 0.0 else load_height_m
+	if load_height < 0.0 or load_height > height_m:
+		return {"error": "Load height must lie within the block."}
+	if impact_restitution >= 0.0 and impact_restitution > 1.0:
+		return {"error": "Impact restitution must lie between zero and one."}
+
+	var half_width: float = width_m * 0.5
+	var half_height: float = height_m * 0.5
+	var critical_angle: float = atan2(half_width, half_height)
+	var sin_alpha_squared: float = half_width * half_width / (
+		half_width * half_width + half_height * half_height
+	)
+	var raw_restitution: float = 1.0 - 1.5 * sin_alpha_squared
+	var geometry_restitution: float = clampf(raw_restitution, 0.0, 1.0)
+	var restitution: float = geometry_restitution if impact_restitution < 0.0 else impact_restitution
+	var inertia_about_toe: float = mass_kg * (
+		width_m * width_m + height_m * height_m
+	) / 3.0
+	var restoring_moment: float = mass_kg * gravity * half_width
+	var radius_to_centre: float = sqrt(half_width * half_width + half_height * half_height)
+	var potential_at_rest: float = mass_kg * gravity * half_height
+	var energy_barrier: float = mass_kg * gravity * (radius_to_centre - half_height)
+
+	var angle: float = initial_angle_rad
+	var angular_velocity: float = initial_angular_velocity_rad_s
+	var pivot_side: int = initial_pivot_side
+	var maximum_angle: float = angle
+	var elapsed: float = 0.0
+	var external_work: float = 0.0
+	var damping_energy: float = 0.0
+	var impact_energy_loss: float = 0.0
+	var impact_count: int = 0
+	var steps: int = 0
+	var state: String = "rocking"
+	if angle >= critical_angle:
+		angle = critical_angle
+		state = "overturning"
+	elif is_zero_approx(angle) and angular_velocity <= 0.0:
+		var initial_torque: float = (
+			float(pivot_side) * (
+				horizontal_force_n * load_height + applied_moment_nm
+			) - restoring_moment
+		)
+		if initial_torque <= 0.0:
+			angular_velocity = 0.0
+			state = "resting"
+
+	while steps < step_count and not ["resting", "settled", "overturning"].has(state):
+		var dt: float = minf(time_step_s, duration_s - elapsed)
+		if dt <= 0.0:
+			break
+		var external_torque: float = float(pivot_side) * (
+			horizontal_force_n * (
+				half_width * sin(angle) + load_height * cos(angle)
+			) + applied_moment_nm
+		)
+		var gravity_torque: float = -mass_kg * gravity * (
+			half_width * cos(angle) - half_height * sin(angle)
+		)
+		var damping_torque: float = -damping_nms * angular_velocity
+		var angular_acceleration: float = (
+			external_torque + gravity_torque + damping_torque
+		) / inertia_about_toe
+		var previous_velocity: float = angular_velocity
+		var next_velocity: float = angular_velocity + angular_acceleration * dt
+		var next_angle: float = angle + next_velocity * dt
+
+		if next_angle >= critical_angle and next_velocity > 0.0:
+			var hit_time: float = clampf(
+				(critical_angle - angle) / next_velocity, 0.0, dt
+			)
+			var hit_velocity: float = previous_velocity + angular_acceleration * hit_time
+			var average_velocity: float = 0.5 * (previous_velocity + hit_velocity)
+			external_work += external_torque * average_velocity * hit_time
+			damping_energy += damping_nms * average_velocity * average_velocity * hit_time
+			elapsed += hit_time
+			steps += 1
+			angle = critical_angle
+			angular_velocity = hit_velocity
+			maximum_angle = maxf(maximum_angle, angle)
+			state = "overturning"
+			break
+
+		if next_angle <= 0.0 and next_velocity < 0.0:
+			var denominator: float = angle - next_angle
+			var hit_time: float = dt if denominator <= 0.0 else clampf(
+				angle / denominator * dt, 0.0, dt
+			)
+			var hit_velocity: float = previous_velocity + angular_acceleration * hit_time
+			var average_velocity: float = 0.5 * (previous_velocity + hit_velocity)
+			external_work += external_torque * average_velocity * hit_time
+			damping_energy += damping_nms * average_velocity * average_velocity * hit_time
+			elapsed += hit_time
+			steps += 1
+			angle = 0.0
+
+			var energy_before: float = 0.5 * inertia_about_toe * hit_velocity * hit_velocity
+			var velocity_after: float = restitution * absf(hit_velocity)
+			var energy_after: float = 0.5 * inertia_about_toe * velocity_after * velocity_after
+			impact_energy_loss += maxf(0.0, energy_before - energy_after)
+			impact_count += 1
+			pivot_side *= -1
+			angular_velocity = velocity_after
+
+			if velocity_after <= angular_velocity_tolerance_rad_s:
+				impact_energy_loss += energy_after
+				angular_velocity = 0.0
+				state = "settled"
+				break
+			continue
+
+		var average_step_velocity: float = 0.5 * (previous_velocity + next_velocity)
+		external_work += external_torque * average_step_velocity * dt
+		damping_energy += damping_nms * average_step_velocity * average_step_velocity * dt
+		angle = maxf(0.0, next_angle)
+		angular_velocity = next_velocity
+		elapsed += dt
+		steps += 1
+		maximum_angle = maxf(maximum_angle, angle)
+
+	var kinetic_energy: float = 0.5 * inertia_about_toe * angular_velocity * angular_velocity
+	var potential_energy: float = mass_kg * gravity * (
+		half_width * sin(angle) + half_height * cos(angle)
+	)
+	var initial_potential: float = mass_kg * gravity * (
+		half_width * sin(initial_angle_rad) + half_height * cos(initial_angle_rad)
+	)
+	var initial_energy: float = (
+		0.5 * inertia_about_toe * initial_angular_velocity_rad_s
+		* initial_angular_velocity_rad_s + initial_potential
+	)
+	var energy_residual: float = (
+		kinetic_energy + potential_energy - initial_energy
+		- external_work + damping_energy + impact_energy_loss
+	)
+	return {
+		"state": state,
+		"mass_kg": mass_kg,
+		"width_m": width_m,
+		"height_m": height_m,
+		"load_height_m": load_height,
+		"critical_angle_rad": critical_angle,
+		"impact_restitution": restitution,
+		"raw_geometry_restitution": raw_restitution,
+		"initial_pivot_side": initial_pivot_side,
+		"final_pivot_side": pivot_side,
+		"final_angle_rad": angle,
+		"maximum_angle_rad": maximum_angle,
+		"final_angular_velocity_rad_s": angular_velocity,
+		"inertia_about_toe_kg_m2": inertia_about_toe,
+		"restoring_moment_at_rest_nm": restoring_moment,
+		"energy_barrier_j": energy_barrier,
+		"initial_energy_above_flat_j": initial_energy - potential_at_rest,
+		"final_kinetic_energy_j": kinetic_energy,
+		"final_gravitational_potential_j": potential_energy,
+		"external_work_j": external_work,
+		"damping_energy_j": damping_energy,
+		"impact_energy_loss_j": impact_energy_loss,
+		"energy_balance_residual_j": energy_residual,
+		"impact_count": impact_count,
+		"pivot_switch_count": impact_count,
+		"elapsed_time_s": elapsed,
+		"integration_steps": steps,
+		"time_step_s": time_step_s,
+		"integrator": "symplectic_euler_with_contact_interpolation",
+		"impact_model": "rectangular_block_housner_angular_velocity_ratio",
+		"landing_model": "alternating_toe_with_restitution",
+		"stable": ["resting", "settled"].has(state),
+		"scope": "Single rigid rectangular block in 2D with alternating ground pivots; no sliding, deformation, block-block collision or 3D rocking."
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}

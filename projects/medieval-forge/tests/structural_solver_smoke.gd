@@ -500,5 +500,29 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var pivot_switching := SolverScript.simulate_rigid_block_pivot_switching(
+		100.0, 1.0, 2.0, 0.0, -1.0, 0.0, 0.0, 0.8,
+		1, -1.0, 0.0, 0.005, 9.80665, 0.001, 5.0
+	)
+	if (
+		str(pivot_switching["state"]) != "settled"
+		or int(pivot_switching["impact_count"]) <= 1
+		or int(pivot_switching["pivot_switch_count"]) != int(pivot_switching["impact_count"])
+		or not is_equal_approx(float(pivot_switching["impact_restitution"]), 0.70)
+		or absf(float(pivot_switching["energy_balance_residual_j"])) >= 2.0
+	):
+		push_error("Alternating-pivot rocking restitution or energy balance failed.")
+		quit(1)
+		return
+
+	var pivot_inelastic := SolverScript.simulate_rigid_block_pivot_switching(
+		100.0, 1.0, 2.0, 0.0, -1.0, 0.0, 0.0, 0.8,
+		1, 0.0, 0.0, 0.005, 9.80665, 0.001, 3.0
+	)
+	if str(pivot_inelastic["state"]) != "settled" or int(pivot_inelastic["impact_count"]) != 1:
+		push_error("Zero-restitution landing should settle at the first impact.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
