@@ -57,6 +57,12 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"- Dirty chunks: {data.get('dirty_chunks', 0)} / "
                 f"{data.get('total_chunks', 0)}"
             )
+        elif worker == "multi_contact_load_sharing":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; force conserved: "
+                f"**{data.get('all_force_conserved', False)}**; maximum reaction "
+                f"error: {data.get('maximum_reaction_error_n', 0.0):.6f} N"
+            )
         elif worker == "cpu_scale_benchmark":
             rows = data.get("results", [])
             if rows:
@@ -68,7 +74,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         lines.append("")
     required = {
         "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
-        "world_chunking", "cpu_scale_benchmark",
+        "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
     }
     missing = sorted(required - set(results))
     if missing:
