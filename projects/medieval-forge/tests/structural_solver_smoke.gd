@@ -193,5 +193,53 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var foundation_piers: Array[Dictionary] = [
+		{
+			"id": "foundation",
+			"cell": Vector3i(0, 0, 0),
+			"dimensions_cells": Vector3i(4, 1, 4),
+			"mass_kg": 2200.0 * 16.0,
+			"compressive_strength_pa": 30.0e6,
+			"bearing_area_m2": 0.92 * 16.0,
+			"joint_efficiency": 0.22
+		}
+	]
+	for pier in [
+		{"id": "pier_nw", "cell": Vector3i(0, 1, 0)},
+		{"id": "pier_ne", "cell": Vector3i(3, 1, 0)},
+		{"id": "pier_sw", "cell": Vector3i(0, 1, 3)},
+		{"id": "pier_se", "cell": Vector3i(3, 1, 3)}
+	]:
+		foundation_piers.append({
+			"id": pier["id"],
+			"cell": pier["cell"],
+			"dimensions_cells": Vector3i(1, 2, 1),
+			"mass_kg": 2200.0 * 2.0,
+			"compressive_strength_pa": 30.0e6,
+			"bearing_area_m2": 0.92,
+			"joint_efficiency": 0.22
+		})
+	var foundation_result: Dictionary = SolverScript.evaluate(foundation_piers)
+	if foundation_result.has("error"):
+		push_error("Large ground foundation test returned an error.")
+		quit(1)
+		return
+	if (
+		not bool(foundation_result["blocks"]["foundation"]["stable"])
+		or int(foundation_result["blocks"]["foundation"]["support_count"]) != 0
+	):
+		push_error("Ground foundation should be stable and directly grounded.")
+		quit(1)
+		return
+	for pier_id in ["pier_nw", "pier_ne", "pier_sw", "pier_se"]:
+		var pier_result: Dictionary = foundation_result["blocks"][pier_id]
+		if (
+			not bool(pier_result["stable"])
+			or pier_result["support_ids"] != ["foundation"]
+		):
+			push_error("Foundation did not support all four pier columns.")
+			quit(1)
+			return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
