@@ -14,7 +14,7 @@ func configure(new_id: String, cell: Vector3i, stone_type: String = "sandstone")
 	block_id = new_id
 	grid_cell = cell
 	material_type = stone_type
-	global_position = Vector3(float(cell.x) + 0.5, float(cell.y) + 0.5, float(cell.z) + 0.5)
+	position = Vector3(float(cell.x) + 0.5, float(cell.y) + 0.5, float(cell.z) + 0.5)
 
 
 func _ready() -> void:
