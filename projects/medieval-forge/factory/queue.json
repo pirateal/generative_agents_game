@@ -97,6 +97,7 @@
     "Added two- and three-course equilibrium tests for vertical resultants, lateral shear and accumulated moments.",
     "Added tests for partial contact, loss of contact, inter-course sliding and centred overlap.",
     "Added a 1,350-case multi-course CPU sweep covering 2,700 joint interfaces.",
-    "Added an adjacent-column shared-lintel worker with unequal pier widths and off-centre superimposed loading."
+    "Added an adjacent-column shared-lintel worker with unequal pier widths and off-centre superimposed loading.",
+    "Added a 36-case unequal-support shared-lintel sweep checking foundation force and first-moment conservation."
   ]
 }
