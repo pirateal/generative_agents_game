@@ -78,10 +78,22 @@
       "id": "two_block_lateral_sweep",
       "role": "Lateral masonry load path",
       "objective": "Sweep two-block stacks under horizontal point loads and verify that shear and overturning are checked at both the upper joint and lower footing."
+    },
+    {
+      "id": "rigid_block_rocking_sweep",
+      "role": "Rigid-body rocking mechanics",
+      "objective": "Sweep rigid rectangular blocks under biaxial horizontal forces and load heights; classify no rocking, incipient rocking, overturning and sliding."
     }
   ],
   "next_work_queue": [
-    "Add rigid-block rocking and rotation thresholds from the contact edge using a deterministic quasi-static model.",
+    "Build a two-block rocking time-step model with angular inertia and restitution, validated against energy and free-rocking analytical cases.",
+    "Add block-to-block collision and rocking contact state without breaking deterministic seeded simulation.",
+    "Extend to three-block columns and a two-pier lintel under lateral loading; measure collapse mechanisms.",
+    "Only after the reference mechanics pass, connect rocking and sliding failure classifications to runtime rigid-body handoff.",
+    "Extend arch voussoir analysis to per-joint normal/shear/moment, then add non-linear partial-contact pressure integration.",
+    "Develop vault/buttress load paths and lateral wind/siege load experiments.",
+    "Add scheduled construction orders, temporary works, timber beams and hoists.",
+    "Compare MatrixFlow kernels with exact CPU classifications; add CUDA only after parity.",
     "Validate two-block rocking against independent free-body and energy-threshold cases.",
     "Extend to a three-block column and a two-pier lintel under lateral loading; track shear and moments through each interface.",
     "Only after those tests pass, connect structural failure states to runtime block rotation and collapse.",
@@ -127,6 +139,9 @@
     "Added a 10,368-case combined contact CPU worker.",
     "Added a matched Python/GDScript two-block lateral load path model.",
     "Added tests distinguishing upper-joint sliding from lower-footing overturning.",
-    "Added a 9,720-case two-block lateral load transfer CPU sweep."
+    "Added a 9,720-case two-block lateral load transfer CPU sweep.",
+    "Added a matched Python/GDScript quasi-static rigid-block rocking threshold model.",
+    "Added tests for safe loading, incipient rocking, biaxial overturning and sliding failure.",
+    "Added a 5,832-case rigid-block rocking CPU research worker."
   ]
 }
