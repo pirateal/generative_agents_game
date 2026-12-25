@@ -39,7 +39,15 @@ func _valid_geometry(cell: Vector3i, dimensions: Vector3i, material_type: String
 
 
 func _overlaps_existing(cell: Vector3i, dimensions: Vector3i) -> bool:
-	for entry in _entries:
+	return _overlaps_entries(_entries, cell, dimensions)
+
+
+func _overlaps_entries(
+	entries: Array[Dictionary],
+	cell: Vector3i,
+	dimensions: Vector3i
+) -> bool:
+	for entry in entries:
 		var other_cell: Vector3i = entry["cell"]
 		var other_size: Vector3i = entry["dimensions_cells"]
 		var separated := (
@@ -90,8 +98,7 @@ func to_serialized() -> Array[Dictionary]:
 func load_serialized(value: Variant) -> bool:
 	if not (value is Array):
 		return false
-	var restored = ConstructionPlan.new()
-	restored.max_entries = max_entries
+	var restored_entries: Array[Dictionary] = []
 	for item in value:
 		if not (item is Dictionary):
 			return false
@@ -109,7 +116,17 @@ func load_serialized(value: Variant) -> bool:
 			int(dimensions_data[1]),
 			int(dimensions_data[2])
 		)
-		if not restored.add(cell, dimensions, str(item.get("material", "sandstone"))):
+		var material_type: String = str(item.get("material", "sandstone"))
+		if not _valid_geometry(cell, dimensions, material_type):
 			return false
-	_entries = restored._entries.duplicate(true)
+		if restored_entries.size() >= maxi(1, max_entries):
+			return false
+		if _overlaps_entries(restored_entries, cell, dimensions):
+			return false
+		restored_entries.append({
+			"cell": cell,
+			"dimensions_cells": dimensions,
+			"material": material_type
+		})
+	_entries = restored_entries
 	return true
