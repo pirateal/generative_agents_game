@@ -11,7 +11,7 @@
 - [ ] Add a construction ghost preview and remove-block tool.
 
 ## Stage 1 — Masonry mechanics
-- [ ] Multi-contact load distribution.
+- [x] Grid-aligned multi-contact load distribution with force-conservation tests.
 - [ ] Eccentric loading and rocking.
 - [ ] Friction and mortar cohesion.
 - [ ] Material database for sandstone, limestone, granite, brick, and timber.
