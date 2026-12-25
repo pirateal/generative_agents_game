@@ -11,8 +11,11 @@ static func evaluate(
 	rise_m: float,
 	ring_thickness_m: float,
 	voussoir_weights_n: Array[float],
-	point_loads: Array[Dictionary] = []
+	point_loads: Array[Dictionary] = [],
+	arch_profile: String = "parabolic"
 ) -> Dictionary:
+	if not ["parabolic", "pointed", "segmental", "round"].has(arch_profile):
+		return {"error": "Unsupported arch profile: %s" % arch_profile}
 	if span_m <= 0.0:
 		return {"error": "Arch span must be positive."}
 	if rise_m <= 0.0:
@@ -22,6 +25,7 @@ static func evaluate(
 	if voussoir_weights_n.size() < 3:
 		return {"error": "At least three voussoirs are required."}
 
+	var effective_rise: float = span_m * 0.5 if arch_profile == "round" else rise_m
 	var n: int = voussoir_weights_n.size()
 	var segment_length: float = span_m / float(n)
 	var loads: Array[Dictionary] = []
@@ -63,7 +67,7 @@ static func evaluate(
 	var crown_moment: float = _beam_moment(crown_x, left_reaction, loads)
 	if crown_moment <= 0.0:
 		return {"error": "Loads produce no positive crown bending moment."}
-	var horizontal_thrust: float = crown_moment / rise_m
+	var horizontal_thrust: float = crown_moment / effective_rise
 	if horizontal_thrust <= 0.0:
 		return {"error": "Horizontal abutment thrust must be positive."}
 
@@ -74,9 +78,8 @@ static func evaluate(
 
 	for joint_index in range(n + 1):
 		var x_position: float = float(joint_index) * segment_length
-		var arch_y: float = (
-			4.0 * rise_m * x_position * (span_m - x_position)
-			/ (span_m * span_m)
+		var arch_y: float = _profile_height(
+			x_position, span_m, effective_rise, arch_profile
 		)
 		var thrust_y: float = (
 			_beam_moment(x_position, left_reaction, loads)
@@ -100,7 +103,8 @@ static func evaluate(
 
 	return {
 		"span_m": span_m,
-		"rise_m": rise_m,
+		"rise_m": effective_rise,
+		"arch_profile": arch_profile,
 		"ring_thickness_m": ring_thickness_m,
 		"voussoir_count": n,
 		"total_vertical_load_n": total_load,
@@ -112,6 +116,26 @@ static func evaluate(
 		"stable": all_inside,
 		"samples": samples
 	}
+
+
+static func _profile_height(
+	x_position: float,
+	span_m: float,
+	rise_m: float,
+	arch_profile: String
+) -> float:
+	var u: float = x_position / span_m
+	match arch_profile:
+		"pointed":
+			return rise_m * (1.0 - pow(absf(2.0 * u - 1.0), 0.8))
+		"segmental", "round":
+			var radius: float = (span_m * span_m + 4.0 * rise_m * rise_m) / (8.0 * rise_m)
+			var horizontal_offset: float = x_position - span_m * 0.5
+			return rise_m - radius + sqrt(maxf(
+				0.0, radius * radius - horizontal_offset * horizontal_offset
+			))
+		_:
+			return 4.0 * rise_m * u * (1.0 - u)
 
 
 static func _beam_moment(
