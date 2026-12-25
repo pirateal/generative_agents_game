@@ -19,6 +19,7 @@
 - [x] Compression-only eccentric loading and rectangular middle-third/kern checks.
 - [x] Biaxial combined-load interface check for two-axis shear, two overturning moments, friction and cohesion (Python/GDScript parity tests).
 - [x] Static two-block lateral load transfer checks at upper interface and lower footing (Python/GDScript parity tests).
+- [x] Multi-course lateral column resultants with loads applied at different levels and per-interface force checks (Python/GDScript tests).
 - [x] Initial quasi-static rigid-block biaxial rocking and sliding threshold (Python/GDScript tests).
 - [ ] Dynamic rocking, impacts and nonlinear contact redistribution.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
