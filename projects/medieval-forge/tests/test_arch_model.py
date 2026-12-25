@@ -4,6 +4,7 @@ from tools.arch_model import (
     ArchPointLoad,
     arch_profile_height,
     evaluate_foundation_bearing,
+    evaluate_masonry_joint_contact,
     evaluate_abutment_stability,
     evaluate_parabolic_arch,
 )
@@ -153,6 +154,73 @@ class ArchModelTests(unittest.TestCase):
         stiff = evaluate_foundation_bearing(100_000.0, 0.0, 2.0, 1.0, subgrade_modulus_n_m3=100e6)
         self.assertAlmostEqual(soft["estimated_settlement_m"], 4.0 * stiff["estimated_settlement_m"])
         self.assertGreater(soft["estimated_settlement_m"], 0.0)
+
+    def test_masonry_joint_full_contact_and_friction_pass(self):
+        result = evaluate_masonry_joint_contact(
+            normal_force_n=100_000.0,
+            shear_force_n=30_000.0,
+            moment_nm=10_000.0,
+            joint_length_m=2.0,
+            joint_depth_m=1.0,
+            friction_coefficient=0.60,
+        )
+        self.assertEqual(result["contact_state"], "full_compression")
+        self.assertAlmostEqual(result["maximum_pressure_pa"], 65_000.0)
+        self.assertAlmostEqual(result["friction_capacity_n"], 60_000.0)
+        self.assertTrue(result["compression_ok"])
+        self.assertTrue(result["sliding_ok"])
+        self.assertTrue(result["stable"])
+
+    def test_masonry_joint_partial_contact_and_sliding_failure(self):
+        result = evaluate_masonry_joint_contact(
+            normal_force_n=100_000.0,
+            shear_force_n=70_000.0,
+            moment_nm=40_000.0,
+            joint_length_m=2.0,
+            joint_depth_m=1.0,
+            friction_coefficient=0.50,
+            cohesion_pa=1_000.0,
+        )
+        self.assertEqual(result["contact_state"], "partial_compression")
+        self.assertAlmostEqual(result["contact_width_m"], 1.8)
+        self.assertFalse(result["sliding_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_masonry_joint_cohesion_increases_shear_capacity(self):
+        friction_only = evaluate_masonry_joint_contact(
+            100_000.0, 70_000.0, 0.0, 2.0, 1.0, 0.50, 0.0
+        )
+        cohesive = evaluate_masonry_joint_contact(
+            100_000.0, 70_000.0, 0.0, 2.0, 1.0, 0.50, 10_000.0
+        )
+        self.assertFalse(friction_only["sliding_ok"])
+        self.assertTrue(cohesive["sliding_ok"])
+        self.assertAlmostEqual(cohesive["shear_capacity_n"], 70_000.0)
+
+    def test_masonry_joint_opens_when_normal_force_is_not_compressive(self):
+        for normal_force in (0.0, -100.0):
+            with self.subTest(normal_force=normal_force):
+                result = evaluate_masonry_joint_contact(
+                    normal_force, 1_000.0, 0.0, 1.0, 1.0
+                )
+                self.assertEqual(result["contact_state"], "open")
+                self.assertFalse(result["stable"])
+                self.assertFalse(result["sliding_ok"])
+
+    def test_masonry_joint_fails_when_resultant_is_outside_face(self):
+        result = evaluate_masonry_joint_contact(
+            100_000.0, 0.0, 100_000.0, 2.0, 1.0
+        )
+        self.assertEqual(result["contact_state"], "no_static_contact")
+        self.assertFalse(result["stable"])
+
+    def test_masonry_joint_fails_local_compressive_strength(self):
+        result = evaluate_masonry_joint_contact(
+            100_000.0, 0.0, 0.0, 2.0, 1.0,
+            compressive_strength_pa=40_000.0,
+        )
+        self.assertFalse(result["compression_ok"])
+        self.assertFalse(result["stable"])
 
     def test_invalid_span_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "span_m must be positive"):
