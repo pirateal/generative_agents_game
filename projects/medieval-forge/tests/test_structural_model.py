@@ -7,6 +7,7 @@ from tools.structural_model import (
     evaluate_two_block_lateral_system,
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
+    simulate_rigid_block_rocking,
 )
 
 
