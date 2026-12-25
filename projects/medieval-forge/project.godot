@@ -1,0 +1,17 @@
+; Engine configuration file.
+; Medieval Forge - 3D medieval construction sandbox.
+config_version=5
+
+[application]
+
+config/name="Medieval Forge"
+run/main_scene="res://scenes/main.tscn"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
