@@ -57,6 +57,11 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"- Dirty chunks: {data.get('dirty_chunks', 0)} / "
                 f"{data.get('total_chunks', 0)}"
             )
+        elif worker == "eccentricity_middle_third_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; middle-third classifications match: "
+                f"**{data.get('all_classifications_match', False)}**"
+            )
         elif worker == "multi_contact_load_sharing":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; force conserved: "
@@ -75,6 +80,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
     required = {
         "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
+        "eccentricity_middle_third_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
