@@ -139,6 +139,7 @@ func _initialize() -> void:
 	if (
 		str(joint_open["contact_state"]) != "open"
 		or joint_open["maximum_pressure_pa"] != null
+		or joint_open["sliding_safety_factor"] != null
 		or bool(joint_open["stable"])
 	):
 		push_error("Non-compressive joint should be classified as open.")
