@@ -827,6 +827,123 @@ def masonry_stack_sweep() -> dict[str, Any]:
     }
 
 
+def adjacent_column_lintel_sweep() -> dict[str, Any]:
+    """Sweep shared lintels over unequal piers with eccentric superimposed loads."""
+    span_cells = 4
+    support_splits = (1, 2, 3)
+    top_positions = (0, 1, 2, 3)
+    top_masses_kg = (500.0, 2200.0, 5000.0)
+    density_kg_m3 = 2200.0
+    gravity = 9.80665
+    rows = []
+    maximum_force_error_n = 0.0
+    maximum_first_moment_error_nm = 0.0
+    reaction_share_range = []
+
+    for left_width in support_splits:
+        right_width = span_cells - left_width
+        for top_x in top_positions:
+            for top_mass in top_masses_kg:
+                left = Block(
+                    "left_pier",
+                    (0, 0, 0),
+                    mass_kg=density_kg_m3 * left_width * 2.0,
+                    bearing_area_m2=0.92 * left_width,
+                    dimensions_cells=(left_width, 2, 1),
+                )
+                right = Block(
+                    "right_pier",
+                    (left_width, 0, 0),
+                    mass_kg=density_kg_m3 * right_width * 2.0,
+                    bearing_area_m2=0.92 * right_width,
+                    dimensions_cells=(right_width, 2, 1),
+                )
+                lintel = Block(
+                    "shared_lintel",
+                    (0, 2, 0),
+                    mass_kg=density_kg_m3 * span_cells,
+                    bearing_area_m2=0.92 * span_cells,
+                    dimensions_cells=(span_cells, 1, 1),
+                )
+                top_load = Block(
+                    "top_load",
+                    (top_x, 3, 0),
+                    mass_kg=top_mass,
+                )
+                blocks = (left, right, lintel, top_load)
+                result = evaluate_structure(blocks)
+                support_ids = result["shared_lintel"]["support_ids"]
+                left_reaction = float(result["left_pier"]["applied_load_n"])
+                right_reaction = float(result["right_pier"]["applied_load_n"])
+                total_reaction = left_reaction + right_reaction
+                expected_force = sum(block.mass_kg for block in blocks) * gravity
+                reaction_first_moment = (
+                    left_reaction * float(result["left_pier"]["applied_resultant_x_m"])
+                    + right_reaction * float(result["right_pier"]["applied_resultant_x_m"])
+                )
+                expected_first_moment = sum(
+                    block.mass_kg * gravity
+                    * (block.cell[0] + block.dimensions_cells[0] / 2.0)
+                    for block in blocks
+                )
+                force_error = abs(total_reaction - expected_force)
+                first_moment_error = abs(reaction_first_moment - expected_first_moment)
+                maximum_force_error_n = max(maximum_force_error_n, force_error)
+                maximum_first_moment_error_nm = max(
+                    maximum_first_moment_error_nm, first_moment_error
+                )
+                total = max(1e-12, total_reaction)
+                left_share = left_reaction / total
+                reaction_share_range.append(left_share)
+                rows.append({
+                    "left_support_width_cells": left_width,
+                    "right_support_width_cells": right_width,
+                    "top_load_cell_x": top_x,
+                    "top_load_mass_kg": top_mass,
+                    "support_ids": support_ids,
+                    "left_reaction_n": left_reaction,
+                    "right_reaction_n": right_reaction,
+                    "left_reaction_share": left_share,
+                    "right_reaction_share": right_reaction / total,
+                    "total_foundation_reaction_n": total_reaction,
+                    "expected_total_weight_n": expected_force,
+                    "force_error_n": force_error,
+                    "first_moment_error_nm": first_moment_error,
+                    "lintel_eccentricity_x_m": result["shared_lintel"]["eccentricity_x_m"],
+                    "lintel_minimum_pressure_pa": result["shared_lintel"]["minimum_pressure_pa"],
+                    "lintel_maximum_pressure_pa": result["shared_lintel"]["maximum_pressure_pa"],
+                    "lintel_stable": bool(result["shared_lintel"]["stable"]),
+                    "left_pier_stable": bool(result["left_pier"]["stable"]),
+                    "right_pier_stable": bool(result["right_pier"]["stable"]),
+                    "all_stable": all(bool(item["stable"]) for item in result.values()),
+                })
+
+    return {
+        "worker": "adjacent_column_lintel_sweep",
+        "title": "Adjacent-column shared lintel redistribution sweep",
+        "scope": "Four-cell shared lintel over two unequal-height-matched piers, with different support widths and an eccentric top load. The existing grid-aligned linear compression-only pressure solver transfers reactions into the supports.",
+        "cases": len(rows),
+        "all_support_layouts_retained": all(
+            len(row["support_ids"]) == 2 for row in rows
+        ),
+        "all_force_conserved": maximum_force_error_n < 1e-5,
+        "all_first_moments_conserved": maximum_first_moment_error_nm < 1e-5,
+        "maximum_force_error_n": maximum_force_error_n,
+        "maximum_first_moment_error_nm": maximum_first_moment_error_nm,
+        "minimum_left_reaction_share": min(reaction_share_range),
+        "maximum_left_reaction_share": max(reaction_share_range),
+        "stable_case_count": sum(bool(row["all_stable"]) for row in rows),
+        "unstable_case_count": sum(not bool(row["all_stable"]) for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Measures load redistribution and horizontal first-moment conservation "
+            "for unequal support widths and off-centre gravity loading. The support "
+            "tops are level; the model remains a static vertical-load solver and "
+            "does not include lintel bending, shear, deflection, or lateral loads."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -840,6 +957,7 @@ WORKER_FUNCTIONS = {
     "foundation_bearing_sweep": foundation_bearing_sweep,
     "joint_contact_sweep": joint_contact_sweep,
     "masonry_stack_sweep": masonry_stack_sweep,
+    "adjacent_column_lintel_sweep": adjacent_column_lintel_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
