@@ -21,12 +21,33 @@ class ArchPointLoad:
             raise ValueError("point-load force_n must be >= 0")
 
 
+def arch_profile_height(x_m: float, span_m: float, rise_m: float,
+                        arch_profile: str = "parabolic") -> float:
+    """Return centreline height for one of the supported arch profiles."""
+    if arch_profile not in {"parabolic", "pointed", "segmental", "round"}:
+        raise ValueError(f"unsupported arch_profile: {arch_profile}")
+    if arch_profile == "round":
+        rise_m = span_m / 2.0
+    u = x_m / span_m
+    if arch_profile == "parabolic":
+        return 4.0 * rise_m * u * (1.0 - u)
+    if arch_profile == "pointed":
+        # Symmetric cusp made from two power-law curves. The exponent is
+        # intentionally below one to create a pointed crown.
+        return rise_m * (1.0 - abs(2.0 * u - 1.0) ** 0.8)
+    # Circular arc through both springings and the configured crown.
+    radius = (span_m**2 + 4.0 * rise_m**2) / (8.0 * rise_m)
+    root = max(0.0, radius**2 - (x_m - span_m / 2.0) ** 2) ** 0.5
+    return rise_m - radius + root
+
+
 def evaluate_parabolic_arch(
     span_m: float,
     rise_m: float,
     ring_thickness_m: float,
     voussoir_weights_n: Iterable[float],
     point_loads: Iterable[ArchPointLoad] = (),
+    arch_profile: str = "parabolic",
 ) -> dict:
     """Calculate vertical reactions, crown-hinge horizontal thrust, and thrust line.
 
@@ -41,6 +62,8 @@ def evaluate_parabolic_arch(
     It omits shear/friction, voussoir rotation, local crushing, lateral loads,
     transverse geometry, and dynamic collapse.
     """
+    if arch_profile not in {"parabolic", "pointed", "segmental", "round"}:
+        raise ValueError(f"unsupported arch_profile: {arch_profile}")
     if span_m <= 0:
         raise ValueError("span_m must be positive")
     if rise_m <= 0:
@@ -56,6 +79,8 @@ def evaluate_parabolic_arch(
     if sum(weights) <= 0:
         raise ValueError("total voussoir weight must be positive")
 
+    if arch_profile == "round":
+        rise_m = span_m / 2.0
     n = len(weights)
     segment_length = span_m / n
     loads: list[tuple[float, float]] = [
@@ -90,7 +115,8 @@ def evaluate_parabolic_arch(
     crown_moment = beam_moment(crown_x)
     if crown_moment <= 0:
         raise ValueError("loads produce no positive crown bending moment")
-    horizontal_thrust = crown_moment / rise_m
+    crown_height = arch_profile_height(span_m / 2.0, span_m, rise_m, arch_profile)
+    horizontal_thrust = crown_moment / crown_height
     if horizontal_thrust <= 0:
         raise ValueError("horizontal thrust must be positive")
 
@@ -99,7 +125,7 @@ def evaluate_parabolic_arch(
     deviations = []
     for joint_index in range(n + 1):
         x_position = joint_index * segment_length
-        arch_y = 4.0 * rise_m * x_position * (span_m - x_position) / span_m**2
+        arch_y = arch_profile_height(x_position, span_m, rise_m, arch_profile)
         thrust_y = beam_moment(x_position) / horizontal_thrust
         deviation = thrust_y - arch_y
         deviations.append(abs(deviation))
@@ -117,6 +143,7 @@ def evaluate_parabolic_arch(
     return {
         "span_m": span_m,
         "rise_m": rise_m,
+        "arch_profile": arch_profile,
         "ring_thickness_m": ring_thickness_m,
         "voussoir_count": n,
         "total_vertical_load_n": total_load,
@@ -128,7 +155,7 @@ def evaluate_parabolic_arch(
         "stable": stable,
         "samples": samples,
         "assumptions": [
-            "parabolic arch centreline",
+            f"{arch_profile} arch centreline",
             "equal horizontal voussoir segments",
             "vertical gravity and point loads only",
             "three-hinged equilibrium with crown hinge",
