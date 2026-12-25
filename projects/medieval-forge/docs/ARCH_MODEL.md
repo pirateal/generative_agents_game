@@ -1,0 +1,90 @@
+# Medieval Forge Arch Thrust-Line Model
+
+## Scope
+
+The first arch model is a deterministic three-hinged parabolic equilibrium reference.
+It is intended to guide early gameplay and produce testable engineering experiments.
+It is not a finite-element model, a complete masonry contact solver, or real-world
+structural certification.
+
+## Geometry
+
+- Horizontal span: \(L\)
+- Crown rise: \(f\)
+- Ring thickness: \(t\)
+- Voussoirs: equal horizontal segments
+- Arch centreline: parabolic
+
+\[
+y_a(x)=\frac{4f x(L-x)}{L^2}
+\]
+
+Each voussoir's self-weight is applied at its segment centre. Additional vertical
+point loads may be applied at specified horizontal positions.
+
+## Vertical reactions
+
+For downward point loads \(P_i\) at horizontal positions \(x_i\), the vertical
+abutment reactions are:
+
+\[
+R_A=\sum_i P_i\frac{L-x_i}{L},\qquad
+R_B=\sum_i P_i-R_A
+\]
+
+The simply-supported beam moment used to construct the thrust line is:
+
+\[
+M_b(x)=R_A x-\sum_i P_i\max(0,x-x_i)
+\]
+
+The solver chooses horizontal thrust \(H\) so the thrust line passes through
+a crown hinge:
+
+\[
+H=\frac{M_b(L/2)}{f}
+\]
+
+The compression thrust line is approximated as:
+
+\[
+y_t(x)=\frac{M_b(x)}{H}
+\]
+
+## Ring containment
+
+At each voussoir joint, compare the thrust line against the arch centreline:
+
+\[
+|y_t(x)-y_a(x)|\leq \frac{t}{2}
+\]
+
+If the thrust line leaves the ring at any sampled joint, the assembly is flagged
+as outside the compression-only ring envelope. Changing ring thickness, rise/span,
+or load distribution changes the result.
+
+## Validation
+
+The Python and GDScript versions test:
+- uniform self-weight on a parabolic funicular shape;
+- asymmetric point load and shifting vertical reactions;
+- a heavy point load that pushes thrust outside a thin ring;
+- a thicker ring containing the same thrust line;
+- conservation of total vertical support reaction.
+
+The CPU research worker sweeps 108 combinations of span, rise/span ratio,
+ring thickness, and point-load position.
+
+## Explicit limitations
+
+This initial model excludes:
+- actual wedge-shaped voussoir contact geometry and block rotation;
+- friction, sliding, shear and mortar cohesion;
+- nonlinear compression contact and local crushing;
+- bending deformation and tensile cracking;
+- non-parabolic and non-symmetric geometries;
+- buttress, pier and foundation deformation;
+- lateral loads, impact, and dynamic collapse.
+
+The next step is an interactive arch-building mode with individually placeable
+wedge-shaped voussoirs, abutment thrust indicators, and buttress reactions.
