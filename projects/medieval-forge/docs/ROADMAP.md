@@ -15,7 +15,8 @@
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
 - [x] Compression-only eccentric loading and rectangular middle-third/kern checks.
 - [ ] Rocking and nonlinear contact redistribution.
-- [ ] Friction, mortar cohesion, and sliding resistance.
+- [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
+- [ ] Global multi-block frictional contact, compatible motion, rocking, and hinge formation.
 - [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).\n- [ ] Sourced regional material database and timber properties.
 - [x] Initial rigid rectangular footing bearing/contact model with eccentricity and provisional settlement proxy (Python/GDScript tests).
 - [ ] Deformable soil, site-calibrated bearing capacity, and time-dependent settlement.
