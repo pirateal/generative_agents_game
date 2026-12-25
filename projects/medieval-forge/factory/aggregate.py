@@ -1,0 +1,150 @@
+"""Combine parallel Medieval Forge research worker outputs into versioned reports."""
+from __future__ import annotations
+import argparse
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+def collect_results(input_dir: Path) -> dict[str, dict[str, Any]]:
+    results: dict[str, dict[str, Any]] = {}
+    if not input_dir.exists():
+        return results
+    for result_path in sorted(input_dir.glob("**/result.json")):
+        data = json.loads(result_path.read_text(encoding="utf-8"))
+        worker = str(data.get("worker", result_path.parent.name))
+        results[worker] = data
+    return results
+
+
+def build_summary(results: dict[str, dict[str, Any]], run_id: str,
+                  run_number: str, commit_sha: str) -> str:
+    generated = datetime.now(timezone.utc).isoformat()
+    lines = [
+        "# Medieval Forge Research Factory", "",
+        f"- GitHub Actions run: {run_id}",
+        f"- Run number: {run_number}",
+        f"- Source commit: {commit_sha}",
+        f"- Report generated: {generated}",
+        f"- Workers completed: **{len(results)}**", "",
+        "## Parallel worker results", "",
+    ]
+    for worker, data in sorted(results.items()):
+        lines.extend([
+            f"### {data.get('title', worker)}", "",
+            f"- Worker ID: {worker}",
+            f"- Scope: {data.get('scope', 'Not provided')}",
+            f"- Interpretation: {data.get('interpretation', 'No interpretation')}",
+        ])
+        if worker == "load_path_scaling":
+            lines.append(
+                f"- Load conservation across {data.get('cases', 0)} cases: "
+                f"**{data.get('all_loads_conserved', False)}**"
+            )
+        elif worker == "material_sensitivity":
+            lines.append(f"- Parameter combinations: {data.get('cases', 0)}")
+        elif worker == "masonry_contact_topology":
+            for pattern, values in data.get("patterns", {}).items():
+                lines.append(
+                    f"- {pattern}: {values.get('contact_pairs', 0)} contact pairs; "
+                    f"{values.get('upper_blocks_with_multiple_lower_contacts', 0)} "
+                    "multi-support upper blocks"
+                )
+        elif worker == "world_chunking":
+            lines.append(
+                f"- Dirty chunks: {data.get('dirty_chunks', 0)} / "
+                f"{data.get('total_chunks', 0)}"
+            )
+        elif worker == "cpu_scale_benchmark":
+            rows = data.get("results", [])
+            if rows:
+                largest = rows[-1]
+                lines.append(
+                    f"- Largest reference case: {largest['blocks']} blocks in "
+                    f"{largest['elapsed_ms']:.3f} ms"
+                )
+        lines.append("")
+    required = {
+        "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
+        "world_chunking", "cpu_scale_benchmark",
+    }
+    missing = sorted(required - set(results))
+    if missing:
+        lines.extend([
+            "## Missing workers", "",
+            "The following worker outputs were not present in this run:", "",
+            *[f"- {name}" for name in missing], "",
+        ])
+    lines.extend([
+        "## Engineering interpretation", "",
+        "These are bounded CPU experiments against the current prototype/reference "
+        "model. Geometry-only and chunking studies do not establish structural "
+        "capacity. The current reference solver remains a vertical aligned-column "
+        "model; arch thrust, multi-contact force distribution, lateral stability, "
+        "soil, friction, and material ageing remain unimplemented.", "",
+        "## Next implementation gates", "",
+        "1. Implement multi-contact bearing and verify vertical force conservation.",
+        "2. Add eccentricity, friction, sliding, and overturning checks with reference cases.",
+        "3. Introduce voussoir arch geometry and abutment reactions.",
+        "4. Add terrain, water, weather, and damage models as separate testable systems.",
+        "5. Profile the Godot scene and move only proven bottlenecks to MatrixFlow.", "",
+        "> CPU research output only. It is not structural certification and must not be "
+        "used to approve real buildings.", "",
+    ])
+    return "\n".join(lines)
+
+
+def aggregate(input_dir: Path, output_dir: Path, run_id: str,
+              run_number: str, commit_sha: str) -> Path:
+    results = collect_results(input_dir)
+    if not results:
+        raise RuntimeError(f"No worker result.json files found under {input_dir}")
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "1")
+    run_folder = output_dir / "runs" / f"run-{int(run_number):04d}-attempt-{attempt}"
+    workers_folder = run_folder / "workers"
+    workers_folder.mkdir(parents=True, exist_ok=True)
+    for worker, data in sorted(results.items()):
+        (workers_folder / f"{worker}.json").write_text(
+            json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        markdown_path = next(
+            (p for p in input_dir.glob("**/result.md")
+             if p.parent.name.endswith(worker)),
+            None,
+        )
+        if markdown_path is not None:
+            (workers_folder / f"{worker}.md").write_text(
+                markdown_path.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+    summary = build_summary(results, run_id, run_number, commit_sha)
+    summary_path = run_folder / "SUMMARY.md"
+    summary_path.write_text(summary, encoding="utf-8")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "LATEST.md").write_text(
+        "# Latest Medieval Forge Research Run\n\n"
+        f"[Open run report](runs/{run_folder.name}/SUMMARY.md)\n\n"
+        f"- Run ID: {run_id}\n- Run number: {run_number}\n"
+        f"- Worker results: {len(results)}\n",
+        encoding="utf-8",
+    )
+    return summary_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--run-number", required=True)
+    parser.add_argument("--commit-sha", required=True)
+    args = parser.parse_args()
+    path = aggregate(
+        args.input, args.output, args.run_id, args.run_number, args.commit_sha
+    )
+    print(f"Research report written to {path}")
+
+
+if __name__ == "__main__":
+    main()
