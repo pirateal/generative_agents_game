@@ -56,7 +56,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	var label := Label.new()
 	label.position = Vector2(18.0, 18.0)
-	label.text = "MEDIEVAL FORGE  |  WASD move  |  Mouse look  |  Space jump\nLeft mouse: place sandstone block  |  Escape: release mouse"
+	label.text = "MEDIEVAL FORGE  |  WASD move  |  Mouse look  |  Space jump\n1 Stone  2 Lintel  3 Long stone  4 Tall pier  |  R Rotate  |  Left mouse: build green preview  |  Escape: release mouse"
 	label.add_theme_font_size_override("font_size", 16)
 	label.add_theme_color_override("font_color", Color(0.96, 0.93, 0.84))
 	label.add_theme_color_override("font_shadow_color", Color(0.05, 0.04, 0.03, 0.9))
