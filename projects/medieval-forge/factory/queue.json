@@ -73,11 +73,23 @@
       "id": "combined_contact_sweep",
       "role": "Combined-load interface mechanics",
       "objective": "Sweep biaxial overturning moments, two-axis shear, compression, friction, cohesion and compressive limits; verify contact-state classification and strict JSON outputs."
+    },
+    {
+      "id": "two_block_lateral_sweep",
+      "role": "Lateral masonry load path",
+      "objective": "Sweep two-block stacks under horizontal point loads and verify that shear and overturning are checked at both the upper joint and lower footing."
     }
   ],
   "next_work_queue": [
-    "Use combined contact resultants to implement a limited two-block and two-column lateral-load transfer solver; conserve horizontal force and overturning moments at each interface.",
-    "Add rigid-block rotation and rocking thresholds using explicit contact edges; validate with analytical two-block free-body cases.",
+    "Add rigid-block rocking and rotation thresholds from the contact edge using a deterministic quasi-static model.",
+    "Validate two-block rocking against independent free-body and energy-threshold cases.",
+    "Extend to a three-block column and a two-pier lintel under lateral loading; track shear and moments through each interface.",
+    "Only after those tests pass, connect structural failure states to runtime block rotation and collapse.",
+    "Extend arch voussoir analysis to calculate per-joint normal/shear/moment and use the contact primitive.",
+    "Implement nonlinear biaxial partial-contact pressure integration and compare against analytical corner/contact cases.",
+    "Extend footing models to deformable soil, settlement over time and water interaction.",
+    "Build vault and buttress load paths, temporary construction works and lateral wind/siege research.",
+    "Profile MatrixFlow kernels against the exact CPU reference classifications; consider CUDA only after parity.",
     "Only after the two-block tests pass, extend side-by-side multi-course stacks and connect contact states to game collapse.",
     "Integrate the validated local combined-contact primitive into arch voussoir interface resultants.",
     "Extend footing models to nonlinear partial-contact patches, deformable soil and settlement over time.",
@@ -112,6 +124,9 @@
     "Added a 36-case unequal-support shared-lintel sweep checking foundation force and first-moment conservation.",
     "Added matched Python/GDScript biaxial combined-contact primitive for normal force, two-axis shear and overturning moments.",
     "Added tests for pressure-plane resultants, vector Coulomb capacity, cohesion, opening and partial-contact-required classifications.",
-    "Added a 10,368-case combined contact CPU worker."
+    "Added a 10,368-case combined contact CPU worker.",
+    "Added a matched Python/GDScript two-block lateral load path model.",
+    "Added tests distinguishing upper-joint sliding from lower-footing overturning.",
+    "Added a 9,720-case two-block lateral load transfer CPU sweep."
   ]
 }
