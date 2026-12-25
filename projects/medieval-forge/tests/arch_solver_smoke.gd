@@ -80,7 +80,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 		var profile_build: Dictionary = ArchAssemblyScript.build_arch(
-			10.0, 3.0, 2.0, 20, 1.0, "sandstone", 6.0, 1.0, 0.60, arch_profile
+			10.0, 3.0, 4.0, 20, 1.0, "sandstone", 6.0, 1.0, 0.60, arch_profile
 		)
 		if profile_build.has("error"):
 			push_error("Profile %s assembly rejected: %s" % [arch_profile, str(profile_build["error"])])
