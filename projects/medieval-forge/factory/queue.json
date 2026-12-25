@@ -1,7 +1,7 @@
 {
   "factory": "Medieval Forge CPU Research Factory",
   "version": 1,
-  "execution": "GitHub Actions matrix workers on hosted CPU runners (12-way fan-out; subject to repository/account concurrency limits)",
+  "execution": "GitHub Actions matrix workers on hosted CPU runners (17-way fan-out; subject to repository/account concurrency limits)",
   "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
   "active_workers": [
     {
@@ -83,41 +83,22 @@
       "id": "rigid_block_rocking_sweep",
       "role": "Rigid-body rocking mechanics",
       "objective": "Sweep rigid rectangular blocks under biaxial horizontal forces and load heights; classify no rocking, incipient rocking, overturning and sliding."
+    },
+    {
+      "id": "lateral_masonry_column_sweep",
+      "role": "Multi-course lateral masonry",
+      "objective": "Sweep 2-, 3- and 4-course columns with horizontal loads at top and middle courses; verify per-interface horizontal force accumulation and base overturning moments."
     }
   ],
   "next_work_queue": [
     "Build a two-block rocking time-step model with angular inertia and restitution, validated against energy and free-rocking analytical cases.",
     "Add block-to-block collision and rocking contact state without breaking deterministic seeded simulation.",
     "Extend to three-block columns and a two-pier lintel under lateral loading; measure collapse mechanisms.",
-    "Only after the reference mechanics pass, connect rocking and sliding failure classifications to runtime rigid-body handoff.",
-    "Extend arch voussoir analysis to per-joint normal/shear/moment, then add non-linear partial-contact pressure integration.",
+    "Only after dynamic reference mechanics pass, connect rocking and sliding failure classifications to runtime rigid-body handoff.",
+    "Extend arch voussoir analysis to per-joint normal/shear/moment and implement nonlinear partial-contact pressure patches.",
     "Develop vault/buttress load paths and lateral wind/siege load experiments.",
     "Add scheduled construction orders, temporary works, timber beams and hoists.",
-    "Compare MatrixFlow kernels with exact CPU classifications; add CUDA only after parity.",
-    "Validate two-block rocking against independent free-body and energy-threshold cases.",
-    "Extend to a three-block column and a two-pier lintel under lateral loading; track shear and moments through each interface.",
-    "Only after those tests pass, connect structural failure states to runtime block rotation and collapse.",
-    "Extend arch voussoir analysis to calculate per-joint normal/shear/moment and use the contact primitive.",
-    "Implement nonlinear biaxial partial-contact pressure integration and compare against analytical corner/contact cases.",
-    "Extend footing models to deformable soil, settlement over time and water interaction.",
-    "Build vault and buttress load paths, temporary construction works and lateral wind/siege research.",
-    "Profile MatrixFlow kernels against the exact CPU reference classifications; consider CUDA only after parity.",
-    "Only after the two-block tests pass, extend side-by-side multi-course stacks and connect contact states to game collapse.",
-    "Integrate the validated local combined-contact primitive into arch voussoir interface resultants.",
-    "Extend footing models to nonlinear partial-contact patches, deformable soil and settlement over time.",
-    "Build multi-ring vault/buttress load paths and lateral wind/siege load experiments.",
-    "Add scheduled construction orders, temporary works, timber beams and hoists.",
-    "Profile full-world updates and compare MatrixFlow CPU kernels with exact reference classifications; add CUDA only after parity.",
-    "Connect verified frictional joint checks to live wall/arch placement and collapse using independently tested failure criteria.",
-    "Add rigid-block rotation and kinematic hinge detection for two- and three-block mechanisms; validate against analytical free-body cases.",
-    "Integrate verified joint checks into the runtime wall/arch placement path; trigger collapse only after deterministic failure classifications.",
-    "Extend arch analysis to calculate normal, shear and moment at individual voussoir joints, then compare with the planar joint law.",
-    "Extend footing models to nonlinear soil response, settlement over time and water interaction with explicit site calibration.",
-    "Build multi-ring vault and buttress load-path experiments using validated joint mechanics.",
-    "Add timber beams, scaffold, hoists, cranes and temporary-work load checks.",
-    "Profile full construction-world updates and compare MatrixFlow CPU kernels against the deterministic reference solver.",
-    "Only after CPU parity, add optional CUDA acceleration and benchmark GPU/CPU crossovers.",
-    "Build terrain/resources, construction logistics, NPC labour and task allocation, followed by siege and multiplayer milestones."
+    "Compare MatrixFlow kernels with exact CPU classifications; add CUDA only after parity."
   ],
   "completed_work": [
     "Implemented four selectable arch centreline profiles in the Python and GDScript models.",
@@ -142,6 +123,9 @@
     "Added a 9,720-case two-block lateral load transfer CPU sweep.",
     "Added a matched Python/GDScript quasi-static rigid-block rocking threshold model.",
     "Added tests for safe loading, incipient rocking, biaxial overturning and sliding failure.",
-    "Added a 5,832-case rigid-block rocking CPU research worker."
+    "Added a 5,832-case rigid-block rocking CPU research worker.",
+    "Added a multi-course lateral masonry column solver with level-specific shear and overturning resultants.",
+    "Added three-course tests with lateral loads applied at different course heights and checked per-interface force conservation.",
+    "Added a 1,944-case multi-course lateral column CPU sweep covering 3,888 interfaces."
   ]
 }
