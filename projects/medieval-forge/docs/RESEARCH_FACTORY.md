@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out seven independent workers, with up to five concurrent
+The workflow fans out eight independent workers, with up to eight concurrent
 GitHub-hosted CPU jobs:
 
 | Worker | Responsibility | Output |
@@ -75,9 +75,9 @@ the compute farm; the repository is the persistent source and evidence store.
 
 After this foundation, delegate these work streams in order:
 
-1. Friction, lateral loading, sliding, overturning, and wall stability.
-2. Deformable soil, foundations, settlement, and water interaction.
-3. Voussoir arches, vaults, buttresses, and abutment reactions.
+1. Interactive voussoir placement, arch thrust, vaults, buttresses, and abutment reactions.
+2. Friction, lateral loading, sliding, overturning, and wall stability.
+3. Deformable soil, foundations, settlement, and water interaction.
 3. Timber beams, scaffolds, cranes, and temporary works.
 4. Terrain, soil bearing, water, weather, erosion, and fire.
 5. Construction logistics, quarrying, carts, stockpiles, and labour.
