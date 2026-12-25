@@ -33,12 +33,15 @@
       "id": "multi_contact_load_sharing",
       "role": "Structural mechanics",
       "objective": "Sweep lintel/cap loads across 2 to 256 supports and verify reaction conservation."
+    },
+    {
+      "id": "eccentricity_middle_third_sweep",
+      "role": "Structural mechanics",
+      "objective": "Sweep off-centre vertical loads and verify compression-only middle-third bearing classification."
     }
   ],
   "next_work_queue": [
-    "Add eccentricity and middle-third bearing checks.",
     "Add friction, sliding, and overturning checks.",
-    "Add eccentricity and middle-third bearing checks.",
     "Add friction, sliding, and overturning checks.",
     "Build voussoir arch geometry and abutment reaction reference cases.",
     "Build timber beam and scaffold test models.",
