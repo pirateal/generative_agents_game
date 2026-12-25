@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds 20+ voussoirs in four selectable centreline families (parabolic, pointed, circular segmental, semicircular round), displays the calculated thrust line, and checks simplified abutment sliding, overturning, and rigid-footing bearing contact. The footing reference distinguishes full compression, partial compression, and loss of contact, and includes a provisional settlement proxy. A separate planar-joint primitive tests compression-only pressure, Coulomb friction, and cohesion, but is not yet connected to global arch or wall equilibrium. A separately tested planar-joint primitive adds compression-only contact, Coulomb friction, and cohesion, but is not yet connected to a global arch or wall equilibrium solver. It does **not** yet simulate detailed wedge-face contact, mortar friction, block rotation, hinge formation, pier bending, deformable soil, or real-world engineering certification.
+This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds 20+ voussoirs in four selectable centreline families (parabolic, pointed, circular segmental, semicircular round), displays the calculated thrust line, and checks simplified abutment sliding, overturning, and rigid-footing bearing contact. The footing reference distinguishes full compression, partial compression, and loss of contact, and includes a provisional settlement proxy. A separate planar-joint primitive tests compression-only pressure, Coulomb friction, and cohesion. A multi-course planar stack reference accumulates vertical, lateral and moment resultants through two to four courses and tests each interface; it is not yet connected to live wall or arch collapse. It does **not** yet simulate detailed wedge-face contact, mortar friction, block rotation, hinge formation, pier bending, deformable soil, or real-world engineering certification.
 
 ## Engine and physics
 
@@ -81,7 +81,7 @@ MatrixFlow may later act as a deterministic compute/controller layer for large c
 
 ## CPU research factory
 
-The GitHub Actions research factory fans out eleven independent CPU workers (up to eight concurrently), saves JSON/Markdown outputs as Actions artifacts, and commits aggregate reports back to this branch. It uses no Copilot or external AI coding agent: each worker runs checked-in deterministic research code. The current aggregate report is linked from [research/LATEST.md](research/LATEST.md). See [Research Factory documentation](docs/RESEARCH_FACTORY.md).
+The GitHub Actions research factory fans out twelve independent CPU workers (up to eight concurrently), saves JSON/Markdown outputs as Actions artifacts, and commits aggregate reports back to this branch. It uses no Copilot or external AI coding agent: each worker runs checked-in deterministic research code. The current aggregate report is linked from [research/LATEST.md](research/LATEST.md). See [Research Factory documentation](docs/RESEARCH_FACTORY.md).
 
 ## Development sequence
 
