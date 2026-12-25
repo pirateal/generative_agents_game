@@ -2,6 +2,7 @@ extends RefCounted
 class_name ArchAssembly
 
 const ArchSolverScript = preload("res://scripts/structural/arch_solver.gd")
+const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
 
 
 static func build_arch(
@@ -185,7 +186,7 @@ static func _arch_normal(x_position: float, span_m: float, rise_m: float) -> Vec
 
 
 static func _material_profile(material_type: String) -> Dictionary:
-	return StoneBlock.material_profile(material_type)
+	return StoneBlockScript.material_profile(material_type)
 
 
 static func _material_colour(material_type: String) -> Color:
