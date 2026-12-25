@@ -19,6 +19,7 @@
 - [ ] Rocking and nonlinear contact redistribution.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
 - [x] Centred two-, three-, and four-course planar stack resultants with joint compression/friction checks (Python/GDScript tests).
+- [x] Shared-lintel load redistribution across unequal-width adjacent support columns, checked by the CPU reference sweep.
 - [ ] Global side-by-side frictional contact, compatible motion, rocking, and hinge formation.
 - [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).\n- [ ] Sourced regional material database and timber properties.
 - [x] Initial rigid rectangular footing bearing/contact model with eccentricity and provisional settlement proxy (Python/GDScript tests).
