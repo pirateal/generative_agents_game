@@ -460,7 +460,8 @@ def arch_profile_sweep() -> dict[str, Any]:
     rows = []
     for span in spans:
         for arch_profile in profiles:
-            for ratio in rise_ratios:
+            profile_rise_ratios = (0.50,) if arch_profile == "round" else rise_ratios
+            for ratio in profile_rise_ratios:
                 for thickness in ring_thicknesses:
                     for load_name, load_case in load_cases:
                         count = 24
