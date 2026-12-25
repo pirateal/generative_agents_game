@@ -10,6 +10,14 @@ var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _arch_assemblies: Array[Node3D] = []
 var _arch_mode: bool = false
+var _arch_span_m: float = 10.0
+var _arch_rise_m: float = 3.0
+var _arch_ring_thickness_m: float = 0.8
+var _arch_depth_m: float = 1.0
+var _arch_voussoir_count: int = 20
+var _arch_abutment_width_m: float = 3.0
+var _arch_abutment_height_m: float = 1.0
+var _arch_friction_coefficient: float = 0.60
 var _next_block_id: int = 1
 var _grid_size: float = 1.0
 var _selected_dimensions: Vector3i = Vector3i.ONE
@@ -67,6 +75,19 @@ func _input(event: InputEvent) -> void:
 				_arch_mode = not _arch_mode
 				_preview.visible = not _arch_mode
 				print("Arch construction mode: %s" % ("on" if _arch_mode else "off"))
+				_print_arch_settings()
+			KEY_EQUAL:
+				_adjust_arch_span(2.0)
+			KEY_MINUS:
+				_adjust_arch_span(-2.0)
+			KEY_BRACKETRIGHT:
+				_adjust_arch_rise(0.5)
+			KEY_BRACKETLEFT:
+				_adjust_arch_rise(-0.5)
+			KEY_PERIOD:
+				_adjust_abutment_width(1.0)
+			KEY_COMMA:
+				_adjust_abutment_width(-1.0)
 
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -100,6 +121,33 @@ func _cycle_material() -> void:
 	_selected_material = MATERIAL_TYPES[(current_index + 1) % MATERIAL_TYPES.size()]
 	_preview_cache_revision = -1
 	print("Selected building material: %s" % _selected_material)
+
+
+func _adjust_arch_span(delta_m: float) -> void:
+	_arch_span_m = clampf(_arch_span_m + delta_m, 6.0, 18.0)
+	_arch_rise_m = clampf(_arch_rise_m, 1.5, _arch_span_m * 0.45)
+	_arch_voussoir_count = int(roundi(_arch_span_m * 2.0))
+	_print_arch_settings()
+
+
+func _adjust_arch_rise(delta_m: float) -> void:
+	_arch_rise_m = clampf(_arch_rise_m + delta_m, 1.5, _arch_span_m * 0.45)
+	_print_arch_settings()
+
+
+func _adjust_abutment_width(delta_m: float) -> void:
+	_arch_abutment_width_m = clampf(_arch_abutment_width_m + delta_m, 1.0, 6.0)
+	_print_arch_settings()
+
+
+func _print_arch_settings() -> void:
+	print(
+		"ARCH SETTINGS | span %.1f m | rise %.1f m | ring %.2f m | pier %.1f m | voussoirs %d | material %s"
+		% [
+			_arch_span_m, _arch_rise_m, _arch_ring_thickness_m,
+			_arch_abutment_width_m, _arch_voussoir_count, _selected_material
+		]
+	)
 
 
 func _update_preview_mesh() -> void:
@@ -292,18 +340,29 @@ func _try_place_arch() -> void:
 	if target.is_empty():
 		return
 	var cell: Vector3i = target["cell"]
-	var abutment_size := Vector3i(3, 1, 1)
-	var left_pier := Vector3i(cell.x - 3, cell.y, cell.z)
-	var right_pier := Vector3i(cell.x + 10, cell.y, cell.z)
+	var pier_cells: int = int(ceil(_arch_abutment_width_m))
+	var pier_height_cells: int = int(ceil(_arch_abutment_height_m))
+	var arch_span_cells: int = int(roundi(_arch_span_m))
+	var abutment_size := Vector3i(pier_cells, pier_height_cells, 1)
+	var left_pier := Vector3i(cell.x - pier_cells, cell.y, cell.z)
+	var right_pier := Vector3i(cell.x + arch_span_cells, cell.y, cell.z)
 	if not _volume_is_clear(left_pier, abutment_size):
-		print("Arch placement blocked at the left abutment.")
+		print("Arch placement blocked at the left abutment footprint.")
 		return
 	if not _volume_is_clear(right_pier, abutment_size):
-		print("Arch placement blocked at the right abutment.")
+		print("Arch placement blocked at the right abutment footprint.")
 		return
 
 	var build_result: Dictionary = ArchAssemblyScript.build_arch(
-		10.0, 3.0, 0.8, 20, 1.0, _selected_material
+		_arch_span_m,
+		_arch_rise_m,
+		_arch_ring_thickness_m,
+		_arch_voussoir_count,
+		_arch_depth_m,
+		_selected_material,
+		_arch_abutment_width_m,
+		_arch_abutment_height_m,
+		_arch_friction_coefficient
 	)
 	if build_result.has("error"):
 		print("Arch rejected: %s" % str(build_result["error"]))
@@ -313,8 +372,9 @@ func _try_place_arch() -> void:
 	get_tree().current_scene.add_child(assembly)
 	_arch_assemblies.append(assembly)
 	print(
-		"Placed 10 m arch. Horizontal thrust: %.1f N; abutment width: %.1f m; sliding SF: %.2f; overturning SF: %.2f"
+		"Placed %.1f m parabolic arch | thrust %.1f N | pier %.1f m | sliding SF %.2f | overturning SF %.2f"
 		% [
+			_arch_span_m,
 			float(build_result["horizontal_abutment_thrust_n"]),
 			float(build_result["abutment_width_m"]),
 			float(assembly.get_meta("left_sliding_safety_factor", 0.0)),
