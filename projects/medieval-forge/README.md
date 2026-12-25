@@ -38,6 +38,7 @@ Official engine references:
    ```
 
 3. Open `projects\\medieval-forge\\project.godot` in the Godot Project Manager.
+4. A tested Windows/Linux build is also published under a successful `Medieval Forge validation` run's **Artifacts**.
 4. Double-click `RUN_MEDIEVAL_FORGE.bat` to open the editor, then press F6/F5. Use `RUN_MEDIEVAL_FORGE.bat play` to launch the game directly.
 
 If Godot is not on your PATH, set the `GODOT_EXE` environment variable to the full path of `Godot_v4.8-stable_win64.exe`.
