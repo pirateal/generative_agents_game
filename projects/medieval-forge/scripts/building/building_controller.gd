@@ -3,12 +3,14 @@ extends Node
 const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
 const ArchAssemblyScript = preload("res://scripts/building/arch_assembly.gd")
 const StructuralSolverScript = preload("res://scripts/structural/structural_solver.gd")
+const BlueprintHistoryScript = preload("res://scripts/building/blueprint_history.gd")
 const BLUEPRINT_PATH := "user://blueprints/settlement.json"
 const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 
 var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _arch_assemblies: Array[Node3D] = []
+var _history = BlueprintHistoryScript.new()
 var _arch_mode: bool = false
 var _arch_span_m: float = 10.0
 var _arch_rise_m: float = 3.0
@@ -71,6 +73,10 @@ func _input(event: InputEvent) -> void:
 				_save_blueprint()
 			KEY_F9:
 				_load_blueprint()
+			KEY_Z:
+				_undo_build()
+			KEY_Y:
+				_redo_build()
 			KEY_T:
 				_cycle_material()
 			KEY_P:
@@ -308,6 +314,7 @@ func _try_place_block() -> void:
 	if not _candidate_is_stable(cell):
 		return
 
+	_record_build_history()
 	var block: StoneBlock = StoneBlockScript.new()
 	var block_id := str(_next_block_id)
 	_next_block_id += 1
@@ -383,6 +390,7 @@ func _try_place_arch() -> void:
 	if build_result.has("error"):
 		print("Arch rejected: %s" % str(build_result["error"]))
 		return
+	_record_build_history()
 	var assembly: Node3D = build_result["assembly"]
 	assembly.position = Vector3(float(cell.x), float(cell.y + 1), float(cell.z) + 0.5)
 	get_tree().current_scene.add_child(assembly)
@@ -407,6 +415,7 @@ func _try_remove_block() -> void:
 	if collider is Node:
 		for arch in _arch_assemblies.duplicate():
 			if arch.is_ancestor_of(collider):
+				_record_build_history()
 				_arch_assemblies.erase(arch)
 				arch.queue_free()
 				print("Removed arch assembly.")
@@ -416,6 +425,7 @@ func _try_remove_block() -> void:
 	var block := collider as StoneBlock
 	if not _blocks.has(block.block_id):
 		return
+	_record_build_history()
 	_blocks.erase(block.block_id)
 	block.queue_free()
 	_structure_revision += 1
@@ -423,16 +433,7 @@ func _try_remove_block() -> void:
 	_recalculate_structure()
 
 
-func _save_blueprint() -> void:
-	var root := DirAccess.open("user://")
-	if root == null:
-		push_error("Cannot access the user data directory.")
-		return
-	var directory_error = root.make_dir_recursive("blueprints")
-	if directory_error != OK:
-		push_error("Cannot create blueprint directory: %s" % error_string(directory_error))
-		return
-
+func _blueprint_payload() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for block in _blocks.values():
 		entries.append({
@@ -464,35 +465,63 @@ func _save_blueprint() -> void:
 			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60)),
 			"arch_profile": str(arch.get_meta("arch_profile", "parabolic"))
 		})
-	var payload := {"version": 2, "blocks": entries, "arches": arch_entries}
-	var file := FileAccess.open(BLUEPRINT_PATH, FileAccess.WRITE)
-	if file == null:
-		push_error("Cannot write blueprint: %s" % error_string(FileAccess.get_open_error()))
+	return {"version": 2, "blocks": entries, "arches": arch_entries}
+
+
+func _blueprint_snapshot() -> String:
+	return JSON.stringify(_blueprint_payload())
+
+
+func _record_build_history() -> void:
+	_history.record(_blueprint_snapshot())
+
+
+func _undo_build() -> void:
+	var previous_snapshot: String = _history.undo(_blueprint_snapshot())
+	if previous_snapshot.is_empty():
+		print("Nothing to undo.")
 		return
-	file.store_string(JSON.stringify(payload, "\t"))
-	file.close()
-	print("Saved Medieval Forge blueprint: %s blocks" % entries.size())
-
-
-func _load_blueprint() -> void:
-	if not FileAccess.file_exists(BLUEPRINT_PATH):
-		push_warning("No saved Medieval Forge blueprint was found.")
+	if not _restore_blueprint_snapshot(previous_snapshot):
+		push_error("Undo snapshot could not be restored.")
 		return
+	print("Construction action undone.")
 
-	var raw_text: String = FileAccess.get_file_as_string(BLUEPRINT_PATH)
-	var payload: Variant = JSON.parse_string(raw_text)
+
+func _redo_build() -> void:
+	var next_snapshot: String = _history.redo(_blueprint_snapshot())
+	if next_snapshot.is_empty():
+		print("Nothing to redo.")
+		return
+	if not _restore_blueprint_snapshot(next_snapshot):
+		push_error("Redo snapshot could not be restored.")
+		return
+	print("Construction action redone.")
+
+
+func _restore_blueprint_snapshot(snapshot: String) -> bool:
+	var payload: Variant = JSON.parse_string(snapshot)
 	if not (payload is Dictionary):
-		push_error("Blueprint JSON is invalid.")
-		return
-	var blueprint_version: int = int(payload.get("version", 1))
-	if blueprint_version < 1 or blueprint_version > 2:
-		push_error("Unsupported blueprint version.")
-		return
+		return false
+	return _restore_blueprint_payload(payload)
+
+
+func _blueprint_payload_is_valid(payload: Dictionary) -> bool:
+	var version: int = int(payload.get("version", 1))
+	if version < 1 or version > 2:
+		return false
 	var entries: Variant = payload.get("blocks", [])
 	if not (entries is Array):
-		push_error("Blueprint block list is invalid.")
-		return
+		return false
+	var arches: Variant = payload.get("arches", [])
+	return arches is Array
 
+
+func _restore_blueprint_payload(payload: Dictionary) -> bool:
+	if not _blueprint_payload_is_valid(payload):
+		push_error("Blueprint data is invalid or uses an unsupported version.")
+		return false
+
+	var entries: Array = payload.get("blocks", [])
 	for existing in _blocks.values():
 		existing.queue_free()
 	_blocks.clear()
@@ -514,9 +543,7 @@ func _load_blueprint() -> void:
 			int(cell_data[0]), int(cell_data[1]), int(cell_data[2])
 		)
 		var dimensions := Vector3i(
-			int(dimensions_data[0]),
-			int(dimensions_data[1]),
-			int(dimensions_data[2])
+			int(dimensions_data[0]), int(dimensions_data[1]), int(dimensions_data[2])
 		)
 		if cell.y < 0 or dimensions.x <= 0 or dimensions.y <= 0 or dimensions.z <= 0:
 			continue
@@ -532,40 +559,74 @@ func _load_blueprint() -> void:
 		if block_id.is_valid_int():
 			_next_block_id = maxi(_next_block_id, int(block_id) + 1)
 
-	var saved_arches: Variant = payload.get("arches", [])
-	if saved_arches is Array:
-		for arch_data in saved_arches:
-			if not (arch_data is Dictionary):
-				continue
-			var origin_data: Variant = arch_data.get("origin", [0.0, 1.0, 0.0])
-			if not (origin_data is Array) or origin_data.size() != 3:
-				continue
-			var build_result: Dictionary = ArchAssemblyScript.build_arch(
-				float(arch_data.get("span_m", 10.0)),
-				float(arch_data.get("rise_m", 3.0)),
-				float(arch_data.get("ring_thickness_m", 0.8)),
-				int(arch_data.get("voussoir_count", 20)),
-				float(arch_data.get("depth_m", 1.0)),
-				str(arch_data.get("material_type", "sandstone")),
-				float(arch_data.get("abutment_width_m", 3.0)),
-				float(arch_data.get("abutment_height_m", 1.0)),
-				float(arch_data.get("friction_coefficient", 0.60)),
-				str(arch_data.get("arch_profile", "parabolic"))
-			)
-			if build_result.has("error"):
-				push_warning("Skipped invalid saved arch: %s" % str(build_result["error"]))
-				continue
-			var arch: Node3D = build_result["assembly"]
-			arch.position = Vector3(
-				float(origin_data[0]), float(origin_data[1]), float(origin_data[2])
-			)
-			get_tree().current_scene.add_child(arch)
-			_arch_assemblies.append(arch)
+	var saved_arches: Array = payload.get("arches", [])
+	for arch_data in saved_arches:
+		if not (arch_data is Dictionary):
+			continue
+		var origin_data: Variant = arch_data.get("origin", [0.0, 1.0, 0.0])
+		if not (origin_data is Array) or origin_data.size() != 3:
+			continue
+		var build_result: Dictionary = ArchAssemblyScript.build_arch(
+			float(arch_data.get("span_m", 10.0)),
+			float(arch_data.get("rise_m", 3.0)),
+			float(arch_data.get("ring_thickness_m", 0.8)),
+			int(arch_data.get("voussoir_count", 20)),
+			float(arch_data.get("depth_m", 1.0)),
+			str(arch_data.get("material_type", "sandstone")),
+			float(arch_data.get("abutment_width_m", 3.0)),
+			float(arch_data.get("abutment_height_m", 1.0)),
+			float(arch_data.get("friction_coefficient", 0.60)),
+			str(arch_data.get("arch_profile", "parabolic"))
+		)
+		if build_result.has("error"):
+			push_warning("Skipped invalid saved arch: %s" % str(build_result["error"]))
+			continue
+		var arch: Node3D = build_result["assembly"]
+		arch.position = Vector3(
+			float(origin_data[0]), float(origin_data[1]), float(origin_data[2])
+		)
+		get_tree().current_scene.add_child(arch)
+		_arch_assemblies.append(arch)
 
 	_structure_revision += 1
 	_preview_cache_revision = -1
 	_recalculate_structure()
 	print(
-		"Loaded Medieval Forge blueprint: %s stone blocks and %s arches"
+		"Restored Medieval Forge blueprint: %s stone blocks and %s arches"
 		% [_blocks.size(), _arch_assemblies.size()]
 	)
+	return true
+
+
+func _save_blueprint() -> void:
+	var root := DirAccess.open("user://")
+	if root == null:
+		push_error("Cannot access the user data directory.")
+		return
+	var directory_error = root.make_dir_recursive("blueprints")
+	if directory_error != OK:
+		push_error("Cannot create blueprint directory: %s" % error_string(directory_error))
+		return
+	var file := FileAccess.open(BLUEPRINT_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("Cannot write blueprint: %s" % error_string(FileAccess.get_open_error()))
+		return
+	var payload := _blueprint_payload()
+	file.store_string(JSON.stringify(payload, "\t"))
+	file.close()
+	print("Saved Medieval Forge blueprint: %s blocks and %s arches" % [
+		payload["blocks"].size(), payload["arches"].size()
+	])
+
+
+func _load_blueprint() -> void:
+	if not FileAccess.file_exists(BLUEPRINT_PATH):
+		push_warning("No saved Medieval Forge blueprint was found.")
+		return
+	var payload: Variant = JSON.parse_string(FileAccess.get_file_as_string(BLUEPRINT_PATH))
+	if not (payload is Dictionary) or not _blueprint_payload_is_valid(payload):
+		push_error("Blueprint JSON is invalid or unsupported.")
+		return
+	_record_build_history()
+	if _restore_blueprint_payload(payload):
+		print("Blueprint loaded. Press Z to undo the load if required.")
