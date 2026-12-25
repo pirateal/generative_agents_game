@@ -395,5 +395,71 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var lateral_courses: Array[Dictionary] = [
+		{
+			"height_m": 2.0, "width_m": 3.0, "depth_m": 2.0,
+			"weight_n": 100000.0
+		},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 2.0,
+			"weight_n": 100000.0,
+			"lateral_force_z_n": 5000.0,
+			"load_height_m": 0.5
+		},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 2.0,
+			"weight_n": 100000.0,
+			"lateral_force_x_n": 10000.0,
+			"load_height_m": 1.0
+		}
+	]
+	var lateral_column := SolverScript.evaluate_lateral_masonry_column(lateral_courses)
+	if (
+		lateral_column.has("error")
+		or int(lateral_column["course_count"]) != 3
+		or int(lateral_column["joint_count"]) != 2
+	):
+		push_error("Three-course lateral column did not return two interfaces.")
+		quit(1)
+		return
+	var lateral_top_joint: Dictionary = lateral_column["joint_results"][0]
+	var lateral_lower_joint: Dictionary = lateral_column["joint_results"][1]
+	if (
+		not is_equal_approx(float(lateral_top_joint["moment_z_nm"]), 10000.0)
+		or not is_equal_approx(float(lateral_lower_joint["moment_x_nm"]), -2500.0)
+		or not is_equal_approx(float(lateral_lower_joint["moment_z_nm"]), 30000.0)
+	):
+		push_error("Three-course lateral moments were not accumulated at the correct lever arms.")
+		quit(1)
+		return
+	if (
+		not is_equal_approx(float(lateral_column["base_overturning_moment_x_nm"]), -12500.0)
+		or not is_equal_approx(float(lateral_column["base_overturning_moment_z_nm"]), 50000.0)
+		or not bool(lateral_column["all_horizontal_forces_conserved"])
+		or not bool(lateral_column["stable"])
+	):
+		push_error("Three-course lateral footing resultants were not conserved.")
+		quit(1)
+		return
+
+	var lateral_sliding_courses: Array[Dictionary] = [
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 2.0,
+			"weight_n": 100000.0
+		},
+		{
+			"height_m": 2.0, "width_m": 2.0, "depth_m": 2.0,
+			"weight_n": 50000.0, "lateral_force_x_n": 40000.0,
+			"load_height_m": 1.0
+		}
+	]
+	var lateral_sliding := SolverScript.evaluate_lateral_masonry_column(
+		lateral_sliding_courses, 0.30
+	)
+	if bool(lateral_sliding["joint_results"][0]["contact"]["sliding_ok"]):
+		push_error("Lateral masonry column should detect upper-joint sliding.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
