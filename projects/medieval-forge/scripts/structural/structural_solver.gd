@@ -115,8 +115,7 @@ static func evaluate_two_block_lateral_system(
 	compressive_strength_pa: float = 20000000.0
 ) -> Dictionary:
 	if (
-		minf(lower_height_m, lower_width_m, lower_depth_m,
-			upper_height_m, upper_width_m, upper_depth_m) <= 0.0
+		minf(minf(minf(lower_height_m, lower_width_m), minf(lower_depth_m, upper_height_m)), minf(upper_width_m, upper_depth_m)) <= 0.0
 		or lower_weight_n <= 0.0 or upper_weight_n <= 0.0
 	):
 		return {"error": "Two-block geometry and weights must be positive."}
@@ -196,7 +195,7 @@ static func evaluate_rigid_block_stability(
 	friction_coefficient: float = 0.60,
 	cohesion_pa: float = 0.0
 ) -> Dictionary:
-	if minf(weight_n, width_m, depth_m, height_m) <= 0.0:
+	if minf(minf(weight_n, width_m), minf(depth_m, height_m)) <= 0.0:
 		return {"error": "Rigid-block weight and geometry must be positive."}
 	var applied_height: float = height_m * 0.5 if load_height_m < 0.0 else load_height_m
 	if applied_height < 0.0 or applied_height > height_m:
@@ -277,7 +276,7 @@ static func evaluate_lateral_masonry_column(
 		var depth: float = float(course.get("depth_m", 0.0))
 		var weight: float = float(course.get("weight_n", 0.0))
 		var load_height: float = float(course.get("load_height_m", height * 0.5))
-		if minf(height, width, depth, weight) <= 0.0:
+		if minf(minf(height, width), minf(depth, weight)) <= 0.0:
 			return {"error": "Course %d geometry and weight must be positive." % index}
 		if load_height < 0.0 or load_height > height:
 			return {"error": "Course %d lateral load height must lie within the course." % index}
@@ -432,7 +431,7 @@ static func simulate_rigid_block_rocking(
 	for value in values:
 		if is_nan(value) or is_inf(value):
 			return {"error": "Rocking inputs must be finite."}
-	if minf(mass_kg, width_m, height_m, gravity, time_step_s) <= 0.0:
+	if minf(minf(mass_kg, width_m), minf(height_m, minf(gravity, time_step_s))) <= 0.0:
 		return {"error": "Rocking mass, geometry, gravity and time step must be positive."}
 	if duration_s < 0.0 or damping_nms < 0.0:
 		return {"error": "Rocking duration and damping must be non-negative."}
@@ -586,7 +585,7 @@ static func simulate_rigid_block_pivot_switching(
 	for value in values:
 		if is_nan(value) or is_inf(value):
 			return {"error": "Pivot-switching inputs must be finite."}
-	if minf(mass_kg, width_m, height_m, gravity, time_step_s) <= 0.0:
+	if minf(minf(mass_kg, width_m), minf(height_m, minf(gravity, time_step_s))) <= 0.0:
 		return {"error": "Pivot-switching mass, geometry, gravity and time step must be positive."}
 	if duration_s < 0.0 or damping_nms < 0.0 or angular_velocity_tolerance_rad_s < 0.0:
 		return {"error": "Duration, damping and velocity tolerance must be non-negative."}
@@ -798,7 +797,7 @@ static func simulate_bonded_masonry_stack_rocking(
     for value in scalars:
         if is_nan(value) or is_inf(value):
             return {"error": "Bonded masonry rocking inputs must be finite."}
-    if minf(compressive_strength_pa, gravity, time_step_s) <= 0.0:
+    if minf(compressive_strength_pa, minf(gravity, time_step_s)) <= 0.0:
         return {"error": "Compressive strength, gravity and time step must be positive."}
     if damping_nms < 0.0 or angular_velocity_tolerance_rad_s < 0.0 or duration_s < 0.0:
         return {"error": "Damping, velocity tolerance and duration must be non-negative."}
@@ -839,7 +838,7 @@ static func simulate_bonded_masonry_stack_rocking(
         for value in vals:
             if is_nan(value) or is_inf(value):
                 return {"error": "Course has non-finite inputs."}
-        if minf(h, w, d, weight) <= 0.0:
+        if minf(minf(h, w), minf(d, weight)) <= 0.0:
             return {"error": "Course dimensions and weight must be positive."}
         if absf(fz) > 1e-12 or absf(mx) > 1e-12 or absf(vertical) > 1e-12 or absf(ex) > 1e-12 or absf(ez) > 1e-12:
             return {"error": "Out-of-plane and superimposed vertical loads are unsupported."}
