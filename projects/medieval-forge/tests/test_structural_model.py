@@ -1,6 +1,11 @@
 import unittest
 
-from tools.structural_model import Block, evaluate_combined_contact, evaluate_structure
+from tools.structural_model import (
+    Block,
+    evaluate_combined_contact,
+    evaluate_structure,
+    evaluate_two_block_lateral_system,
+)
 
 
 class StructuralModelTests(unittest.TestCase):
@@ -259,6 +264,70 @@ class StructuralModelTests(unittest.TestCase):
             evaluate_combined_contact(
                 1000.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0,
                 friction_coefficient=-0.1,
+            )
+
+    def test_two_block_lateral_system_transfers_shear_and_overturning(self):
+        result = evaluate_two_block_lateral_system(
+            lower_height_m=2.0,
+            lower_width_m=3.0,
+            lower_depth_m=2.0,
+            lower_weight_n=100_000.0,
+            upper_height_m=2.0,
+            upper_width_m=2.0,
+            upper_depth_m=2.0,
+            upper_weight_n=200_000.0,
+            lateral_force_x_n=50_000.0,
+            lateral_force_z_n=0.0,
+            lateral_load_height_m=1.0,
+            friction_coefficient=0.60,
+        )
+        self.assertTrue(result["horizontal_force_conserved"])
+        self.assertTrue(result["vertical_force_conserved"])
+        self.assertAlmostEqual(result["total_vertical_reaction_n"], 300_000.0)
+        self.assertAlmostEqual(
+            result["interface_contact"]["eccentricity_x_m"], 0.25
+        )
+        self.assertAlmostEqual(
+            result["footing_contact"]["eccentricity_x_m"], 0.50
+        )
+        self.assertTrue(result["interface_contact"]["stable"])
+        self.assertTrue(result["footing_contact"]["stable"])
+        self.assertTrue(result["stable"])
+
+    def test_two_block_lateral_system_detects_interface_sliding(self):
+        result = evaluate_two_block_lateral_system(
+            2.0, 2.0, 2.0, 100_000.0,
+            2.0, 2.0, 2.0, 50_000.0,
+            lateral_force_x_n=40_000.0,
+            lateral_load_height_m=1.0,
+            friction_coefficient=0.30,
+        )
+        self.assertFalse(result["interface_contact"]["sliding_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_two_block_lateral_system_detects_footing_overturning(self):
+        result = evaluate_two_block_lateral_system(
+            2.0, 2.0, 2.0, 100_000.0,
+            2.0, 2.0, 2.0, 200_000.0,
+            lateral_force_x_n=50_000.0,
+            lateral_load_height_m=1.0,
+            friction_coefficient=0.60,
+        )
+        self.assertTrue(result["interface_contact"]["stable"])
+        self.assertEqual(
+            result["footing_contact"]["contact_state"],
+            "partial_contact_required",
+        )
+        self.assertFalse(result["footing_contact"]["bearing_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_two_block_lateral_system_rejects_load_outside_upper_block(self):
+        with self.assertRaisesRegex(ValueError, "lateral load height"):
+            evaluate_two_block_lateral_system(
+                2.0, 2.0, 2.0, 100_000.0,
+                2.0, 2.0, 2.0, 200_000.0,
+                lateral_force_x_n=10_000.0,
+                lateral_load_height_m=2.1,
             )
 
     def test_invalid_material_parameters_are_rejected(self):
