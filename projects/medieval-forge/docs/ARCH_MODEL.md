@@ -13,7 +13,7 @@ structural certification.
 - Crown rise: \(f\)
 - Ring thickness: \(t\)
 - Voussoirs: equal horizontal segments
-- Arch centreline: parabolic
+- Arch centreline: parabolic, pointed power-curve, circular segmental or semicircular round
 
 \[
 y_a(x)=\frac{4f x(L-x)}{L^2}
@@ -72,8 +72,9 @@ The Python and GDScript versions test:
 - a thicker ring containing the same thrust line;
 - conservation of total vertical support reaction.
 
-The CPU research worker sweeps 108 combinations of span, rise/span ratio,
-ring thickness, and point-load position.
+The CPU research factory sweeps arch geometry and support widths. A separate profile
+worker compares parabolic, pointed, segmental and round forms under symmetric and
+off-centre loading.
 
 ## Abutment approximation
 
@@ -86,14 +87,16 @@ This initial model excludes:
 - friction, sliding, shear and mortar cohesion;
 - nonlinear compression contact and local crushing;
 - bending deformation and tensile cracking;
-- non-parabolic and non-symmetric geometries;
+- non-symmetric profile geometry beyond the four reference centreline families;
 - buttress, pier and foundation deformation;
 - lateral loads, impact, and dynamic collapse.
 
-The current game prototype can place a configurable parabolic arch made from wedge-shaped
+The current game prototype can place a configurable arch made from wedge-shaped
 voussoirs and two abutment piers. Toggle arch mode with **A** and click a clear ground
 location. Use **= / -** to change span, **[ / ]** to change rise, and **, / .** to change
 pier width. A gold line on the arch face displays the calculated compression thrust line.
 The builder reports horizontal thrust and the simplified sliding/overturning factors.
-Future work should add pointed and segmental profiles, detailed wedge contact, and
-reinforced buttress geometry.
+The interactive **P** key cycles the four profiles. These remain centreline
+approximations: the pointed profile uses a power curve, while segmental and round
+profiles use circular arcs. Detailed wedge contact, buttress geometry and soil
+interaction remain future work.
