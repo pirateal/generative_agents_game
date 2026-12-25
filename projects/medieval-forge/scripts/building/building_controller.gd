@@ -459,8 +459,7 @@ func _commit_staged_plan() -> void:
 	for block_id in results:
 		if not bool(results[block_id].get("stable", false)):
 			print(
-				"Construction plan rejected: block %s would be unstable. "
-				+ "Adjust the staged layout before committing."
+				"Construction plan rejected: block %s would be unstable. Adjust the staged layout before committing."
 				% str(block_id)
 			)
 			return
