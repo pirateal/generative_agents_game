@@ -37,3 +37,27 @@ The Python structural-model tests remain separate. This terrain test uses Godot 
 - Meshes are rebuilt synchronously.
 - No fluid simulation, caves generator, collision mesh, lighting bake or LOD is included.
 - This is voxel data and mesh validation, not yet an impressive rendered valley or an integrated gameplay feature.
+
+## First visible integration milestone
+
+The voxel reference is now connected to the Godot world through
+`scripts/world/voxel_terrain_renderer.gd`:
+
+- A deterministic rolling landscape is generated from the voxel data, with a
+  level footprint around the castle and a raised outer valley/ridge region.
+- Each occupied chunk becomes a separate `MeshInstance3D` and static
+  trimesh-collision body.
+- Excavation and placement update the authoritative voxel store, then rebuild
+  the edited chunk and any directly adjacent chunk whose boundary faces may
+  have changed.
+- The renderer can discard and regenerate all chunk nodes from saved voxel
+  data; scene meshes are never treated as persistent world state.
+- A dedicated Godot headless smoke test checks chunk nodes, mesh surfaces,
+  collision shapes, excavation and placement.
+
+This is an initial visible integration, not the final terrain system. The
+reference renderer currently uses a simple per-chunk surface material and
+synchronous mesh rebuilds. Next work should add per-face material assignment
+(grass, soil and exposed rock), player-facing digging controls, efficient
+dirty-chunk scheduling, and terrain-aware navigation. The old plane remains
+as a fallback beyond the generated demo region.
