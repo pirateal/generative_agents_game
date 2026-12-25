@@ -290,5 +290,66 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var two_block_lateral := SolverScript.evaluate_two_block_lateral_system(
+		2.0, 3.0, 2.0, 100000.0,
+		2.0, 2.0, 2.0, 200000.0,
+		50000.0, 0.0, 1.0
+	)
+	if (
+		two_block_lateral.has("error")
+		or not bool(two_block_lateral["horizontal_force_conserved"])
+		or not bool(two_block_lateral["vertical_force_conserved"])
+		or not bool(two_block_lateral["stable"])
+	):
+		push_error("Two-block lateral system should conserve the load path and remain stable.")
+		quit(1)
+		return
+	if (
+		not is_equal_approx(
+			float(two_block_lateral["interface_contact"]["eccentricity_x_m"]), 0.25
+		)
+		or not is_equal_approx(
+			float(two_block_lateral["footing_contact"]["eccentricity_x_m"]), 0.50
+		)
+	):
+		push_error("Two-block overturning moment was not accumulated down the stack.")
+		quit(1)
+		return
+
+	var two_block_slide := SolverScript.evaluate_two_block_lateral_system(
+		2.0, 2.0, 2.0, 100000.0,
+		2.0, 2.0, 2.0, 50000.0,
+		40000.0, 0.0, 1.0,
+		0.0, 0.0, 0.30
+	)
+	if bool(two_block_slide["interface_contact"]["sliding_ok"]):
+		push_error("Two-block system should detect inadequate interface friction.")
+		quit(1)
+		return
+
+	var two_block_overturn := SolverScript.evaluate_two_block_lateral_system(
+		2.0, 2.0, 2.0, 100000.0,
+		2.0, 2.0, 2.0, 200000.0,
+		50000.0, 0.0, 1.0
+	)
+	if (
+		not bool(two_block_overturn["interface_contact"]["stable"])
+		or str(two_block_overturn["footing_contact"]["contact_state"]) != "partial_contact_required"
+		or bool(two_block_overturn["stable"])
+	):
+		push_error("Two-block system should distinguish interface stability from footing overturning.")
+		quit(1)
+		return
+
+	var invalid_two_block := SolverScript.evaluate_two_block_lateral_system(
+		2.0, 2.0, 2.0, 100000.0,
+		2.0, 2.0, 2.0, 200000.0,
+		10000.0, 0.0, 2.1
+	)
+	if not invalid_two_block.has("error"):
+		push_error("Two-block system should reject a load application point outside the upper block.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
