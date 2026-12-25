@@ -518,9 +518,22 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
         markdown.extend([
             "", f"- Cases: {result['cases']}",
             f"- Vertical reaction force conserved: {result['all_vertical_reactions_conserved']}",
-            f"- Stable cases: {result['stable_case_count']}",
-            f"- Thrust line outside ring: {result['unstable_case_count']}",
+            f"- Stable arch + abutment cases: {result['stable_case_count']}",
+            f"- Thrust-line / combined failures: {result['unstable_case_count']}",
+            f"- Abutments passing sliding + overturning: {result['abutment_stable_case_count']}",
+            f"- Abutments failing: {result['abutment_unstable_case_count']}",
+            "| Pier width (m) | Load case | Left sliding SF | Left overturning SF | Stable |",
+            "|---:|:---|---:|---:|:---:|",
         ])
+        for row in result["results"]:
+            if row["load_case"] == "uniform_self_weight":
+                c = row
+            if row["span_m"] == 10.0 and row["rise_to_span"] == 0.30 and row["ring_thickness_m"] == 0.50:
+                markdown.append(
+                    f"| {row['abutment_width_m']:.1f} | {row['load_case']} | "
+                    f"{row['left_sliding_safety_factor']:.3f} | "
+                    f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
+                )
     elif name == "cpu_scale_benchmark":
         markdown.extend(["", "| Blocks | Elapsed ms | Stable |", "|---:|---:|---:|"])
         for row in result["results"]:
