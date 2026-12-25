@@ -72,6 +72,12 @@ jobs:
             --headless --path projects/medieval-forge \
             --script res://tests/blueprint_history_smoke.gd
 
+      - name: Run GDScript masonry repair queue tests
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --script res://tests/masonry_repair_queue_smoke.gd
+
       - name: Launch main scene headlessly
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
