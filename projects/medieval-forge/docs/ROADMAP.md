@@ -8,11 +8,13 @@
 - [x] Convert structurally failed blocks to physics debris.
 - [x] CPU-only reference-model tests and GitHub Actions validation.
 - [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
-- [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [ ] Add a remove-block tool and repair mode.
+- [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [x] Add block removal and settlement blueprint save/load.
+- [ ] Add repair, undo, and construction staging.
 
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
-- [ ] Eccentric loading and rocking.
+- [x] Compression-only eccentric loading and rectangular middle-third/kern checks.
+- [ ] Rocking and nonlinear contact redistribution.
 - [ ] Friction, mortar cohesion, and sliding resistance.
 - [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).\n- [ ] Sourced regional material database and timber properties.
 - [ ] Foundation and soil bearing.
@@ -23,7 +25,8 @@
 - [ ] Load-bearing walls and buttresses.
 - [ ] Lintels and timber floors.
 - [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
-- [ ] Interactive wedge-shaped voussoir placement and abutment/buttress reaction gameplay.
+- [x] Prototype 20-voussoir parabolic arch placement with abutment thrust, sliding and overturning checks.
+- [ ] Live thrust overlays, configurable buttresses, detailed wedge contact, and alternate arch profiles.
 - [ ] Vaults and roof structures.
 - [ ] Towers and concentric fortifications.
 - [ ] Scaffolding, hoists, treadwheels, and cranes.
