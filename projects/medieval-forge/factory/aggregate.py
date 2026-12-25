@@ -66,6 +66,16 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "two_block_lateral_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; force conservation: "
+                f"**{data.get('all_horizontal_and_vertical_forces_conserved', False)}**; "
+                f"interface sliding failures: {data.get('interface_sliding_failures', 0)}; "
+                f"footing sliding failures: {data.get('footing_sliding_failures', 0)}; "
+                f"interface bearing failures: {data.get('interface_bearing_failures', 0)}; "
+                f"footing bearing failures: {data.get('footing_bearing_failures', 0)}; "
+                f"stable systems: {data.get('stable_case_count', 0)}"
+            )
         elif worker == "combined_contact_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; contact states: "
@@ -150,7 +160,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "eccentricity_middle_third_sweep", "arch_thrust_sweep",
         "arch_profile_sweep", "foundation_bearing_sweep", "joint_contact_sweep",
         "masonry_stack_sweep", "adjacent_column_lintel_sweep",
-        "combined_contact_sweep",
+        "combined_contact_sweep", "two_block_lateral_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
@@ -166,13 +176,13 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "capacity. The reference solver now supports grid-aligned vertical multi-contact "
         "load sharing, eccentric compression-only bearing, rigid footing full/partial/no "
         "contact, a provisional settlement proxy, four arch centreline families, single-joint friction, multi-course stack equilibrium, "
-        "and a biaxial combined-load contact primitive. Detailed "
-        "voussoir-face compatibility, block rotation, hinge formation, vault contact, "
+        "a biaxial combined-load contact primitive, and two-block lateral load transfer. "
+        "Detailed voussoir-face compatibility, block rotation, hinge formation, vault contact, "
         "rocking, pier bending, lateral loading, deformable soil, and material ageing "
         "remain unimplemented.", "",
         "## Next implementation gates", "",
-        "1. Extend planar stack equilibrium to multiple interacting masonry columns and side contacts.",
-        "2. Add kinematic block rotation and hinge-formation validation against analytical mechanisms.",
+        "1. Add two/three-block rocking and rotation thresholds from the contact edge.",
+        "2. Validate rigid-body rocking and hinge mechanisms against independent analytical free-body cases.",
         "3. Connect validated joint resultants to the live arch placement and collapse runtime.",
         "4. Extend the footing model to site-parameterized deformable soil, settlement over time, and water interaction.",
         "5. Profile settlement updates and test MatrixFlow acceleration against CPU reference results.", "",
