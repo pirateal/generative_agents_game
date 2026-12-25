@@ -241,6 +241,95 @@ def evaluate_foundation_bearing(
     }
 
 
+def evaluate_masonry_joint_contact(
+    normal_force_n: float,
+    shear_force_n: float,
+    moment_nm: float,
+    joint_length_m: float,
+    joint_depth_m: float,
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+) -> dict:
+    """Check a single rectangular masonry interface under a planar force resultant.
+
+    Compression is positive. The normal force and bending moment define a
+    compression-only pressure patch using the same full/partial/no-contact
+    footing envelope as the reference foundation model. Shear is resisted by
+    Coulomb friction plus an optional cohesion term over the compressed area.
+
+    This is a local joint constitutive check. It does not solve an arch's global
+    equilibrium, block rotations, compatible displacement, or a multi-joint
+    contact network.
+    """
+    if joint_length_m <= 0 or joint_depth_m <= 0:
+        raise ValueError("joint dimensions must be positive")
+    if friction_coefficient < 0:
+        raise ValueError("friction_coefficient must be non-negative")
+    if cohesion_pa < 0:
+        raise ValueError("cohesion_pa must be non-negative")
+    if compressive_strength_pa <= 0:
+        raise ValueError("compressive_strength_pa must be positive")
+
+    if normal_force_n <= 0:
+        return {
+            "normal_force_n": normal_force_n,
+            "shear_force_n": abs(shear_force_n),
+            "moment_nm": moment_nm,
+            "contact_state": "open",
+            "contact_width_m": 0.0,
+            "contact_area_m2": 0.0,
+            "maximum_pressure_pa": None,
+            "compression_ok": False,
+            "friction_capacity_n": 0.0,
+            "cohesion_capacity_n": 0.0,
+            "shear_capacity_n": 0.0,
+            "sliding_safety_factor": 0.0 if shear_force_n else float("inf"),
+            "sliding_ok": shear_force_n == 0,
+            "stable": False,
+        }
+
+    bearing = evaluate_foundation_bearing(
+        vertical_load_n=normal_force_n,
+        moment_nm=moment_nm,
+        width_m=joint_length_m,
+        depth_m=joint_depth_m,
+        allowable_bearing_pressure_pa=compressive_strength_pa,
+        subgrade_modulus_n_m3=50_000_000.0,
+    )
+    contact_area = float(bearing["contact_area_m2"])
+    friction_capacity = friction_coefficient * normal_force_n
+    cohesion_capacity = cohesion_pa * contact_area
+    shear_capacity = friction_capacity + cohesion_capacity
+    shear_demand = abs(shear_force_n)
+    sliding_safety_factor = (
+        float("inf") if shear_demand == 0 else shear_capacity / shear_demand
+    )
+    sliding_ok = sliding_safety_factor >= 1.0
+    compression_ok = bool(bearing["bearing_capacity_ok"])
+    contact_ok = str(bearing["contact_state"]) != "no_static_contact"
+    return {
+        "normal_force_n": normal_force_n,
+        "shear_force_n": shear_demand,
+        "moment_nm": moment_nm,
+        "contact_state": bearing["contact_state"],
+        "contact_width_m": bearing["contact_width_m"],
+        "contact_area_m2": contact_area,
+        "eccentricity_m": bearing["eccentricity_m"],
+        "maximum_pressure_pa": bearing["maximum_pressure_pa"],
+        "compressive_strength_pa": compressive_strength_pa,
+        "compression_ok": compression_ok,
+        "friction_coefficient": friction_coefficient,
+        "friction_capacity_n": friction_capacity,
+        "cohesion_pa": cohesion_pa,
+        "cohesion_capacity_n": cohesion_capacity,
+        "shear_capacity_n": shear_capacity,
+        "sliding_safety_factor": sliding_safety_factor,
+        "sliding_ok": sliding_ok,
+        "stable": contact_ok and compression_ok and sliding_ok,
+    }
+
+
 def evaluate_abutment_stability(
     vertical_reaction_n: float,
     horizontal_thrust_n: float,
