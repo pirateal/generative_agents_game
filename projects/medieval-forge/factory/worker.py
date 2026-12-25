@@ -13,6 +13,7 @@ from tools.arch_model import (
     ArchPointLoad,
     evaluate_abutment_stability,
     evaluate_foundation_bearing,
+    evaluate_masonry_joint_contact,
     evaluate_parabolic_arch,
 )
 
@@ -606,6 +607,74 @@ def foundation_bearing_sweep() -> dict[str, Any]:
     }
 
 
+def joint_contact_sweep() -> dict[str, Any]:
+    """Sweep local masonry joint compression, eccentricity, friction and cohesion."""
+    normal_forces = (50_000.0, 150_000.0, 300_000.0)
+    shear_ratios = (0.0, 0.10, 0.30, 0.60, 1.0)
+    eccentricity_ratios = (0.0, 1.0 / 6.0, 0.25, 0.40, 0.49, 0.51)
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 10_000.0)
+    compressive_strengths = (50_000.0, 150_000.0, 500_000.0)
+    joint_length_m, joint_depth_m = 2.0, 1.0
+    rows = []
+    for normal in normal_forces:
+        for shear_ratio in shear_ratios:
+            for eccentricity_ratio in eccentricity_ratios:
+                for friction in friction_values:
+                    for cohesion in cohesion_values:
+                        for strength in compressive_strengths:
+                            result = evaluate_masonry_joint_contact(
+                                normal_force_n=normal,
+                                shear_force_n=normal * shear_ratio,
+                                moment_nm=normal * joint_length_m * eccentricity_ratio,
+                                joint_length_m=joint_length_m,
+                                joint_depth_m=joint_depth_m,
+                                friction_coefficient=friction,
+                                cohesion_pa=cohesion,
+                                compressive_strength_pa=strength,
+                            )
+                            rows.append({
+                                "normal_force_n": normal,
+                                "shear_ratio": shear_ratio,
+                                "eccentricity_ratio": eccentricity_ratio,
+                                "friction_coefficient": friction,
+                                "cohesion_pa": cohesion,
+                                "compressive_strength_pa": strength,
+                                "contact_state": result["contact_state"],
+                                "contact_width_m": result["contact_width_m"],
+                                "maximum_pressure_pa": result["maximum_pressure_pa"],
+                                "shear_capacity_n": result["shear_capacity_n"],
+                                "sliding_safety_factor": result["sliding_safety_factor"],
+                                "compression_ok": result["compression_ok"],
+                                "sliding_ok": result["sliding_ok"],
+                                "stable": result["stable"],
+                            })
+    states = ("full_compression", "partial_compression", "no_static_contact", "open")
+    by_state = {
+        state: sum(row["contact_state"] == state for row in rows)
+        for state in states
+    }
+    return {
+        "worker": "joint_contact_sweep",
+        "title": "Masonry joint contact and friction sweep",
+        "scope": "Single planar rectangular joint; compression-only normal contact, eccentric pressure envelope, Coulomb friction plus cohesion and a local compressive pressure limit.",
+        "cases": len(rows),
+        "by_contact_state": by_state,
+        "sliding_failures": sum(not bool(row["sliding_ok"]) for row in rows),
+        "compression_failures": sum(not bool(row["compression_ok"]) for row in rows),
+        "stable_case_count": sum(bool(row["stable"]) for row in rows),
+        "unstable_case_count": sum(not bool(row["stable"]) for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Maps the local joint's transition between full contact, partial "
+            "compression and loss of contact, while varying Coulomb friction, "
+            "cohesion, shear demand and compression strength. This is a local "
+            "constitutive primitive; it is not a global arch or wall equilibrium "
+            "solution and does not predict compatible block motion."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -617,6 +686,7 @@ WORKER_FUNCTIONS = {
     "arch_thrust_sweep": arch_thrust_sweep,
     "arch_profile_sweep": arch_profile_sweep,
     "foundation_bearing_sweep": foundation_bearing_sweep,
+    "joint_contact_sweep": joint_contact_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -700,6 +770,28 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"| {row['abutment_width_m']:.1f} | {row['load_case']} | "
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
+                )
+    elif name == "joint_contact_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Contact states: {result['by_contact_state']}",
+            f"- Sliding failures: {result['sliding_failures']}",
+            f"- Compression failures: {result['compression_failures']}",
+            f"- Stable cases: {result['stable_case_count']}",
+            "| Normal (kN) | Shear / N | e / L | μ | Cohesion (kPa) | q max (kPa) | Contact | Sliding SF | Stable |",
+            "|---:|---:|---:|---:|---:|---:|:---|---:|:---:|",
+        ])
+        for row in result["results"]:
+            if row["normal_force_n"] == 150000.0 and row["friction_coefficient"] == 0.60 and row["cohesion_pa"] == 0.0 and row["compressive_strength_pa"] == 150000.0:
+                qmax = row["maximum_pressure_pa"]
+                sf = row["sliding_safety_factor"]
+                markdown.append(
+                    f"| {row['normal_force_n'] / 1000:.1f} | {row['shear_ratio']:.2f} | "
+                    f"{row['eccentricity_ratio']:.3f} | {row['friction_coefficient']:.2f} | "
+                    f"{row['cohesion_pa'] / 1000:.1f} | "
+                    f"{'--' if qmax is None else f'{qmax / 1000:.2f}'} | "
+                    f"{row['contact_state']} | {'inf' if sf == float('inf') else f'{sf:.2f}'} | "
+                    f"{row['stable']} |"
                 )
     elif name == "foundation_bearing_sweep":
         markdown.extend([
