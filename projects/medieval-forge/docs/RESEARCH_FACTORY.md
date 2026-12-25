@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out eight independent workers, with up to eight concurrent
+The workflow fans out nine independent workers, with up to eight concurrent
 GitHub-hosted CPU jobs:
 
 | Worker | Responsibility | Output |
@@ -22,7 +22,8 @@ GitHub-hosted CPU jobs:
 | cpu_scale_benchmark | Reference solver scaling | 100 to 10,000 blocks |
 | multi_contact_load_sharing | Multi-support cap reaction sharing | 2 to 256 supports |
 | eccentricity_middle_third_sweep | Off-centre bearing pressure and kern limits | 7 load offsets |
-| arch_thrust_sweep | Parabolic arch thrust-line and abutment reactions | 108 cases |
+| arch_thrust_sweep | Parabolic arch thrust-line and abutment reactions | 432 cases |
+| arch_profile_sweep | Parabolic, pointed, segmental and round profile comparison | 270 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
@@ -58,7 +59,7 @@ the compute farm; the repository is the persistent source and evidence store.
 ## Accuracy boundaries
 
 - Load and material experiments test the current grid-aligned masonry reference model.
-- Arch experiments use a simplified three-hinged parabolic thrust-line approximation.
+- Arch experiments use simplified three-hinged equilibrium models for four centreline families.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.
 - CPU timing varies with hosted runner contention.
