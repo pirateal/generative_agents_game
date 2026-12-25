@@ -136,7 +136,11 @@ func _initialize() -> void:
 	var joint_open := ArchSolverScript.evaluate_masonry_joint_contact(
 		0.0, 1000.0, 0.0, 2.0, 1.0
 	)
-	if str(joint_open["contact_state"]) != "open" or bool(joint_open["stable"]):
+	if (
+		str(joint_open["contact_state"]) != "open"
+		or joint_open["maximum_pressure_pa"] != null
+		or bool(joint_open["stable"])
+	):
 		push_error("Non-compressive joint should be classified as open.")
 		quit(1)
 		return
@@ -144,7 +148,10 @@ func _initialize() -> void:
 	var joint_no_contact := ArchSolverScript.evaluate_masonry_joint_contact(
 		100000.0, 0.0, 100000.0, 2.0, 1.0
 	)
-	if str(joint_no_contact["contact_state"]) != "no_static_contact":
+	if (
+		str(joint_no_contact["contact_state"]) != "no_static_contact"
+		or joint_no_contact["maximum_pressure_pa"] != null
+	):
 		push_error("Joint resultant outside the face should lose static contact.")
 		quit(1)
 		return
@@ -176,7 +183,11 @@ func _initialize() -> void:
 	var lost_contact := ArchSolverScript.evaluate_foundation_bearing(
 		100000.0, 100000.0, 2.0, 1.0
 	)
-	if lost_contact.has("error") or bool(lost_contact["stable"]):
+	if (
+		lost_contact.has("error")
+		or lost_contact["maximum_pressure_pa"] != null
+		or bool(lost_contact["stable"])
+	):
 		push_error("Footing resultant outside the base should fail contact equilibrium.")
 		quit(1)
 		return
