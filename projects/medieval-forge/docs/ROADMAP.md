@@ -2,7 +2,10 @@
 
 ## Stage 0 — Construction yard
 - [x] Create a separate Godot project folder and branch.
-- [x] Procedural 3D yard, daylight, and first-person controller.
+- [x] Procedural 3D world, daylight, and first-person controller.
+- [x] Procedural grass-shaded field, distant hills, trees, and a walled castle with keep, towers, gatehouse and courtyard.
+- [x] Raise target viewport to 1920×1080, enable 4× MSAA and 4096 directional shadows.
+- [x] Add a throwable rigid-body test stone for visible gravity and collision feedback.
 - [x] One-metre grid placement of sandstone blocks.
 - [x] Deterministic vertical load/support solver.
 - [x] Convert structurally failed blocks to physics debris.
@@ -53,6 +56,7 @@
 - [ ] Scaffolding, hoists, treadwheels, and cranes.
 
 ## Stage 3 — World simulation
+- [ ] Replace the flat terrain plane with a height-field terrain, biome patches and walkable navigation.
 - [ ] Terrain and resource deposits.
 - [ ] Quarrying, timber cutting, carts, and supply.
 - [ ] Day/night, rain, wind, and seasonal changes.
@@ -61,6 +65,9 @@
 - [ ] Construction labour and task assignment.
 
 ## Stage 4 — Living settlement
+- [ ] Add deterministic autonomous settlers with needs, memory, schedules and skill progression.
+- [ ] Builders should gather materials, request structurally valid placements and improve construction speed through experience.
+- [ ] Guards should patrol walls, detect threats, coordinate defence and gain combat/awareness skills.
 - [ ] NPC needs and schedules.
 - [ ] Craftspeople, builders, merchants, guards, and retainers.
 - [ ] Build orders and worker navigation.
