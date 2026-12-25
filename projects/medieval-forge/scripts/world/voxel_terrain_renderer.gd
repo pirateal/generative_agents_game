@@ -61,10 +61,8 @@ func rebuild_all() -> void:
 	for child in get_children():
 		child.queue_free()
 	_chunk_nodes.clear()
-	var snapshot: Dictionary = terrain.to_snapshot()
-	for record in snapshot.get("chunks", []):
-		var values: Array = record.get("coord", [0, 0, 0])
-		_rebuild_chunk(Vector3i(int(values[0]), int(values[1]), int(values[2])))
+	for coordinate in terrain.get_chunk_coordinates():
+		_rebuild_chunk(coordinate)
 
 
 func _rebuild_affected_chunks(world_cell: Vector3i) -> void:
