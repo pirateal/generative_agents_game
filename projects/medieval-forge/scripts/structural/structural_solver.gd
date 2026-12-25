@@ -382,9 +382,14 @@ static func evaluate_lateral_masonry_column(
 	for joint in joint_results:
 		if bool(joint["stable"]):
 			stable_joint_count += 1
+		var expected_shear_x: float = 0.0
+		var expected_shear_z: float = 0.0
+		for upper_index in range(int(joint["upper_course_index"]), courses.size()):
+			expected_shear_x += float(courses[upper_index].get("lateral_force_x_n", 0.0))
+			expected_shear_z += float(courses[upper_index].get("lateral_force_z_n", 0.0))
 		if (
-			not is_equal_approx(float(joint["shear_x_n"]), total_shear_x)
-			or not is_equal_approx(float(joint["shear_z_n"]), total_shear_z)
+			not is_equal_approx(float(joint["shear_x_n"]), expected_shear_x)
+			or not is_equal_approx(float(joint["shear_z_n"]), expected_shear_z)
 		):
 			horizontal_conserved = false
 	return {
