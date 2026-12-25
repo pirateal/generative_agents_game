@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out ten independent workers, with up to eight concurrent
+The workflow fans out eleven independent workers, with up to eight concurrent
 GitHub-hosted CPU jobs:
 
 | Worker | Responsibility | Output |
@@ -25,6 +25,7 @@ GitHub-hosted CPU jobs:
 | arch_thrust_sweep | Parabolic arch thrust-line and abutment reactions | 432 cases |
 | arch_profile_sweep | Parabolic, pointed, segmental and round profile comparison | 270 cases |
 | foundation_bearing_sweep | Footing eccentricity and compression contact | 630 cases |
+| joint_contact_sweep | Joint compression, opening, Coulomb friction and cohesion | 2,160 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
@@ -63,6 +64,7 @@ the compute farm; the repository is the persistent source and evidence store.
 - Load and material experiments test the current grid-aligned masonry reference model.
 - Arch experiments use simplified three-hinged equilibrium models for four centreline families.
 - Foundation research uses a rigid rectangular footing, a linear full-contact pressure plane, a triangular partial-contact approximation, and an explicit provisional Winkler settlement proxy.
+- Joint research tests a single planar interface; it does not calculate global arch equilibrium, kinematic block motion or hinge formation.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.
 - CPU timing varies with hosted runner contention.
