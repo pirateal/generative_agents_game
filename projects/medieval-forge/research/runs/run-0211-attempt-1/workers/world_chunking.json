@@ -1,0 +1,25 @@
+{
+  "chunk_edge_cells": 8,
+  "dimensions_cells": [
+    64,
+    16,
+    64
+  ],
+  "dirty_cell_fraction_of_world": 0.0059967041015625,
+  "dirty_cells": 393,
+  "dirty_chunk_fraction": 0.921875,
+  "dirty_chunks": 118,
+  "generated_utc": "2026-12-25T08:22:20.365181+00:00",
+  "git_sha": "4deb57689ca653bfcb49abd650a85cbf3e73a800",
+  "github_run_id": "51754512706",
+  "interpretation": "Estimates how many spatial chunks are touched by a small edit set. It is not a benchmark of the final Godot scene or MatrixFlow kernel.",
+  "measurement_ms": 19.986867000000075,
+  "occupied_cells": 19660,
+  "schema_version": 1,
+  "scope": "Synthetic occupancy and dirty-cell distribution; CPU only.",
+  "seed": 20261225,
+  "title": "Construction-world chunking experiment",
+  "total_cells": 65536,
+  "total_chunks": 128,
+  "worker": "world_chunking"
+}
