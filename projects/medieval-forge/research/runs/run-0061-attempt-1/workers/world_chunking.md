@@ -1,0 +1,20 @@
+# Construction-world chunking experiment
+
+- Worker: world_chunking
+- Generated: 2026-12-25T07:05:23.804545+00:00
+- Git revision: 9541e2d7f5c25ad3f8c115f079eb2023cc77e1d0
+
+Synthetic occupancy and dirty-cell distribution; CPU only.
+
+## Findings
+
+Estimates how many spatial chunks are touched by a small edit set. It is not a benchmark of the final Godot scene or MatrixFlow kernel.
+
+Full machine-readable results are in result.json.
+
+> Research output only. Not structural certification or a claim of real-world safety.
+
+- Occupied cells: 19660
+- Dirty cells: 393
+- Dirty chunks: 118 / 128
+- Worker elapsed: 31.009 ms
