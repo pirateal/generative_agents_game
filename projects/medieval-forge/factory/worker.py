@@ -446,6 +446,98 @@ def arch_thrust_sweep() -> dict[str, Any]:
     }
 
 
+def arch_profile_sweep() -> dict[str, Any]:
+    """Compare four arch centreline families across geometry and load cases."""
+    spans = (8.0, 10.0, 12.0)
+    profiles = ("parabolic", "pointed", "segmental", "round")
+    rise_ratios = (0.20, 0.30, 0.40)
+    ring_thicknesses = (0.25, 0.50, 1.00)
+    load_cases = (
+        ("uniform_self_weight", None),
+        ("quarter_left", (0.25, 0.25)),
+        ("quarter_right", (0.75, 0.25)),
+    )
+    rows = []
+    for span in spans:
+        for arch_profile in profiles:
+            for ratio in rise_ratios:
+                for thickness in ring_thicknesses:
+                    for load_name, load_case in load_cases:
+                        count = 24
+                        depth_m = 1.0
+                        density_kg_m3 = 2200.0
+                        effective_ratio = 0.50 if arch_profile == "round" else ratio
+                        rise_m = span * effective_ratio
+                        segment_mass_kg = (span / count) * thickness * depth_m * density_kg_m3
+                        segment_weight_n = segment_mass_kg * 9.80665
+                        weights = [segment_weight_n] * count
+                        total_arch_weight_n = sum(weights)
+                        extra_loads = []
+                        if load_case is not None:
+                            fraction, load_fraction = load_case
+                            extra_loads = [
+                                ArchPointLoad(span * fraction, total_arch_weight_n * load_fraction)
+                            ]
+                        result = evaluate_parabolic_arch(
+                            span_m=span,
+                            rise_m=rise_m,
+                            ring_thickness_m=thickness,
+                            voussoir_weights_n=weights,
+                            point_loads=extra_loads,
+                            arch_profile=arch_profile,
+                        )
+                        reaction_sum = (
+                            float(result["left_vertical_reaction_n"])
+                            + float(result["right_vertical_reaction_n"])
+                        )
+                        total_load = float(result["total_vertical_load_n"])
+                        rows.append({
+                            "span_m": span,
+                            "arch_profile": arch_profile,
+                            "rise_m": rise_m,
+                            "rise_to_span": effective_ratio,
+                            "ring_thickness_m": thickness,
+                            "load_case": load_name,
+                            "horizontal_abutment_thrust_n": result["horizontal_abutment_thrust_n"],
+                            "maximum_thrust_line_deviation_m": result["maximum_thrust_line_deviation_m"],
+                            "thrust_line_within_ring": result["thrust_line_within_ring"],
+                            "stable": result["stable"],
+                            "vertical_force_conserved": abs(reaction_sum - total_load) < 1e-6,
+                        })
+    by_profile = {}
+    for profile in profiles:
+        profile_rows = [row for row in rows if row["arch_profile"] == profile]
+        by_profile[profile] = {
+            "cases": len(profile_rows),
+            "stable_cases": sum(bool(row["stable"]) for row in profile_rows),
+            "unstable_cases": sum(not bool(row["stable"]) for row in profile_rows),
+            "mean_thrust_n": sum(float(row["horizontal_abutment_thrust_n"]) for row in profile_rows)
+            / len(profile_rows),
+            "maximum_deviation_m": max(
+                float(row["maximum_thrust_line_deviation_m"]) for row in profile_rows
+            ),
+        }
+    return {
+        "worker": "arch_profile_sweep",
+        "title": "Comparative arch profile sweep",
+        "scope": "Four centreline families under gravity self-weight and symmetric/off-centre vertical point loads. Supports are ideal pins; this worker does not model voussoir friction or soil.",
+        "cases": len(rows),
+        "all_vertical_reactions_conserved": all(
+            row["vertical_force_conserved"] for row in rows
+        ),
+        "stable_case_count": sum(bool(row["stable"]) for row in rows),
+        "unstable_case_count": sum(not bool(row["stable"]) for row in rows),
+        "by_profile": by_profile,
+        "results": rows,
+        "interpretation": (
+            "Compares thrust-line containment and horizontal reaction for parabolic, "
+            "pointed power-curve, circular segmental and semicircular round centreline "
+            "families. The pointed profile is an approximate geometric family, not a "
+            "historic template; all results remain simplified equilibrium research."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -455,6 +547,7 @@ WORKER_FUNCTIONS = {
     "multi_contact_load_sharing": multi_contact_load_sharing,
     "eccentricity_middle_third_sweep": eccentricity_middle_third_sweep,
     "arch_thrust_sweep": arch_thrust_sweep,
+    "arch_profile_sweep": arch_profile_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -539,6 +632,18 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "arch_profile_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Vertical force conserved: {result['all_vertical_reactions_conserved']}",
+            "| Profile | Cases | Stable | Unstable | Mean thrust (N) |",
+            "|:---|---:|---:|---:|---:|",
+        ])
+        for profile, values in result["by_profile"].items():
+            markdown.append(
+                f"| {profile} | {values['cases']} | {values['stable_cases']} | "
+                f"{values['unstable_cases']} | {values['mean_thrust_n']:.2f} |"
+            )
     elif name == "cpu_scale_benchmark":
         markdown.extend(["", "| Blocks | Elapsed ms | Stable |", "|---:|---:|---:|"])
         for row in result["results"]:
