@@ -3,6 +3,7 @@ import unittest
 from factory.worker import (
     WORKERS,
     arch_thrust_sweep,
+    arch_profile_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -15,8 +16,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_eight_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 8)
-        self.assertEqual(len(set(WORKERS)), 8)
+        self.assertEqual(len(WORKERS), 9)
+        self.assertEqual(len(set(WORKERS)), 9)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -31,6 +32,19 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["unstable_case_count"], 0)
         self.assertGreater(result["abutment_stable_case_count"], 0)
         self.assertGreater(result["abutment_unstable_case_count"], 0)
+
+    def test_arch_profile_sweep_compares_four_profiles(self):
+        result = arch_profile_sweep()
+        self.assertEqual(result["cases"], 324)
+        self.assertTrue(result["all_vertical_reactions_conserved"])
+        self.assertEqual(set(result["by_profile"]), {
+            "parabolic", "pointed", "segmental", "round"
+        })
+        self.assertTrue(all(
+            values["cases"] == 81 for values in result["by_profile"].values()
+        ))
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
 
     def test_eccentricity_sweep_matches_middle_third_boundary(self):
         result = eccentricity_middle_third_sweep()
