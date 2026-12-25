@@ -46,7 +46,9 @@
     }
   ],
   "next_work_queue": [
-    "Add live abutment thrust indicators and bearing checks for arch piers; add configurable span/rise/ring dimensions.",
+    "Add live arch abutment thrust indicators and capacity limits, and let players size buttresses to improve sliding and overturning margins.",
+    "Implement arch foundation bearing pressure, eccentricity, soil and settlement checks.",
+    "Add voussoir contact, friction, sliding and hinge formation tests.",
     "Add voussoir contact/friction, sliding and hinge formation tests.",
     "Extend from parabolic arch to pointed, round and segmental arch profiles.",
     "Add block repair, undo, and construction staging.",
