@@ -16,12 +16,13 @@ permissions:
 
 concurrency:
   group: medieval-forge-research-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   cpu-research-workers:
     name: CPU worker - ${{ matrix.worker }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -75,6 +76,7 @@ jobs:
   aggregate-and-save:
     name: Aggregate and commit research reports
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: cpu-research-workers
     if: always()
     steps:
