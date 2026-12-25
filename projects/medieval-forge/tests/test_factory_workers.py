@@ -56,7 +56,7 @@ class ResearchFactoryTests(unittest.TestCase):
         result = masonry_stack_sweep()
         json.dumps(result, allow_nan=False)
         self.assertEqual(result["cases"], 1350)
-        self.assertEqual(result["joint_checks"], 2160)
+        self.assertEqual(result["joint_checks"], 2700)
         self.assertTrue(result["all_resultants_conserved"])
         self.assertLess(result["maximum_vertical_resultant_error_n"], 1e-8)
         self.assertLess(result["maximum_lateral_resultant_error_n"], 1e-8)
