@@ -60,12 +60,12 @@
 
 ## Engineering interpretation
 
-These are bounded CPU experiments against the current prototype/reference model. Geometry-only and chunking studies do not establish structural capacity. The reference solver now supports grid-aligned vertical multi-contact load sharing. Arch thrust, eccentricity, lateral stability, soil, friction, and material ageing remain unimplemented.
+These are bounded CPU experiments against the current prototype/reference model. Geometry-only and chunking studies do not establish structural capacity. The reference solver now supports grid-aligned multi-contact load sharing and compression-only eccentric bearing checks. Arch thrust, lateral stability, soil, friction, and material ageing remain unimplemented.
 
 ## Next implementation gates
 
-1. Add eccentricity and contact-pressure distribution over multi-contact bearing faces.
-2. Add friction, sliding, and overturning checks with reference cases.
+1. Add frictional contact, shear transfer, lateral loading, and overturning checks.
+2. Add deformable soil bearing, foundation settlement, and water interaction.
 3. Introduce voussoir arch geometry and abutment reactions.
 4. Add terrain, water, weather, and damage models as separate testable systems.
 5. Profile the Godot scene and move only proven bottlenecks to MatrixFlow.
