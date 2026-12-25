@@ -14,6 +14,8 @@ from tools.structural_model import (
     evaluate_structure,
     evaluate_two_block_lateral_system,
     evaluate_rigid_block_stability,
+    LateralMasonryCourse,
+    evaluate_lateral_masonry_column,
 )
 from tools.arch_model import (
     ArchPointLoad,
@@ -1260,6 +1262,148 @@ def rigid_block_rocking_sweep() -> dict[str, Any]:
     }
 
 
+def lateral_masonry_column_sweep() -> dict[str, Any]:
+    """Sweep two-to-four-course masonry columns with loads applied at different levels."""
+    course_counts = (2, 3, 4)
+    base_geometries = ((2.0, 2.0), (3.0, 2.0))
+    top_weights = (50_000.0, 150_000.0)
+    top_force_x_values = (-50_000.0, 0.0, 50_000.0)
+    top_force_z_values = (-30_000.0, 0.0, 30_000.0)
+    load_height_ratios = (0.25, 0.50, 0.75)
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 2_000.0)
+    rows = []
+    contact_counts = {
+        "interface_full_compression": 0,
+        "interface_partial_contact_required": 0,
+        "interface_open": 0,
+        "footing_full_compression": 0,
+        "footing_partial_contact_required": 0,
+        "footing_open": 0,
+    }
+    total_joint_checks = 0
+    stable_columns = 0
+    unstable_columns = 0
+    conservation_failures = 0
+    max_base_moment_x = 0.0
+    max_base_moment_z = 0.0
+
+    for course_count in course_counts:
+        for base_width, base_depth in base_geometries:
+            for top_weight in top_weights:
+                for force_x in top_force_x_values:
+                    for force_z in top_force_z_values:
+                        for height_ratio in load_height_ratios:
+                            for friction in friction_values:
+                                for cohesion in cohesion_values:
+                                    courses = []
+                                    for index in range(course_count):
+                                        width = base_width if index == 0 else 2.0
+                                        depth = base_depth if index == 0 else 2.0
+                                        weight = 100_000.0 if index < course_count - 1 else top_weight
+                                        courses.append(LateralMasonryCourse(
+                                            height_m=2.0,
+                                            width_m=width,
+                                            depth_m=depth,
+                                            weight_n=weight,
+                                        ))
+                                    courses[-1] = LateralMasonryCourse(
+                                        height_m=2.0,
+                                        width_m=2.0,
+                                        depth_m=2.0,
+                                        weight_n=top_weight,
+                                        lateral_force_x_n=force_x,
+                                        lateral_force_z_n=force_z,
+                                        load_height_m=2.0 * height_ratio,
+                                    )
+                                    # Apply a second independent lateral load to a middle
+                                    # course so the shear carried by lower joints differs
+                                    # from the shear carried by upper joints.
+                                    if course_count >= 3:
+                                        middle_index = course_count // 2
+                                        middle = courses[middle_index]
+                                        courses[middle_index] = LateralMasonryCourse(
+                                            height_m=middle.height_m,
+                                            width_m=middle.width_m,
+                                            depth_m=middle.depth_m,
+                                            weight_n=middle.weight_n,
+                                            lateral_force_x_n=0.25 * force_x,
+                                            lateral_force_z_n=-0.25 * force_z,
+                                            load_height_m=1.0,
+                                        )
+
+                                    result = evaluate_lateral_masonry_column(
+                                        courses,
+                                        friction_coefficient=friction,
+                                        cohesion_pa=cohesion,
+                                        compressive_strength_pa=500_000.0,
+                                    )
+                                    for joint in result["joint_results"]:
+                                        state = str(joint["contact"]["contact_state"])
+                                        contact_counts[f"interface_{state}"] += 1
+                                    footing_state = str(result["footing_contact"]["contact_state"])
+                                    contact_counts[f"footing_{footing_state}"] += 1
+                                    total_joint_checks += int(result["joint_count"])
+                                    conservation_failures += int(
+                                        not bool(result["all_horizontal_forces_conserved"])
+                                    )
+                                    stable_columns += int(bool(result["stable"]))
+                                    unstable_columns += int(not bool(result["stable"]))
+                                    max_base_moment_x = max(
+                                        max_base_moment_x,
+                                        abs(float(result["base_overturning_moment_x_nm"])),
+                                    )
+                                    max_base_moment_z = max(
+                                        max_base_moment_z,
+                                        abs(float(result["base_overturning_moment_z_nm"])),
+                                    )
+                                    rows.append({
+                                        "course_count": course_count,
+                                        "base_width_m": base_width,
+                                        "base_depth_m": base_depth,
+                                        "top_weight_n": top_weight,
+                                        "top_force_x_n": force_x,
+                                        "top_force_z_n": force_z,
+                                        "top_load_height_ratio": height_ratio,
+                                        "friction_coefficient": friction,
+                                        "cohesion_pa": cohesion,
+                                        "joint_count": result["joint_count"],
+                                        "stable_joint_count": result["stable_joint_count"],
+                                        "failed_joint_count": result["failed_joint_count"],
+                                        "total_vertical_reaction_n": result["total_vertical_reaction_n"],
+                                        "total_lateral_force_x_n": result["total_lateral_force_x_n"],
+                                        "total_lateral_force_z_n": result["total_lateral_force_z_n"],
+                                        "base_overturning_moment_x_nm": result["base_overturning_moment_x_nm"],
+                                        "base_overturning_moment_z_nm": result["base_overturning_moment_z_nm"],
+                                        "footing_contact_state": footing_state,
+                                        "all_horizontal_forces_conserved": result["all_horizontal_forces_conserved"],
+                                        "stable": result["stable"],
+                                    })
+
+    return {
+        "worker": "lateral_masonry_column_sweep",
+        "title": "Multi-course lateral masonry load-path sweep",
+        "scope": "Two-, three- and four-course centred columns with lateral forces applied at top and middle courses. Each joint and the lower footing are checked for biaxial compression and sliding.",
+        "cases": len(rows),
+        "joint_checks": total_joint_checks,
+        "contact_state_counts": contact_counts,
+        "all_horizontal_forces_conserved": conservation_failures == 0,
+        "conservation_failures": conservation_failures,
+        "stable_column_count": stable_columns,
+        "unstable_column_count": unstable_columns,
+        "maximum_absolute_base_moment_x_nm": max_base_moment_x,
+        "maximum_absolute_base_moment_z_nm": max_base_moment_z,
+        "results": rows,
+        "interpretation": (
+            "Checks load-height-dependent lateral shear and overturning through "
+            "every interface. Mixed force application heights ensure the shear "
+            "above an upper joint is not incorrectly equated to total footing "
+            "shear. This remains a centred static column model without rotation "
+            "or nonlinear partial-contact redistribution."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1277,6 +1421,7 @@ WORKER_FUNCTIONS = {
     "combined_contact_sweep": combined_contact_sweep,
     "two_block_lateral_sweep": two_block_lateral_sweep,
     "rigid_block_rocking_sweep": rigid_block_rocking_sweep,
+    "lateral_masonry_column_sweep": lateral_masonry_column_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1361,6 +1506,17 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "lateral_masonry_column_sweep":
+        markdown.extend([
+            "", f"- Columns: {result['cases']}",
+            f"- Individual interfaces checked: {result['joint_checks']}",
+            f"- Contact states: {result['contact_state_counts']}",
+            f"- Horizontal force conservation: **{result['all_horizontal_forces_conserved']}**",
+            f"- Conservation failures: {result['conservation_failures']}",
+            f"- Stable columns: {result['stable_column_count']}",
+            f"- Unstable columns: {result['unstable_column_count']}",
+            f"- Maximum base moments: Mx {result['maximum_absolute_base_moment_x_nm'] / 1000:.2f} kN·m; Mz {result['maximum_absolute_base_moment_z_nm'] / 1000:.2f} kN·m",
+        ])
     elif name == "rigid_block_rocking_sweep":
         markdown.extend([
             "", f"- Cases: {result['cases']}",
