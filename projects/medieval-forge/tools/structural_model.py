@@ -86,6 +86,121 @@ def _bearing_pressure(
     }
 
 
+def evaluate_combined_contact(
+    normal_force_n: float,
+    shear_x_n: float,
+    shear_z_n: float,
+    moment_x_nm: float,
+    moment_z_nm: float,
+    width_m: float,
+    depth_m: float,
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+) -> dict[str, Any]:
+    """Evaluate one rectangular masonry interface under biaxial combined loading.
+
+    Positive normal force is compression. Moments are defined so that the
+    vertical pressure resultant is offset by ex = Mz/N and ez = -Mx/N.
+    The pressure plane exactly conserves normal force and both first moments
+    while full compression contact is maintained. If its minimum pressure is
+    negative, the model marks partial-contact analysis as required rather than
+    pretending a tensile masonry interface can carry load.
+
+    Tangential shear is resisted by the scalar Coulomb/cohesion envelope
+    sqrt(Vx² + Vz²) <= mu*N + c*A. This is a local contact primitive, not a
+    displacement-compatible multi-block solver.
+    """
+    values = (
+        normal_force_n, shear_x_n, shear_z_n, moment_x_nm, moment_z_nm,
+        width_m, depth_m, friction_coefficient, cohesion_pa,
+        compressive_strength_pa,
+    )
+    if not all(value == value and abs(value) != float("inf") for value in values):
+        raise ValueError("combined contact inputs must be finite")
+    if width_m <= 0.0 or depth_m <= 0.0:
+        raise ValueError("contact dimensions must be positive")
+    if friction_coefficient < 0.0 or cohesion_pa < 0.0:
+        raise ValueError("friction and cohesion must be non-negative")
+    if compressive_strength_pa <= 0.0:
+        raise ValueError("compressive strength must be positive")
+
+    shear_demand = (shear_x_n**2 + shear_z_n**2) ** 0.5
+    area = width_m * depth_m
+    if normal_force_n <= 0.0:
+        return {
+            "contact_state": "open",
+            "normal_force_n": normal_force_n,
+            "shear_x_n": shear_x_n,
+            "shear_z_n": shear_z_n,
+            "shear_demand_n": shear_demand,
+            "moment_x_nm": moment_x_nm,
+            "moment_z_nm": moment_z_nm,
+            "eccentricity_x_m": None,
+            "eccentricity_z_m": None,
+            "minimum_pressure_pa": None,
+            "maximum_pressure_pa": None,
+            "friction_capacity_n": 0.0,
+            "cohesion_capacity_n": 0.0,
+            "shear_capacity_n": 0.0,
+            "sliding_safety_factor": 0.0 if shear_demand else None,
+            "bearing_ok": False,
+            "sliding_ok": shear_demand == 0.0,
+            "stable": False,
+        }
+
+    centre_x = width_m / 2.0
+    centre_z = depth_m / 2.0
+    eccentricity_x = moment_z_nm / normal_force_n
+    eccentricity_z = -moment_x_nm / normal_force_n
+    pressure = _bearing_pressure(
+        normal_force_n,
+        centre_x + eccentricity_x,
+        centre_z + eccentricity_z,
+        centre_x,
+        centre_z,
+        width_m,
+        depth_m,
+    )
+    if pressure["minimum_pressure_pa"] >= -1e-8:
+        contact_state = "full_compression"
+    else:
+        contact_state = "partial_contact_required"
+
+    maximum_pressure = float(pressure["maximum_pressure_pa"])
+    bearing_ok = (
+        contact_state == "full_compression"
+        and maximum_pressure <= compressive_strength_pa
+    )
+    friction_capacity = friction_coefficient * normal_force_n
+    cohesion_capacity = cohesion_pa * area
+    shear_capacity = friction_capacity + cohesion_capacity
+    sliding_factor = None if shear_demand == 0.0 else shear_capacity / shear_demand
+    sliding_ok = True if sliding_factor is None else sliding_factor >= 1.0
+    return {
+        **pressure,
+        "contact_state": contact_state,
+        "normal_force_n": normal_force_n,
+        "shear_x_n": shear_x_n,
+        "shear_z_n": shear_z_n,
+        "shear_demand_n": shear_demand,
+        "moment_x_nm": moment_x_nm,
+        "moment_z_nm": moment_z_nm,
+        "eccentricity_x_m": eccentricity_x,
+        "eccentricity_z_m": eccentricity_z,
+        "friction_coefficient": friction_coefficient,
+        "friction_capacity_n": friction_capacity,
+        "cohesion_pa": cohesion_pa,
+        "cohesion_capacity_n": cohesion_capacity,
+        "shear_capacity_n": shear_capacity,
+        "sliding_safety_factor": sliding_factor,
+        "compressive_strength_pa": compressive_strength_pa,
+        "bearing_ok": bearing_ok,
+        "sliding_ok": sliding_ok,
+        "stable": bearing_ok and sliding_ok,
+    }
+
+
 def evaluate_structure(
     blocks: Iterable[Block], gravity: float = 9.80665
 ) -> dict[str, dict[str, Any]]:
