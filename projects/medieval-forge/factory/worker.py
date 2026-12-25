@@ -279,6 +279,63 @@ def multi_contact_load_sharing() -> dict[str, Any]:
     }
 
 
+def eccentricity_middle_third_sweep() -> dict[str, Any]:
+    """Sweep compression-only bearing pressure across a three-metre base."""
+    offsets = (-0.75, -0.55, -0.45, 0.0, 0.45, 0.55, 0.75)
+    rows = []
+    for offset in offsets:
+        base = Block(
+            "base",
+            (0, 0, 0),
+            mass_kg=1000.0,
+            compressive_strength_pa=30.0e6,
+            bearing_area_m2=3.0,
+            joint_efficiency=1.0,
+            dimensions_cells=(3, 1, 1),
+        )
+        assembly = [base]
+        if offset != 0.0:
+            top_mass = 1000.0 * abs(offset) / (1.0 - abs(offset))
+            top_x = 2 if offset > 0.0 else 0
+            assembly.append(Block(
+                "eccentric_load",
+                (top_x, 1, 0),
+                mass_kg=top_mass,
+                compressive_strength_pa=30.0e6,
+                bearing_area_m2=0.92,
+                joint_efficiency=1.0,
+            ))
+        result = evaluate_structure(assembly)
+        base_result = result["base"]
+        actual_e = float(base_result["eccentricity_x_m"])
+        rows.append({
+            "target_eccentricity_m": offset,
+            "actual_eccentricity_m": actual_e,
+            "kern_limit_m": 0.5,
+            "minimum_pressure_pa": base_result["minimum_pressure_pa"],
+            "maximum_pressure_pa": base_result["maximum_pressure_pa"],
+            "middle_third_ok": base_result["middle_third_ok"],
+            "stable": base_result["stable"],
+            "classification_matches_kern": (
+                bool(base_result["middle_third_ok"]) == (abs(actual_e) < 0.5)
+            ),
+        })
+    return {
+        "worker": "eccentricity_middle_third_sweep",
+        "title": "Eccentric bearing and middle-third sweep",
+        "scope": "Three-metre rectangular base, vertical point loads, compression-only linear pressure.",
+        "cases": len(rows),
+        "all_classifications_match": all(row["classification_matches_kern"] for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Checks the middle-third/kern boundary and the pressure plane for "
+            "eccentric vertical loading. This remains a static simplified model; "
+            "it does not model horizontal loads, bending deformation, cracking, "
+            "or soil-structure interaction."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -286,6 +343,7 @@ WORKER_FUNCTIONS = {
     "world_chunking": world_chunking,
     "cpu_scale_benchmark": cpu_scale_benchmark,
     "multi_contact_load_sharing": multi_contact_load_sharing,
+    "eccentricity_middle_third_sweep": eccentricity_middle_third_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -342,6 +400,16 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
             f"- Dirty chunks: {result['dirty_chunks']} / {result['total_chunks']}",
             f"- Worker elapsed: {result['measurement_ms']:.3f} ms",
         ])
+    elif name == "eccentricity_middle_third_sweep":
+        markdown.extend(["", f"- Cases: {result['cases']}",
+                         f"- All classifications match middle-third rule: {result['all_classifications_match']}",
+                         "| Target eccentricity (m) | Actual (m) | Minimum pressure (Pa) | Middle-third OK |",
+                         "|---:|---:|---:|:---:|"])
+        for row in result["results"]:
+            markdown.append(
+                f"| {row['target_eccentricity_m']:.2f} | {row['actual_eccentricity_m']:.3f} | "
+                f"{row['minimum_pressure_pa']:.3f} | {row['middle_third_ok']} |"
+            )
     elif name == "cpu_scale_benchmark":
         markdown.extend(["", "| Blocks | Elapsed ms | Stable |", "|---:|---:|---:|"])
         for row in result["results"]:
