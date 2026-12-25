@@ -201,6 +201,112 @@ def evaluate_combined_contact(
     }
 
 
+def evaluate_two_block_lateral_system(
+    lower_height_m: float,
+    lower_width_m: float,
+    lower_depth_m: float,
+    lower_weight_n: float,
+    upper_height_m: float,
+    upper_width_m: float,
+    upper_depth_m: float,
+    upper_weight_n: float,
+    lateral_force_x_n: float = 0.0,
+    lateral_force_z_n: float = 0.0,
+    lateral_load_height_m: float | None = None,
+    applied_moment_x_nm: float = 0.0,
+    applied_moment_z_nm: float = 0.0,
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+) -> dict[str, Any]:
+    """Check a centred two-block stack under a horizontal load on the upper block.
+
+    The upper interface sees the upper block's normal load and the lateral load
+    acting at its specified height above that interface. The lower footing sees
+    the combined block weights and the same horizontal force acting through the
+    full height above ground. Both interfaces are checked with the biaxial
+    combined-contact primitive. No block rotation or nonlinear partial-contact
+    redistribution is solved.
+    """
+    values = (
+        lower_height_m, lower_width_m, lower_depth_m, lower_weight_n,
+        upper_height_m, upper_width_m, upper_depth_m, upper_weight_n,
+        lateral_force_x_n, lateral_force_z_n, applied_moment_x_nm,
+        applied_moment_z_nm, friction_coefficient, cohesion_pa,
+        compressive_strength_pa,
+    )
+    if not all(value == value and abs(value) != float("inf") for value in values):
+        raise ValueError("two-block system inputs must be finite")
+    if min(lower_height_m, lower_width_m, lower_depth_m,
+           upper_height_m, upper_width_m, upper_depth_m) <= 0.0:
+        raise ValueError("two-block geometry must be positive")
+    if lower_weight_n <= 0.0 or upper_weight_n <= 0.0:
+        raise ValueError("two-block weights must be positive")
+    load_height = upper_height_m * 0.5 if lateral_load_height_m is None else lateral_load_height_m
+    if not 0.0 <= load_height <= upper_height_m:
+        raise ValueError("lateral load height must lie within the upper block")
+    if friction_coefficient < 0.0 or cohesion_pa < 0.0 or compressive_strength_pa <= 0.0:
+        raise ValueError("contact material parameters are invalid")
+
+    interface_width = min(lower_width_m, upper_width_m)
+    interface_depth = min(lower_depth_m, upper_depth_m)
+    interface_moment_x = applied_moment_x_nm - lateral_force_z_n * load_height
+    interface_moment_z = applied_moment_z_nm + lateral_force_x_n * load_height
+    interface_contact = evaluate_combined_contact(
+        normal_force_n=upper_weight_n,
+        shear_x_n=lateral_force_x_n,
+        shear_z_n=lateral_force_z_n,
+        moment_x_nm=interface_moment_x,
+        moment_z_nm=interface_moment_z,
+        width_m=interface_width,
+        depth_m=interface_depth,
+        friction_coefficient=friction_coefficient,
+        cohesion_pa=cohesion_pa,
+        compressive_strength_pa=compressive_strength_pa,
+    )
+
+    total_weight = lower_weight_n + upper_weight_n
+    total_height = lower_height_m + load_height
+    base_moment_x = applied_moment_x_nm - lateral_force_z_n * total_height
+    base_moment_z = applied_moment_z_nm + lateral_force_x_n * total_height
+    footing_contact = evaluate_combined_contact(
+        normal_force_n=total_weight,
+        shear_x_n=lateral_force_x_n,
+        shear_z_n=lateral_force_z_n,
+        moment_x_nm=base_moment_x,
+        moment_z_nm=base_moment_z,
+        width_m=lower_width_m,
+        depth_m=lower_depth_m,
+        friction_coefficient=friction_coefficient,
+        cohesion_pa=cohesion_pa,
+        compressive_strength_pa=compressive_strength_pa,
+    )
+    return {
+        "lower_weight_n": lower_weight_n,
+        "upper_weight_n": upper_weight_n,
+        "total_vertical_reaction_n": total_weight,
+        "lateral_force_x_n": lateral_force_x_n,
+        "lateral_force_z_n": lateral_force_z_n,
+        "lateral_load_height_m": load_height,
+        "total_height_to_load_m": total_height,
+        "interface_contact": interface_contact,
+        "footing_contact": footing_contact,
+        "horizontal_force_conserved": (
+            interface_contact["shear_x_n"] == footing_contact["shear_x_n"]
+            and interface_contact["shear_z_n"] == footing_contact["shear_z_n"]
+        ),
+        "vertical_force_conserved": (
+            total_weight == lower_weight_n + upper_weight_n
+        ),
+        "stable": bool(interface_contact["stable"] and footing_contact["stable"]),
+        "scope": (
+            "Centred two-block static system; checks local interface and footing "
+            "pressure/shear. It does not compute displacement, rotation, rocking "
+            "history, or nonlinear partial-contact redistribution."
+        ),
+    }
+
+
 def evaluate_structure(
     blocks: Iterable[Block], gravity: float = 9.80665
 ) -> dict[str, dict[str, Any]]:
