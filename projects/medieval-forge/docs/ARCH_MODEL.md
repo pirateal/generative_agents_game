@@ -119,6 +119,28 @@ model does not yet derive compatible normal/shear/moment resultants for every
 voussoir interface, and block rotation, hinge formation and kinematic
 compatibility remain future work.
 
+## Biaxial combined-load contact primitive
+
+A separate cross-language primitive evaluates one rectangular interface under a
+normal compressive resultant, shear in both horizontal directions, and overturning
+moments about both horizontal axes. The sign convention is:
+
+\[
+e_x = M_z/N, \qquad e_z = -M_x/N
+\]
+
+The resulting linear pressure plane conserves normal force and both first moments
+while all face pressures remain compressive. The shear demand is the vector magnitude
+\(V=\sqrt{V_x^2+V_z^2}\), compared against the Coulomb-plus-cohesion envelope
+\(V_{cap}=\mu N+cA\). Zero/tensile normal load is classified as **open**; a
+negative minimum linear pressure is **partial_contact_required** and is rejected
+as stable until a nonlinear compression-only patch solver is implemented.
+
+The Python and Godot implementations have matching tests for biaxial pressure,
+vector shear, cohesion, opening and partial-contact classification. The CPU factory
+sweeps 10,368 combinations. This is still a local interface law, not a global
+three-dimensional block-displacement solution.
+
 ## Multi-course planar stack solver
 
 The Python and GDScript references now accept a bottom-to-top list of rectangular
