@@ -307,6 +307,101 @@ def evaluate_two_block_lateral_system(
     }
 
 
+def evaluate_rigid_block_stability(
+    weight_n: float,
+    width_m: float,
+    depth_m: float,
+    height_m: float,
+    shear_x_n: float = 0.0,
+    shear_z_n: float = 0.0,
+    load_height_m: float | None = None,
+    applied_moment_x_nm: float = 0.0,
+    applied_moment_z_nm: float = 0.0,
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+) -> dict[str, Any]:
+    """Estimate quasi-static sliding and rocking onset for one rigid rectangular block.
+
+    Overturning about the two horizontal footprint axes is checked with a linear
+    interaction: |Mx|/(W*depth/2) + |Mz|/(W*width/2). A value below one keeps
+    the gravity resultant inside the footprint; one is incipient rocking; above
+    one is static overturning. Horizontal sliding uses a Coulomb-plus-cohesion
+    resistance. This is a threshold model, not a time-domain rocking simulation.
+    """
+    values = (
+        weight_n, width_m, depth_m, height_m, shear_x_n, shear_z_n,
+        applied_moment_x_nm, applied_moment_z_nm, friction_coefficient,
+        cohesion_pa,
+    )
+    if not all(value == value and abs(value) != float("inf") for value in values):
+        raise ValueError("rigid-block inputs must be finite")
+    if min(weight_n, width_m, depth_m, height_m) <= 0.0:
+        raise ValueError("rigid-block weight and geometry must be positive")
+    load_height = height_m * 0.5 if load_height_m is None else load_height_m
+    if not 0.0 <= load_height <= height_m:
+        raise ValueError("load height must lie within the block")
+    if friction_coefficient < 0.0 or cohesion_pa < 0.0:
+        raise ValueError("friction and cohesion must be non-negative")
+
+    moment_x = applied_moment_x_nm - shear_z_n * load_height
+    moment_z = applied_moment_z_nm + shear_x_n * load_height
+    restoring_moment_x = weight_n * depth_m * 0.5
+    restoring_moment_z = weight_n * width_m * 0.5
+    rocking_ratio_x = abs(moment_x) / restoring_moment_x
+    rocking_ratio_z = abs(moment_z) / restoring_moment_z
+    rocking_interaction = rocking_ratio_x + rocking_ratio_z
+    rocking_margin = 1.0 - rocking_interaction
+    rocking_onset = rocking_interaction >= 1.0
+    rocking_ok = not rocking_onset
+
+    shear_demand = (shear_x_n**2 + shear_z_n**2) ** 0.5
+    contact_area = width_m * depth_m
+    friction_capacity = friction_coefficient * weight_n
+    cohesion_capacity = cohesion_pa * contact_area
+    sliding_capacity = friction_capacity + cohesion_capacity
+    sliding_factor = None if shear_demand == 0.0 else sliding_capacity / shear_demand
+    sliding_ok = True if sliding_factor is None else sliding_factor >= 1.0
+    return {
+        "weight_n": weight_n,
+        "width_m": width_m,
+        "depth_m": depth_m,
+        "height_m": height_m,
+        "load_height_m": load_height,
+        "shear_x_n": shear_x_n,
+        "shear_z_n": shear_z_n,
+        "shear_demand_n": shear_demand,
+        "moment_x_nm": moment_x,
+        "moment_z_nm": moment_z,
+        "restoring_moment_x_nm": restoring_moment_x,
+        "restoring_moment_z_nm": restoring_moment_z,
+        "rocking_ratio_x": rocking_ratio_x,
+        "rocking_ratio_z": rocking_ratio_z,
+        "rocking_interaction": rocking_interaction,
+        "rocking_margin": rocking_margin,
+        "rocking_onset": rocking_onset,
+        "rocking_state": (
+            "overturning" if rocking_interaction > 1.0
+            else "incipient_rocking" if rocking_onset
+            else "no_rocking"
+        ),
+        "rocking_safety_factor": (
+            None if rocking_interaction == 0.0 else 1.0 / rocking_interaction
+        ),
+        "friction_capacity_n": friction_capacity,
+        "cohesion_capacity_n": cohesion_capacity,
+        "sliding_capacity_n": sliding_capacity,
+        "sliding_safety_factor": sliding_factor,
+        "sliding_ok": sliding_ok,
+        "rocking_ok": rocking_ok,
+        "stable": rocking_ok and sliding_ok,
+        "scope": (
+            "Quasi-static rigid-block threshold using a linear biaxial rocking "
+            "interaction and Coulomb sliding; no inertia, impact, restitution, "
+            "cyclic rocking or displacement integration."
+        ),
+    }
+
+
 def evaluate_structure(
     blocks: Iterable[Block], gravity: float = 9.80665
 ) -> dict[str, dict[str, Any]]:
