@@ -357,6 +357,30 @@ func _try_place_block() -> void:
 	_recalculate_structure()
 
 
+func place_agent_block(
+	cell: Vector3i,
+	dimensions: Vector3i = Vector3i.ONE,
+	material_type: String = "sandstone"
+) -> bool:
+	if dimensions.x <= 0 or dimensions.y <= 0 or dimensions.z <= 0:
+		return false
+	if not MATERIAL_TYPES.has(material_type):
+		return false
+	if not _evaluate_candidate_with(cell, dimensions, material_type):
+		return false
+
+	var block_id := "settler-%d" % _next_block_id
+	_next_block_id += 1
+	var block: StoneBlock = StoneBlockScript.new()
+	block.configure(block_id, cell, material_type, dimensions)
+	get_tree().current_scene.add_child(block)
+	_blocks[block_id] = block
+	_structure_revision += 1
+	_preview_cache_revision = -1
+	_recalculate_structure()
+	return _blocks.has(block_id)
+
+
 func _recalculate_structure() -> void:
 	# Re-evaluate after each placement; remove unstable elements and repeat so
 	# support loss propagates through the connected masonry assembly.

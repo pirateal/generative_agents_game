@@ -65,9 +65,14 @@
 - [ ] Construction labour and task assignment.
 
 ## Stage 4 — Living settlement
-- [ ] Add deterministic autonomous settlers with needs, memory, schedules and skill progression.
-- [ ] Builders should gather materials, request structurally valid placements and improve construction speed through experience.
-- [ ] Guards should patrol walls, detect threats, coordinate defence and gain combat/awareness skills.
+- [x] Spawn a local mason, forester/gatherer and courtyard watchman.
+- [x] Connect mason work orders to the same structural validation and block-placement pipeline used by the player.
+- [x] Add gather/deliver loops and a shared stone stockpile.
+- [x] Add experience thresholds and role skill levels; building skill improves mason work speed.
+- [x] Add an initial courtyard patrol loop for the watchman.
+- [ ] Add needs, sleep, morale, memory persistence and daily schedules.
+- [ ] Add threat detection, raider encounters, combat, alarms and coordinated defence.
+- [ ] Replace fixed waypoint routes with collision-aware pathfinding and dynamic replanning.
 - [ ] NPC needs and schedules.
 - [ ] Craftspeople, builders, merchants, guards, and retainers.
 - [ ] Build orders and worker navigation.

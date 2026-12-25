@@ -45,6 +45,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			KEY_F:
 				_throw_physics_test_stone()
+			KEY_Q:
+				_edit_voxel_from_camera(false)
+			KEY_E:
+				_edit_voxel_from_camera(true)
 	elif event is InputEventMouseButton and event.pressed:
 		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -75,6 +79,36 @@ func _physics_process(delta: float) -> void:
 
 
 
+static func edit_terrain_cell(terrain_renderer: Node, world_cell: Vector3i, placing: bool) -> bool:
+	if terrain_renderer == null:
+		return false
+	if placing:
+		return terrain_renderer.place_voxel(world_cell, 2)
+	return terrain_renderer.excavate(world_cell)
+
+
+func _edit_voxel_from_camera(placing: bool) -> void:
+	if camera == null:
+		return
+	var ray_origin := camera.global_position
+	var ray_direction := -camera.global_basis.z
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 9.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var collider: Object = hit.get("collider")
+	if not (collider is Node) or collider.name != "TerrainCollision":
+		return
+	var surface_position: Vector3 = hit["position"]
+	var surface_normal: Vector3 = hit["normal"]
+	var target_position := surface_position + surface_normal * (0.51 if placing else -0.02)
+	var world_cell := Vector3i(floori(target_position.x), floori(target_position.y), floori(target_position.z))
+	var terrain_renderer := get_tree().root.find_child("EditableVoxelLandscape", true, false)
+	if edit_terrain_cell(terrain_renderer, world_cell, placing):
+		print("Terrain voxel %s at %s." % ["placed" if placing else "excavated", str(world_cell)])
+
+
 func _throw_physics_test_stone() -> void:
 	if camera == null:
 		return
@@ -95,6 +129,7 @@ func _throw_physics_test_stone() -> void:
 	stone.add_child(mesh_instance)
 
 	var collision := CollisionShape3D.new()
+	collision.name = "StoneCollisionShape"
 	var sphere_shape := SphereShape3D.new()
 	sphere_shape.radius = 0.42
 	collision.shape = sphere_shape
