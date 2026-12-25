@@ -119,6 +119,22 @@ model does not yet derive compatible normal/shear/moment resultants for every
 voussoir interface, and block rotation, hinge formation and kinematic
 compatibility remain future work.
 
+## Multi-course planar stack solver
+
+The Python and GDScript references now accept a bottom-to-top list of rectangular
+masonry courses. At each interface they accumulate all vertical loads above the
+joint, lateral shear, lateral-load lever-arm moments, applied couples and vertical
+load eccentricity. They then pass the resulting normal/shear/moment tuple to the
+single-joint compression/friction law. Different course widths and depths use the
+centred overlap of adjacent faces.
+
+The solver is a determinate one-dimensional stack free-body model. It is suitable
+for two-, three- and four-course regression experiments, but it assumes centred
+course geometry and does not redistribute force between side-by-side columns,
+solve block rotation, or enforce displacement compatibility. A 1,350-case CPU
+worker checks 2,700 interfaces under combinations of vertical load, eccentricity,
+lateral shear, friction and cohesion.
+
 ## Foundation contact extension
 
 The abutment reference now passes the vertical reaction plus pier self-weight and
@@ -132,8 +148,8 @@ provisional gameplay parameters only and do not represent site investigation.
 ## Explicit limitations
 
 This initial model excludes:
-- actual wedge-shaped voussoir contact geometry and block rotation;
-- friction, sliding, shear and mortar cohesion;
+- actual wedge-shaped voussoir face geometry and block rotation;
+- frictional contact redistribution between side-by-side blocks;
 - nonlinear compression contact and local crushing;
 - bending deformation and tensile cracking;
 - non-symmetric profile geometry beyond the four reference centreline families;
