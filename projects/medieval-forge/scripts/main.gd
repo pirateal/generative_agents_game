@@ -18,7 +18,7 @@ func _build_hud() -> void:
 	panel.position = Vector2(18.0, 18.0)
 	panel.modulate = Color(1.0, 1.0, 1.0, 0.92)
 	var label := Label.new()
-	label.text = "MEDIEVAL FORGE  |  WASD move  |  Shift sprint  |  Mouse look  |  Space jump\n1-5 stone sizes  |  T material  |  R rotate  |  A arch mode  |  P arch profile\nLeft click build  |  Right click remove  |  F throw a heavy physics stone\nB stage plan  |  C commit  |  X cancel  |  H repair  |  Z/Y undo/redo  |  F5/F9 save/load"
+	label.text = "MEDIEVAL FORGE  |  WASD move  |  Shift sprint  |  Mouse look  |  Space jump\n1-5 stone sizes  |  T material  |  R rotate  |  A arch mode  |  P arch profile\nLeft click build  |  Right click remove  |  Q dig terrain  |  E place soil  |  F throw a heavy physics stone\nB stage plan  |  C commit  |  X cancel  |  H repair  |  Z/Y undo/redo  |  F5/F9 save/load"
 	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
 	label.add_theme_color_override("font_shadow_color", Color(0.04, 0.035, 0.025, 0.9))

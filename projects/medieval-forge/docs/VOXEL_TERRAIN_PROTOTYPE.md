@@ -61,3 +61,20 @@ synchronous mesh rebuilds. Next work should add per-face material assignment
 (grass, soil and exposed rock), player-facing digging controls, efficient
 dirty-chunk scheduling, and terrain-aware navigation. The old plane remains
 as a fallback beyond the generated demo region.
+
+
+## Player terrain editing controls
+
+The first player-facing edit loop uses the centre-screen camera ray and only
+accepts hits on generated voxel chunk collision bodies (not castle masonry or
+the fallback ground plane):
+
+- **Q** excavates the voxel immediately behind the hit surface.
+- **E** places a soil voxel immediately outside the hit face.
+- Both operations update authoritative voxel data and rebuild the affected
+  chunk boundary meshes and collision.
+- Existing left/right mouse construction controls remain dedicated to masonry.
+
+The interaction is deliberately narrow: no inventory, tool durability,
+terrain persistence, or agent excavation tasks are implied yet. A CPU smoke
+test exercises the same player-to-renderer edit adapter without mouse input.

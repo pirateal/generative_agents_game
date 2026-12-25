@@ -148,6 +148,12 @@ jobs:
             --headless --path projects/medieval-forge \
             --script res://tests/voxel_terrain_renderer_smoke.gd
 
+      - name: Run player terrain editing smoke test (120s hard limit)
+        run: |
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --script res://tests/player_terrain_edit_smoke.gd
+
       - name: Run settlement AI smoke test (120s hard limit)
         run: |
           timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
@@ -270,6 +276,8 @@ jobs:
             R - rotate selected block footprint
             Left mouse - place a structurally valid block
             Right mouse - remove a placed block
+            Q - excavate the voxel under the crosshair
+            E - place a soil voxel against the targeted terrain face
             F5 - save settlement blueprint
             F9 - load settlement blueprint
             Escape - release mouse
