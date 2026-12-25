@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a foundation, not a finished game. The structural solver now distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing against a rectangular middle-third/kern condition. It does **not** yet simulate lateral loads, friction, shear deformation, arch thrust, foundations in deformable soil, or real-world engineering certification.
+This is a foundation, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem has a tested parabolic thrust-line model and a prototype voussoir placement mode. It does **not** yet simulate full arch contact/friction, lateral loads, shear deformation, deformable foundations, or real-world engineering certification.
 
 ## Engine and physics
 
