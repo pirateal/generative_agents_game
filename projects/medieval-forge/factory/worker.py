@@ -1440,7 +1440,7 @@ def rigid_block_dynamic_rocking_sweep() -> dict[str, Any]:
                                     load_height_m=height * height_ratio,
                                     initial_angular_velocity_rad_s=initial_velocity,
                                     damping_nms=damping,
-                                    time_step_s=0.002,
+                                    time_step_s=0.001,
                                     duration_s=0.8,
                                 )
                                 state = str(result["state"])

@@ -137,6 +137,27 @@ and checks 3,888 joint interfaces.
 The model assumes centred courses and does not redistribute forces through
 side-to-side contacts, rotate blocks, or solve dynamic collapse.
 
+## Fixed-toe time-domain rocking prototype
+
+A bounded dynamic prototype now integrates one rigid block about a selected fixed
+toe using symplectic Euler. It includes the block's angular inertia about the toe,
+gravity restoring moment, a constant outward horizontal force, an optional applied
+couple, and viscous rotational damping. The critical angle is where the centre of
+mass passes over the toe.
+
+The integrator ends in one of three outcomes: it remains at rest, returns to the
+ground, or crosses the overturning angle. First ground re-contact is treated as a
+perfectly inelastic landing (zero restitution), and the angular velocity is reset
+to zero. The pivot does not switch to the opposite toe; repeated rocking and
+block-to-block impacts are not yet modelled.
+
+Regression tests check the static force threshold, subcritical energy return,
+supercritical overturning, damping, time-step convergence, and energy accounting.
+The CPU factory sweeps 432 mass/geometry/load/initial-velocity/damping combinations
+at a 1 ms step. The reported energy balance includes external work, damping loss
+and the inelastic landing loss. This is still a single-block reference model, not
+live gameplay collapse.
+
 ## Rigid-block rocking threshold
 
 A single rectangular block can now be checked for quasi-static sliding and rocking

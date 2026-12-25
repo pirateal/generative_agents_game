@@ -96,10 +96,10 @@
     }
   ],
   "next_work_queue": [
-    "Add pivot switching and restitution for a block that rocks from one toe to the other; validate momentum and energy loss at each impact.",
-    "Add two-block impact/contact with deterministic collision ordering and a small analytical collision benchmark.",
-    "Extend dynamic rocking to a two-block column and multi-course stack; verify conservation at every interface.",
-    "Connect validated runtime rocking/collapse events to Godot rigid-body handoff behind an explicit gameplay setting.",
+    "Add pivot switching and restitution for a block that rocks from one toe to the other; validate angular momentum and energy loss at each impact.",
+    "Add deterministic block-to-block impact/contact with an analytical collision benchmark.",
+    "Extend time-domain rocking to a two-block column and multi-course stack; verify force and moment conservation at every interface.",
+    "Connect validated runtime rocking/collapse events to the Godot rigid-body handoff behind an explicit gameplay setting.",
     "Extend arch voussoir analysis to per-joint normal/shear/moment and implement nonlinear partial-contact pressure patches.",
     "Develop vault/buttress load paths and lateral wind/siege load experiments.",
     "Add scheduled construction orders, temporary works, timber beams and hoists.",
@@ -134,6 +134,9 @@
     "Added a 1,944-case multi-course lateral column CPU sweep covering 3,888 interfaces.",
     "Added a single-fixed-toe time-domain rocking integrator with angular inertia and first inelastic landing.",
     "Added energy-barrier, time-step convergence, damping and return/overturning regression tests.",
-    "Added a 432-case dynamic rocking CPU sweep."
+    "Added a 432-case dynamic rocking CPU sweep.",
+    "Added a fixed-toe time-domain rocking prototype with symplectic Euler integration, angular inertia, gravity and viscous damping.",
+    "Added tests for static rocking threshold, subcritical return, supercritical overturning, energy accounting, damping and time-step convergence.",
+    "Added an 432-trajectory CPU rocking sweep using a 1 ms integration step."
   ]
 }

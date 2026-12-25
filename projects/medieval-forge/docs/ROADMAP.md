@@ -8,7 +8,8 @@
 - [x] Convert structurally failed blocks to physics debris.
 - [x] CPU-only reference-model tests and GitHub Actions validation.
 - [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
-- [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [x] Add block removal and settlement blueprint save/load.
+- [x] Add a structural placement ghost preview and masonry size/rotation controls.
+- [x] Add block removal and settlement blueprint save/load.
 - [x] Add bounded undo/redo snapshots for block/arch placement, removal, and blueprint loading.
 - [x] Add a repair queue and H-key rebuild for structurally failed blocks; persist in blueprint version 3.
 - [x] Add staged ghost-block construction plans with all-at-once validation, commit, cancel, blueprint persistence and undo/redo.
@@ -21,12 +22,14 @@
 - [x] Static two-block lateral load transfer checks at upper interface and lower footing (Python/GDScript parity tests).
 - [x] Multi-course lateral column resultants with loads applied at different levels and per-interface force checks (Python/GDScript tests).
 - [x] Initial quasi-static rigid-block biaxial rocking and sliding threshold (Python/GDScript tests).
-- [ ] Dynamic rocking, impacts and nonlinear contact redistribution.
+- [x] Initial fixed-toe time-domain rocking integration with angular inertia, damping, energy accounting and first inelastic landing (Python/GDScript tests).
+- [ ] Pivot switching, restitution, repeated impacts and nonlinear contact redistribution.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
 - [x] Centred two-, three-, and four-course planar stack resultants with joint compression/friction checks (Python/GDScript tests).
 - [x] Shared-lintel load redistribution across unequal-width adjacent support columns, checked by the CPU reference sweep.
 - [ ] Global side-by-side frictional contact, compatible motion, rocking, and hinge formation.
-- [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).\n- [ ] Sourced regional material database and timber properties.
+- [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).
+- [ ] Sourced regional material database and timber properties.
 - [x] Initial rigid rectangular footing bearing/contact model with eccentricity and provisional settlement proxy (Python/GDScript tests).
 - [ ] Deformable soil, site-calibrated bearing capacity, and time-dependent settlement.
 - [ ] Damage states: sound, cracked, loosened, failed.
