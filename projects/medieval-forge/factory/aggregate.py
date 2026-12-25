@@ -101,14 +101,15 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "These are bounded CPU experiments against the current prototype/reference "
         "model. Geometry-only and chunking studies do not establish structural "
         "capacity. The reference solver now supports grid-aligned vertical multi-contact "
-        "load sharing and compression-only eccentric bearing checks. Arch thrust, lateral stability, "
-        "soil, friction, and material ageing remain unimplemented.", "",
+        "load sharing, compression-only eccentric bearing checks, and a prototype parabolic "
+        "arch thrust-line and voussoir assembly. Full arch contact/friction, lateral "
+        "stability, soil interaction, and material ageing remain unimplemented.", "",
         "## Next implementation gates", "",
-        "1. Add frictional contact, shear transfer, lateral loading, and overturning checks.",
-        "2. Add deformable soil bearing, foundation settlement, and water interaction.",
-        "3. Introduce voussoir arch geometry and abutment reactions.",
-        "4. Add terrain, water, weather, and damage models as separate testable systems.",
-        "5. Profile the Godot scene and move only proven bottlenecks to MatrixFlow.", "",
+        "1. Add live arch abutment/buttress thrust indicators and support-capacity checks.",
+        "2. Add voussoir contact, friction, shear transfer, lateral loading, and hinge formation.",
+        "3. Extend arches to pointed, round, and segmental forms; add vaults.",
+        "4. Add deformable soil bearing, foundation settlement, and water interaction.",
+        "5. Profile settlement updates and test MatrixFlow acceleration against CPU reference results.", "",
         "> CPU research output only. It is not structural certification and must not be "
         "used to approve real buildings.", "",
     ])
