@@ -75,6 +75,10 @@ The Python and GDScript versions test:
 The CPU research worker sweeps 108 combinations of span, rise/span ratio,
 ring thickness, and point-load position.
 
+## Abutment approximation
+
+For each pier, the prototype estimates normal force as the arch vertical reaction plus pier self-weight. It compares horizontal thrust with friction resistance and an overturning moment from the pier's base width. The builder records both sliding and overturning safety factors. This basic filter is used to prevent the current demo from placing very narrow piers beneath the default arch.
+
 ## Explicit limitations
 
 This initial model excludes:
