@@ -223,12 +223,69 @@ def cpu_scale_benchmark() -> dict[str, Any]:
     }
 
 
+def multi_contact_load_sharing() -> dict[str, Any]:
+    """Sweep a wide masonry cap over multiple independent piers."""
+    widths = (2, 3, 4, 8, 16, 32, 64, 128, 256)
+    rows = []
+    gravity = 9.80665
+    for width in widths:
+        piers = [Block(f"pier_{i}", (i, 0, 0)) for i in range(width)]
+        cap = Block(
+            "cap",
+            (0, 1, 0),
+            mass_kg=2200.0 * width,
+            compressive_strength_pa=30.0e6,
+            bearing_area_m2=0.92 * width,
+            joint_efficiency=0.22,
+            dimensions_cells=(width, 1, 1),
+        )
+        result = evaluate_structure([*piers, cap])
+        expected = 4400.0 * gravity
+        reactions = [float(result[f"pier_{i}"]["applied_load_n"]) for i in range(width)]
+        reaction_error = max(abs(value - expected) for value in reactions)
+        total_reaction = sum(reactions)
+        expected_total = width * expected
+        rows.append({
+            "support_count": width,
+            "cap_support_count": result["cap"]["support_count"],
+            "reaction_per_pier_expected_n": expected,
+            "reaction_per_pier_min_n": min(reactions),
+            "reaction_per_pier_max_n": max(reactions),
+            "maximum_reaction_error_n": reaction_error,
+            "total_foundation_reaction_n": total_reaction,
+            "expected_total_weight_n": expected_total,
+            "force_conserved": abs(total_reaction - expected_total) < 1e-5,
+            "all_piers_stable": all(bool(result[f"pier_{i}"]["stable"]) for i in range(width)),
+            "cap_stable": bool(result["cap"]["stable"]),
+        })
+    return {
+        "worker": "multi_contact_load_sharing",
+        "title": "Multi-contact masonry load-sharing sweep",
+        "scope": "Grid-aligned cap/lintel over multiple one-metre piers; vertical load only.",
+        "cases": len(rows),
+        "all_force_conserved": all(row["force_conserved"] for row in rows),
+        "all_support_counts_match": all(
+            row["cap_support_count"] == row["support_count"] for row in rows
+        ),
+        "maximum_reaction_error_n": max(
+            row["maximum_reaction_error_n"] for row in rows
+        ),
+        "results": rows,
+        "interpretation": (
+            "Checks that a wide cap transfers its own weight across all contacted "
+            "piers in proportion to discrete contact area. It does not test bending, "
+            "shear, deflection, eccentricity, or real lintel capacity."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
     "masonry_contact_topology": masonry_contact_topology,
     "world_chunking": world_chunking,
     "cpu_scale_benchmark": cpu_scale_benchmark,
+    "multi_contact_load_sharing": multi_contact_load_sharing,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
