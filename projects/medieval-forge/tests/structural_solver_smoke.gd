@@ -241,5 +241,54 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var combined_contact := SolverScript.evaluate_combined_contact(
+		100000.0, 30000.0, 40000.0, -20000.0, 10000.0, 2.0, 2.0, 0.60
+	)
+	if combined_contact.has("error") or str(combined_contact["contact_state"]) != "full_compression":
+		push_error("Combined biaxial contact should retain full compression.")
+		quit(1)
+		return
+	if (
+		not is_equal_approx(float(combined_contact["eccentricity_x_m"]), 0.1)
+		or not is_equal_approx(float(combined_contact["eccentricity_z_m"]), 0.2)
+		or not is_equal_approx(float(combined_contact["minimum_pressure_pa"]), 2500.0)
+		or not is_equal_approx(float(combined_contact["maximum_pressure_pa"]), 47500.0)
+	):
+		push_error("Combined contact biaxial pressure plane is incorrect.")
+		quit(1)
+		return
+	if (
+		not is_equal_approx(float(combined_contact["shear_demand_n"]), 50000.0)
+		or not is_equal_approx(float(combined_contact["shear_capacity_n"]), 60000.0)
+		or not bool(combined_contact["stable"])
+	):
+		push_error("Combined contact Coulomb shear capacity is incorrect.")
+		quit(1)
+		return
+
+	var combined_partial := SolverScript.evaluate_combined_contact(
+		100000.0, 0.0, 0.0, 0.0, 100000.0, 2.0, 2.0
+	)
+	if str(combined_partial["contact_state"]) != "partial_contact_required":
+		push_error("Out-of-kern biaxial loading should request partial-contact analysis.")
+		quit(1)
+		return
+
+	var combined_sliding := SolverScript.evaluate_combined_contact(
+		100000.0, 40000.0, 40000.0, 0.0, 0.0, 2.0, 1.0, 0.50
+	)
+	if bool(combined_sliding["sliding_ok"]) or bool(combined_sliding["stable"]):
+		push_error("Combined two-axis shear should fail the tested Coulomb limit.")
+		quit(1)
+		return
+
+	var combined_open := SolverScript.evaluate_combined_contact(
+		0.0, 1000.0, 500.0, 0.0, 0.0, 2.0, 1.0
+	)
+	if str(combined_open["contact_state"]) != "open" or float(combined_open["shear_capacity_n"]) != 0.0:
+		push_error("Non-compressive combined contact should have zero shear capacity.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
