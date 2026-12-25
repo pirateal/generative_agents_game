@@ -10,6 +10,7 @@ const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _arch_assemblies: Array[Node3D] = []
+var _repair_queue: Array[Dictionary] = []
 var _history = BlueprintHistoryScript.new()
 var _arch_mode: bool = false
 var _arch_span_m: float = 10.0
@@ -77,6 +78,8 @@ func _input(event: InputEvent) -> void:
 				_undo_build()
 			KEY_Y:
 				_redo_build()
+			KEY_H:
+				_repair_last_failed_block()
 			KEY_T:
 				_cycle_material()
 			KEY_P:
@@ -257,7 +260,15 @@ func _candidate_is_stable(cell: Vector3i) -> bool:
 
 
 func _evaluate_candidate(cell: Vector3i) -> bool:
-	if not _volume_is_clear(cell, _selected_dimensions):
+	return _evaluate_candidate_with(cell, _selected_dimensions, _selected_material)
+
+
+func _evaluate_candidate_with(
+	cell: Vector3i,
+	dimensions: Vector3i,
+	material_type: String
+) -> bool:
+	if not _volume_is_clear(cell, dimensions):
 		return false
 
 	var records: Array[Dictionary] = []
@@ -265,19 +276,15 @@ func _evaluate_candidate(cell: Vector3i) -> bool:
 		records.append(block.solver_record())
 
 	var candidate_id := "__placement_preview__"
-	var profile: Dictionary = StoneBlockScript.material_profile(_selected_material)
-	var candidate_volume: float = float(
-		_selected_dimensions.x * _selected_dimensions.y * _selected_dimensions.z
-	)
+	var profile: Dictionary = StoneBlockScript.material_profile(material_type)
+	var candidate_volume: float = float(dimensions.x * dimensions.y * dimensions.z)
 	records.append({
 		"id": candidate_id,
 		"cell": cell,
-		"dimensions_cells": _selected_dimensions,
+		"dimensions_cells": dimensions,
 		"mass_kg": float(profile["density_kg_m3"]) * candidate_volume,
 		"compressive_strength_pa": float(profile["compressive_strength_pa"]),
-		"bearing_area_m2": 0.92 * float(
-			_selected_dimensions.x * _selected_dimensions.z
-		),
+		"bearing_area_m2": 0.92 * float(dimensions.x * dimensions.z),
 		"joint_efficiency": 0.22
 	})
 	var evaluation: Dictionary = StructuralSolverScript.evaluate(records)
@@ -351,6 +358,14 @@ func _recalculate_structure() -> void:
 		for block_id in failed_ids:
 			if _blocks.has(block_id):
 				var failed_block: StoneBlock = _blocks[block_id]
+				_repair_queue.append({
+					"id": failed_block.block_id,
+					"cell": failed_block.grid_cell,
+					"dimensions_cells": failed_block.dimensions_cells,
+					"material": failed_block.material_type
+				})
+				while _repair_queue.size() > 100:
+					_repair_queue.pop_front()
 				_blocks.erase(block_id)
 				failed_block.spawn_debris()
 				_structure_revision += 1
@@ -433,6 +448,34 @@ func _try_remove_block() -> void:
 	_recalculate_structure()
 
 
+func _repair_last_failed_block() -> void:
+	if _repair_queue.is_empty():
+		print("Repair queue is empty.")
+		return
+
+	var entry: Dictionary = _repair_queue.back()
+	var cell: Vector3i = entry["cell"]
+	var dimensions: Vector3i = entry["dimensions_cells"]
+	var material_type: String = str(entry["material"])
+	if not _evaluate_candidate_with(cell, dimensions, material_type):
+		print("Repair blocked: add support or reduce the load before repairing this block.")
+		return
+
+	_record_build_history()
+	var repair_entry: Dictionary = _repair_queue.pop_back()
+	var block_id: String = str(repair_entry["id"])
+	var repaired: StoneBlock = StoneBlockScript.new()
+	repaired.configure(block_id, cell, material_type, dimensions)
+	get_tree().current_scene.add_child(repaired)
+	_blocks[block_id] = repaired
+	if block_id.is_valid_int():
+		_next_block_id = maxi(_next_block_id, int(block_id) + 1)
+	_structure_revision += 1
+	_preview_cache_revision = -1
+	_recalculate_structure()
+	print("Repaired masonry block %s." % block_id)
+
+
 func _blueprint_payload() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for block in _blocks.values():
@@ -465,7 +508,24 @@ func _blueprint_payload() -> Dictionary:
 			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60)),
 			"arch_profile": str(arch.get_meta("arch_profile", "parabolic"))
 		})
-	return {"version": 2, "blocks": entries, "arches": arch_entries}
+	var repair_entries: Array[Dictionary] = []
+	for broken in _repair_queue:
+		var broken_cell: Vector3i = broken["cell"]
+		var broken_dimensions: Vector3i = broken["dimensions_cells"]
+		repair_entries.append({
+			"id": str(broken["id"]),
+			"cell": [broken_cell.x, broken_cell.y, broken_cell.z],
+			"dimensions_cells": [
+				broken_dimensions.x, broken_dimensions.y, broken_dimensions.z
+			],
+			"material": str(broken["material"])
+		})
+	return {
+		"version": 3,
+		"blocks": entries,
+		"arches": arch_entries,
+		"repair_queue": repair_entries
+	}
 
 
 func _blueprint_snapshot() -> String:
@@ -507,13 +567,16 @@ func _restore_blueprint_snapshot(snapshot: String) -> bool:
 
 func _blueprint_payload_is_valid(payload: Dictionary) -> bool:
 	var version: int = int(payload.get("version", 1))
-	if version < 1 or version > 2:
+	if version < 1 or version > 3:
 		return false
 	var entries: Variant = payload.get("blocks", [])
 	if not (entries is Array):
 		return false
 	var arches: Variant = payload.get("arches", [])
-	return arches is Array
+	if not (arches is Array):
+		return false
+	var repairs: Variant = payload.get("repair_queue", [])
+	return repairs is Array
 
 
 func _restore_blueprint_payload(payload: Dictionary) -> bool:
@@ -528,6 +591,7 @@ func _restore_blueprint_payload(payload: Dictionary) -> bool:
 	for old_arch in _arch_assemblies:
 		old_arch.queue_free()
 	_arch_assemblies.clear()
+	_repair_queue.clear()
 	_next_block_id = 1
 
 	for entry in entries:
@@ -588,12 +652,43 @@ func _restore_blueprint_payload(payload: Dictionary) -> bool:
 		get_tree().current_scene.add_child(arch)
 		_arch_assemblies.append(arch)
 
+	var saved_repairs: Variant = payload.get("repair_queue", [])
+	if saved_repairs is Array:
+		for repair_data in saved_repairs:
+			if not (repair_data is Dictionary):
+				continue
+			var repair_cell_data: Variant = repair_data.get("cell", [])
+			var repair_dimensions_data: Variant = repair_data.get("dimensions_cells", [1, 1, 1])
+			if not (repair_cell_data is Array) or repair_cell_data.size() != 3:
+				continue
+			if not (repair_dimensions_data is Array) or repair_dimensions_data.size() != 3:
+				continue
+			var repair_cell := Vector3i(
+				int(repair_cell_data[0]), int(repair_cell_data[1]), int(repair_cell_data[2])
+			)
+			var repair_dimensions := Vector3i(
+				int(repair_dimensions_data[0]),
+				int(repair_dimensions_data[1]),
+				int(repair_dimensions_data[2])
+			)
+			if (
+				repair_cell.y < 0 or repair_dimensions.x <= 0
+				or repair_dimensions.y <= 0 or repair_dimensions.z <= 0
+			):
+				continue
+			_repair_queue.append({
+				"id": str(repair_data.get("id", "")),
+				"cell": repair_cell,
+				"dimensions_cells": repair_dimensions,
+				"material": str(repair_data.get("material", "sandstone"))
+			})
+
 	_structure_revision += 1
 	_preview_cache_revision = -1
 	_recalculate_structure()
 	print(
-		"Restored Medieval Forge blueprint: %s stone blocks and %s arches"
-		% [_blocks.size(), _arch_assemblies.size()]
+		"Restored Medieval Forge blueprint: %s stone blocks, %s arches, %s repairs queued"
+		% [_blocks.size(), _arch_assemblies.size(), _repair_queue.size()]
 	)
 	return true
 
