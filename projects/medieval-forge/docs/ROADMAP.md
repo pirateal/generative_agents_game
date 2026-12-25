@@ -1,0 +1,54 @@
+# Medieval Forge Roadmap
+
+## Stage 0 — Construction yard
+- [x] Create a separate Godot project folder and branch.
+- [x] Procedural 3D yard, daylight, and first-person controller.
+- [x] One-metre grid placement of sandstone blocks.
+- [x] Deterministic vertical load/support solver.
+- [x] Convert structurally failed blocks to physics debris.
+- [x] CPU-only reference-model tests and GitHub Actions validation.
+- [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
+- [ ] Add a construction ghost preview and remove-block tool.
+
+## Stage 1 — Masonry mechanics
+- [ ] Multi-contact load distribution.
+- [ ] Eccentric loading and rocking.
+- [ ] Friction and mortar cohesion.
+- [ ] Material database for sandstone, limestone, granite, brick, and timber.
+- [ ] Foundation and soil bearing.
+- [ ] Damage states: sound, cracked, loosened, failed.
+
+## Stage 2 — Medieval architecture
+- [ ] Stone foundations and footings.
+- [ ] Load-bearing walls and buttresses.
+- [ ] Lintels and timber floors.
+- [ ] Arches with wedge-shaped voussoirs.
+- [ ] Vaults and roof structures.
+- [ ] Towers and concentric fortifications.
+- [ ] Scaffolding, hoists, treadwheels, and cranes.
+
+## Stage 3 — World simulation
+- [ ] Terrain and resource deposits.
+- [ ] Quarrying, timber cutting, carts, and supply.
+- [ ] Day/night, rain, wind, and seasonal changes.
+- [ ] Water flow and terrain erosion.
+- [ ] Fire spread and material damage.
+- [ ] Construction labour and task assignment.
+
+## Stage 4 — Living settlement
+- [ ] NPC needs and schedules.
+- [ ] Craftspeople, builders, merchants, guards, and retainers.
+- [ ] Build orders and worker navigation.
+- [ ] Local economy, stockpiles, wages, and reputation.
+- [ ] Long-term settlement memory and events.
+
+## Stage 5 — Siege and multiplayer
+- [ ] Trebuchets, rams, ladders, and siege towers.
+- [ ] Projectile impact and local masonry damage.
+- [ ] Gate, bridge, and portcullis mechanics.
+- [ ] Deterministic authoritative structural simulation.
+- [ ] Cooperative building and server-authoritative multiplayer.
+
+## Acceptance principle
+
+Do not add a large feature because it looks impressive. Add it when it has a small playable demonstration, a documented rule set, and repeatable tests for the most important behaviour.
