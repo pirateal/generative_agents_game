@@ -61,8 +61,10 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; vertical reactions conserved: "
                 f"**{data.get('all_vertical_reactions_conserved', False)}**; "
-                f"stable: {data.get('stable_case_count', 0)}; "
-                f"thrust outside ring: {data.get('unstable_case_count', 0)}"
+                f"stable arch+piers: {data.get('stable_case_count', 0)}; "
+                f"ring failures: {data.get('unstable_case_count', 0)}; "
+                f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
+                f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
         elif worker == "eccentricity_middle_third_sweep":
             lines.append(
