@@ -1,4 +1,4 @@
-name: Medieval Forge CPU validation
+name: Medieval Forge validation
 
 on:
   push:
@@ -32,3 +32,29 @@ jobs:
       - name: Run structural physics tests
         working-directory: projects/medieval-forge
         run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  godot-project-check:
+    name: Godot 4.8 scene and script smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 stable
+        run: |
+          curl -L --fail --retry 3 \
+            -o /tmp/godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+
+      - name: Import and parse project scripts
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path projects/medieval-forge --quit
+
+      - name: Launch main scene headlessly
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge --quit-after 8
