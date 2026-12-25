@@ -6,14 +6,14 @@ This is a new, isolated Godot project under `projects/medieval-forge/`. It does 
 
 ## Current prototype
 
-The first playable slice is deliberately small:
+The playable slice now opens in a larger procedural medieval landscape. It includes a walled castle with a gatehouse, corner towers, keep, courtyard buildings, trees, distant hills, procedural grass shading, daylight, atmospheric distance fog, and a first-person construction yard.
 
-- First-person movement in a simple 3D test yard.
-- Place individual sandstone blocks on a one-metre construction grid.
-- Give each block physical mass and material strength.
-- Run a deterministic structural pass after placement.
-- Convert unsupported or overloaded blocks into rigid-body debris.
-- Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
+- First-person movement and a 1920×1080 target viewport with 4× MSAA and higher-resolution directional shadows.
+- Place individual masonry blocks on a one-metre construction grid.
+- Run a deterministic structural check after placement.
+- Convert unsupported masonry into rigid-body debris when the structural solver detects loss of support.
+- Press **F** to throw a heavy rigid-body test stone and observe gravity and collision response.
+- Validate the procedural castle/world, structural mechanics and game launch in GitHub Actions.
 
 This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds 20+ voussoirs in four selectable centreline families (parabolic, pointed, circular segmental, semicircular round), displays the calculated thrust line, and checks simplified abutment sliding, overturning, and rigid-footing bearing contact. The footing reference distinguishes full compression, partial compression, and loss of contact, and includes a provisional settlement proxy. A separate planar-joint primitive tests compression-only pressure, Coulomb friction, and cohesion. A second biaxial combined-load contact primitive checks two-axis shear and overturning moments, while explicitly refusing unresolved partial-contact cases. A multi-course planar stack reference accumulates vertical, lateral and moment resultants through two to four courses and tests each interface. A two-block lateral reference tracks shear and overturning from the upper interface to the lower footing. A quasi-static rigid-block threshold model detects sliding and biaxial rocking onset. A fixed-toe dynamic prototype integrates a rocking episode with angular inertia, gravity, damping and first inelastic landing; an alternating-pivot prototype switches toes with geometry-based restitution and repeated impacts. A frictionless 2D two-block impact reference resolves normal impulses, conserves momentum and measures restitution-based energy loss. A bonded two-to-four-course rocking reference uses each course's mass moment, a composite angular-momentum impact map and separate per-joint static compression/friction checks. The courses are locked into one rigid body during motion; joint separation, sliding and re-impact are not yet dynamically resolved. These analytical references are not yet the live Jolt collision or masonry-collapse pipeline. A multi-course lateral solver follows level-specific shear and overturning through each joint and the footing. These reference solvers are not yet connected to live wall/arch collapse or Jolt collision response. It does **not** yet simulate detailed wedge-face contact, mortar friction, block rotation, hinge formation, pier bending, deformable soil, or real-world engineering certification.
 
@@ -56,7 +56,8 @@ Controls:
 - **[ / ]**: decrease / increase arch rise (except fixed-rise semicircular round)
 - **, / .**: narrow / widen the abutment piers
 - **Left mouse**: place a block, or an arch while arch mode is active
-- **Right mouse**: remove a placed block or arch
+- **Right mouse**: remove a placed block or arch; removing support can trigger structural collapse
+- **F**: throw a heavy rigid-body test stone
 - **B**: enter construction staging; left-click to add blue ghost blocks to the plan
 - **C**: validate and commit the entire staged layout as one action
 - **X**: cancel the staged construction plan
@@ -75,6 +76,7 @@ projects/medieval-forge/
     building/            block placement and masonry objects
     player/              first-person controller
     structural/          runtime structural solver
+    world_builder.gd     procedural terrain, castle and landscape
   tests/                 CPU-only reference-model tests
   tools/                 engine-independent structural model
   project.godot
