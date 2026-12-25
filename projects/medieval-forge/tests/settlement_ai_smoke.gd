@@ -52,6 +52,35 @@ func _run_settlement_ai_test() -> void:
 		quit(1)
 		return
 
+	if gatherer.get_node_or_null("ArmPivotRight/MiningTool") == null:
+		push_error("Gatherer should visibly carry a mining tool.")
+		quit(1)
+		return
+	if gatherer.get_node_or_null("CarriedStone") == null:
+		push_error("Gatherer should have a visible cargo display.")
+		quit(1)
+		return
+	gatherer._state = "collecting"
+	gatherer._update_work_visuals(0.1)
+	if not gatherer.get_node("ArmPivotRight/MiningTool").visible:
+		push_error("Mining tool should be visible during quarry work.")
+		quit(1)
+		return
+	gatherer._cargo_stone = 2
+	gatherer._state = "returning_to_stockpile"
+	gatherer._update_work_visuals(0.1)
+	if not gatherer.get_node("CarriedStone").visible:
+		push_error("Collected stone should be visible while returning to the stockpile.")
+		quit(1)
+		return
+	gatherer._cargo_stone = 0
+	gatherer._state = "travelling_to_resource"
+	gatherer._update_work_visuals(0.1)
+	if gatherer.get_node("CarriedStone").visible:
+		push_error("Cargo visual should clear after delivery.")
+		quit(1)
+		return
+
 	if mason.get_skill_level("building") != 1:
 		push_error("New mason should start at building skill level 1.")
 		quit(1)

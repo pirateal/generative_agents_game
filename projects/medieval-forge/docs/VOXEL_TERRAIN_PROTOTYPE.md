@@ -99,3 +99,14 @@ is available that work is backed by a deterministic 8 x 8 quarry:
 This is a deterministic work simulation, not yet autonomous path planning or
 tool-based mining animation. The existing gatherer route still takes the agent
 to the quarry before it performs the work.
+
+
+## Visible quarry work cycle
+
+Gatherers now visibly carry a pickaxe, swing it while in the collecting state,
+and display a stone load while returning to the settlement. The cargo display
+clears after delivery. The settlement CPU smoke test checks the tool, mining
+state, loaded return state, and empty state after delivery. This is a visual
+work-cycle representation tied to the existing deterministic voxel mining
+and stockpile accounting; individual pickaxe impacts are not yet timed to
+single voxel excavations.

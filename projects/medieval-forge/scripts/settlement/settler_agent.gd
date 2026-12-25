@@ -27,6 +27,9 @@ var _name_label: Label3D
 var _arm_pivots: Array[Node3D] = []
 var _leg_pivots: Array[Node3D] = []
 var _walk_cycle: float = 0.0
+var _work_animation_time: float = 0.0
+var _mining_tool_pivot: Node3D
+var _carried_stone_visual: MeshInstance3D
 
 
 func configure(
@@ -80,6 +83,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_locomotion_animation(delta)
+	_update_work_visuals(delta)
 
 
 func award_skill(skill_name: String, experience: float) -> void:
@@ -294,6 +298,22 @@ func _update_locomotion_animation(delta: float) -> void:
 			pivot.rotation.x = move_toward(pivot.rotation.x, 0.0, delta * 3.5)
 
 
+func _update_work_visuals(delta: float) -> void:
+	if role != "gatherer":
+		return
+	if _state == "collecting":
+		_work_animation_time += delta
+		if _arm_pivots.size() == 2:
+			_arm_pivots[1].rotation.x = -0.85 + sin(_work_animation_time * 8.0) * 0.28
+		if _mining_tool_pivot != null:
+			_mining_tool_pivot.visible = true
+	else:
+		if _mining_tool_pivot != null:
+			_mining_tool_pivot.visible = false
+	if _carried_stone_visual != null:
+		_carried_stone_visual.visible = _cargo_stone > 0 and _state == "returning_to_stockpile"
+
+
 func _stop_horizontal() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -377,6 +397,40 @@ func _build_visuals() -> void:
 		leg.position = Vector3(0.0, -0.37, 0.0)
 		leg.material_override = leather
 		leg_pivot.add_child(leg)
+
+	if role == "gatherer" and _arm_pivots.size() == 2:
+		_mining_tool_pivot = Node3D.new()
+		_mining_tool_pivot.name = "MiningTool"
+		_mining_tool_pivot.position = Vector3(0.0, -0.62, 0.02)
+		_arm_pivots[1].add_child(_mining_tool_pivot)
+		var handle_mesh := CylinderMesh.new()
+		handle_mesh.top_radius = 0.035
+		handle_mesh.bottom_radius = 0.045
+		handle_mesh.height = 0.9
+		var handle := MeshInstance3D.new()
+		handle.name = "PickaxeHandle"
+		handle.mesh = handle_mesh
+		handle.position.y = -0.38
+		handle.material_override = _make_material(Color(0.31, 0.19, 0.10))
+		_mining_tool_pivot.add_child(handle)
+		var head_mesh := BoxMesh.new()
+		head_mesh.size = Vector3(0.62, 0.12, 0.14)
+		var head := MeshInstance3D.new()
+		head.name = "PickaxeHead"
+		head.mesh = head_mesh
+		head.position = Vector3(0.0, -0.82, 0.0)
+		head.material_override = _make_material(Color(0.34, 0.36, 0.37))
+		_mining_tool_pivot.add_child(head)
+
+		_carried_stone_visual = MeshInstance3D.new()
+		_carried_stone_visual.name = "CarriedStone"
+		var cargo_mesh := BoxMesh.new()
+		cargo_mesh.size = Vector3(0.48, 0.42, 0.38)
+		_carried_stone_visual.mesh = cargo_mesh
+		_carried_stone_visual.position = Vector3(0.0, 1.25, 0.30)
+		_carried_stone_visual.material_override = _make_material(Color(0.48, 0.47, 0.43))
+		_carried_stone_visual.visible = false
+		add_child(_carried_stone_visual)
 
 	_name_label = Label3D.new()
 	_name_label.name = "AgentName"
