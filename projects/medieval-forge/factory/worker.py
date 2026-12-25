@@ -8,7 +8,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from tools.structural_model import Block, evaluate_combined_contact, evaluate_structure
+from tools.structural_model import (
+    Block,
+    evaluate_combined_contact,
+    evaluate_structure,
+    evaluate_two_block_lateral_system,
+)
 from tools.arch_model import (
     ArchPointLoad,
     MasonryCourse,
@@ -1047,6 +1052,119 @@ def combined_contact_sweep() -> dict[str, Any]:
     }
 
 
+def two_block_lateral_sweep() -> dict[str, Any]:
+    """Sweep horizontal loads through a stacked two-block wall/column."""
+    geometries = ((2.0, 2.0), (3.0, 2.0))
+    height_pairs = ((2.0, 2.0), (3.0, 2.0), (2.0, 3.0))
+    lower_weights = (100_000.0, 200_000.0)
+    upper_weights = (50_000.0, 150_000.0, 300_000.0)
+    lateral_forces = (0.0, 10_000.0, 30_000.0, 60_000.0, 100_000.0)
+    directions = ((1.0, 0.0), (0.0, 1.0), (2.0**-0.5, 2.0**-0.5))
+    load_height_ratios = (0.25, 0.50, 0.75)
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 2_000.0)
+    rows = []
+    counts = {
+        "interface_full": 0,
+        "interface_partial_required": 0,
+        "interface_open": 0,
+        "footing_full": 0,
+        "footing_partial_required": 0,
+        "footing_open": 0,
+    }
+    interface_sliding_failures = 0
+    footing_sliding_failures = 0
+    interface_bearing_failures = 0
+    footing_bearing_failures = 0
+    stable_cases = 0
+    force_conservation = True
+
+    for lower_width, upper_width in geometries:
+        for lower_height, upper_height in height_pairs:
+            for lower_weight in lower_weights:
+                for upper_weight in upper_weights:
+                    for lateral_force in lateral_forces:
+                        for direction_x, direction_z in directions:
+                            for height_ratio in load_height_ratios:
+                                for friction in friction_values:
+                                    for cohesion in cohesion_values:
+                                        result = evaluate_two_block_lateral_system(
+                                            lower_height_m=lower_height,
+                                            lower_width_m=lower_width,
+                                            lower_depth_m=2.0,
+                                            lower_weight_n=lower_weight,
+                                            upper_height_m=upper_height,
+                                            upper_width_m=upper_width,
+                                            upper_depth_m=2.0,
+                                            upper_weight_n=upper_weight,
+                                            lateral_force_x_n=lateral_force * direction_x,
+                                            lateral_force_z_n=lateral_force * direction_z,
+                                            lateral_load_height_m=upper_height * height_ratio,
+                                            friction_coefficient=friction,
+                                            cohesion_pa=cohesion,
+                                            compressive_strength_pa=500_000.0,
+                                        )
+                                        interface = result["interface_contact"]
+                                        footing = result["footing_contact"]
+                                        counts[f"interface_{'full' if interface['contact_state'] == 'full_compression' else 'partial_required' if interface['contact_state'] == 'partial_contact_required' else 'open'}"] += 1
+                                        counts[f"footing_{'full' if footing['contact_state'] == 'full_compression' else 'partial_required' if footing['contact_state'] == 'partial_contact_required' else 'open'}"] += 1
+                                        interface_sliding_failures += int(not bool(interface["sliding_ok"]))
+                                        footing_sliding_failures += int(not bool(footing["sliding_ok"]))
+                                        interface_bearing_failures += int(not bool(interface["bearing_ok"]))
+                                        footing_bearing_failures += int(not bool(footing["bearing_ok"]))
+                                        stable_cases += int(bool(result["stable"]))
+                                        force_conservation = (
+                                            force_conservation
+                                            and bool(result["horizontal_force_conserved"])
+                                            and bool(result["vertical_force_conserved"])
+                                        )
+                                        rows.append({
+                                            "lower_width_m": lower_width,
+                                            "upper_width_m": upper_width,
+                                            "lower_height_m": lower_height,
+                                            "upper_height_m": upper_height,
+                                            "lower_weight_n": lower_weight,
+                                            "upper_weight_n": upper_weight,
+                                            "lateral_force_x_n": result["lateral_force_x_n"],
+                                            "lateral_force_z_n": result["lateral_force_z_n"],
+                                            "lateral_load_height_m": result["lateral_load_height_m"],
+                                            "friction_coefficient": friction,
+                                            "cohesion_pa": cohesion,
+                                            "interface_state": interface["contact_state"],
+                                            "footing_state": footing["contact_state"],
+                                            "interface_eccentricity_x_m": interface["eccentricity_x_m"],
+                                            "footing_eccentricity_x_m": footing["eccentricity_x_m"],
+                                            "interface_sliding_ok": interface["sliding_ok"],
+                                            "footing_sliding_ok": footing["sliding_ok"],
+                                            "interface_bearing_ok": interface["bearing_ok"],
+                                            "footing_bearing_ok": footing["bearing_ok"],
+                                            "stable": result["stable"],
+                                        })
+
+    return {
+        "worker": "two_block_lateral_sweep",
+        "title": "Two-block horizontal load transfer and overturning sweep",
+        "scope": "Centred stacked blocks with horizontal point loads on the upper block. The worker checks the upper masonry interface and lower footing independently, including friction, biaxial eccentricity and pressure-kern classification.",
+        "cases": len(rows),
+        "contact_state_counts": counts,
+        "interface_sliding_failures": interface_sliding_failures,
+        "footing_sliding_failures": footing_sliding_failures,
+        "interface_bearing_failures": interface_bearing_failures,
+        "footing_bearing_failures": footing_bearing_failures,
+        "stable_case_count": stable_cases,
+        "unstable_case_count": len(rows) - stable_cases,
+        "all_horizontal_and_vertical_forces_conserved": force_conservation,
+        "results": rows,
+        "interpretation": (
+            "Follows a horizontal force from the upper-block interface to the "
+            "lower footing using the correct lever arm at each elevation. The "
+            "model is static and centred; it does not compute block rotation, "
+            "dynamic rocking, nonlinear partial-contact patches or side-by-side "
+            "redistribution."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1062,6 +1180,7 @@ WORKER_FUNCTIONS = {
     "masonry_stack_sweep": masonry_stack_sweep,
     "adjacent_column_lintel_sweep": adjacent_column_lintel_sweep,
     "combined_contact_sweep": combined_contact_sweep,
+    "two_block_lateral_sweep": two_block_lateral_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1146,6 +1265,18 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "two_block_lateral_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- All horizontal/vertical forces conserved: {result['all_horizontal_and_vertical_forces_conserved']}",
+            f"- Contact states: {result['contact_state_counts']}",
+            f"- Interface sliding failures: {result['interface_sliding_failures']}",
+            f"- Footing sliding failures: {result['footing_sliding_failures']}",
+            f"- Interface bearing failures: {result['interface_bearing_failures']}",
+            f"- Footing bearing failures: {result['footing_bearing_failures']}",
+            f"- Stable systems: {result['stable_case_count']}",
+            f"- Unstable systems: {result['unstable_case_count']}",
+        ])
     elif name == "combined_contact_sweep":
         markdown.extend([
             "", f"- Cases: {result['cases']}",
