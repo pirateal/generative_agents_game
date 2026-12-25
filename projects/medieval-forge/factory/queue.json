@@ -41,11 +41,12 @@
     }
   ],
   "next_work_queue": [
-    "Add friction, sliding, and overturning checks.",
-    "Add friction, sliding, and overturning checks.",
-    "Build voussoir arch geometry and abutment reaction reference cases.",
+    "Add block removal, repair, and undo tools.",
+    "Add scaffolding, timber beams, cranes, hoists, and construction staging.",
+    "Add friction, lateral loading, sliding, and overturning checks.",
+    "Add arch voussoirs, vaults, buttresses, and abutment thrust.",
+    "Add terrain, soil bearing, water flow, and settlement.",
     "Build timber beam and scaffold test models.",
-    "Add terrain, soil bearing, water flow, and settlement experiments.",
     "Build construction logistics and resource flow simulations.",
     "Build NPC work schedules, needs, and task allocation.",
     "Build siege projectile impact and local damage experiments.",
