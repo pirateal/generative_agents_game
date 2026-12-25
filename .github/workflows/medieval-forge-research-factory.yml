@@ -6,9 +6,9 @@ on:
       - medieval-forge-prototype
     paths:
       - ".github/workflows/medieval-forge-research-factory.yml"
-      - "projects/medieval-forge/factory/**"
-      - "projects/medieval-forge/tests/test_factory_workers.py"
-      - "projects/medieval-forge/docs/RESEARCH_FACTORY.md"
+      - "projects/medieval-forge/**"
+      - "!projects/medieval-forge/research/**"
+      - "!projects/medieval-forge/research-incoming/**"
   workflow_dispatch:
 
 permissions:
