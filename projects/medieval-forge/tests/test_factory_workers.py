@@ -2,6 +2,7 @@ import unittest
 
 from factory.worker import (
     WORKERS,
+    arch_thrust_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -14,13 +15,20 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_seven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 7)
-        self.assertEqual(len(set(WORKERS)), 7)
+        self.assertEqual(len(WORKERS), 8)
+        self.assertEqual(len(set(WORKERS)), 8)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
         self.assertTrue(result["all_loads_conserved"])
         self.assertEqual(result["cases"], 40)
+
+    def test_arch_thrust_sweep_conserves_abutment_reactions(self):
+        result = arch_thrust_sweep()
+        self.assertEqual(result["cases"], 108)
+        self.assertTrue(result["all_vertical_reactions_conserved"])
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
 
     def test_eccentricity_sweep_matches_middle_third_boundary(self):
         result = eccentricity_middle_third_sweep()
