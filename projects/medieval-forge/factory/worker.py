@@ -705,7 +705,7 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
     result["git_sha"] = os.environ.get("GITHUB_SHA", "local")
     result["github_run_id"] = os.environ.get("GITHUB_RUN_ID", "local")
     (output_dir / "result.json").write_text(
-        json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
     )
     markdown = [
         f"# {result['title']}", "",
