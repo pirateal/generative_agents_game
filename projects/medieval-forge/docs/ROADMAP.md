@@ -27,7 +27,8 @@
 - [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
 - [x] Prototype parabolic arch placement with 20+ wedge voussoirs, abutment sliding/overturning checks, and visible thrust-line overlay.
 - [x] Interactive span, rise and pier-width configuration.
-- [ ] Detailed wedge contact, adjustable buttresses and alternate arch profiles.
+- [x] Four selectable arch centreline profiles: parabolic, pointed, circular segmental, and semicircular round.
+- [ ] Detailed wedge contact, adjustable buttresses and vault geometry.
 - [ ] Vaults and roof structures.
 - [ ] Towers and concentric fortifications.
 - [ ] Scaffolding, hoists, treadwheels, and cranes.
