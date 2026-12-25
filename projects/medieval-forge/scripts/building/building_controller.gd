@@ -3,12 +3,14 @@ extends Node
 const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
 const StructuralSolverScript = preload("res://scripts/structural/structural_solver.gd")
 const BLUEPRINT_PATH := "user://blueprints/settlement.json"
+const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 
 var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _next_block_id: int = 1
 var _grid_size: float = 1.0
 var _selected_dimensions: Vector3i = Vector3i.ONE
+var _selected_material: String = "sandstone"
 var _preview_dimensions: Vector3i = Vector3i.ZERO
 var _preview: MeshInstance3D
 var _preview_material: StandardMaterial3D
@@ -16,6 +18,7 @@ var _structure_revision: int = 0
 var _preview_cache_revision: int = -1
 var _preview_cache_cell: Vector3i = Vector3i(-999999, -999999, -999999)
 var _preview_cache_dimensions: Vector3i = Vector3i.ZERO
+var _preview_cache_material: String = ""
 var _preview_cache_value: bool = false
 
 
@@ -55,6 +58,8 @@ func _input(event: InputEvent) -> void:
 				_save_blueprint()
 			KEY_F9:
 				_load_blueprint()
+			KEY_T:
+				_cycle_material()
 
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -81,6 +86,13 @@ func _set_selected_dimensions(dimensions: Vector3i) -> void:
 	_selected_dimensions = dimensions
 	_preview_cache_revision = -1
 	_update_preview_mesh()
+
+
+func _cycle_material() -> void:
+	var current_index: int = MATERIAL_TYPES.find(_selected_material)
+	_selected_material = MATERIAL_TYPES[(current_index + 1) % MATERIAL_TYPES.size()]
+	_preview_cache_revision = -1
+	print("Selected building material: %s" % _selected_material)
 
 
 func _update_preview_mesh() -> void:
@@ -152,6 +164,7 @@ func _candidate_is_stable(cell: Vector3i) -> bool:
 		_preview_cache_revision == _structure_revision
 		and _preview_cache_cell == cell
 		and _preview_cache_dimensions == _selected_dimensions
+		and _preview_cache_material == _selected_material
 	):
 		return _preview_cache_value
 
@@ -159,6 +172,7 @@ func _candidate_is_stable(cell: Vector3i) -> bool:
 	_preview_cache_revision = _structure_revision
 	_preview_cache_cell = cell
 	_preview_cache_dimensions = _selected_dimensions
+	_preview_cache_material = _selected_material
 	_preview_cache_value = valid
 	return valid
 
@@ -172,14 +186,16 @@ func _evaluate_candidate(cell: Vector3i) -> bool:
 		records.append(block.solver_record())
 
 	var candidate_id := "__placement_preview__"
+	var profile: Dictionary = StoneBlockScript.material_profile(_selected_material)
+	var candidate_volume: float = float(
+		_selected_dimensions.x * _selected_dimensions.y * _selected_dimensions.z
+	)
 	records.append({
 		"id": candidate_id,
 		"cell": cell,
 		"dimensions_cells": _selected_dimensions,
-		"mass_kg": 2200.0 * float(
-			_selected_dimensions.x * _selected_dimensions.y * _selected_dimensions.z
-		),
-		"compressive_strength_pa": 30.0e6,
+		"mass_kg": float(profile["density_kg_m3"]) * candidate_volume,
+		"compressive_strength_pa": float(profile["compressive_strength_pa"]),
 		"bearing_area_m2": 0.92 * float(
 			_selected_dimensions.x * _selected_dimensions.z
 		),
@@ -219,7 +235,7 @@ func _try_place_block() -> void:
 	var block: StoneBlock = StoneBlockScript.new()
 	var block_id := str(_next_block_id)
 	_next_block_id += 1
-	block.configure(block_id, cell, "sandstone", _selected_dimensions)
+	block.configure(block_id, cell, _selected_material, _selected_dimensions)
 	get_tree().current_scene.add_child(block)
 	_blocks[block_id] = block
 	_structure_revision += 1
