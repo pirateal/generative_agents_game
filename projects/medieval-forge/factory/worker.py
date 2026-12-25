@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 import os
 import random
 import time
@@ -1772,7 +1773,6 @@ WORKER_FUNCTIONS = {
     "block_impact_sweep": block_impact_sweep,
     "bonded_stack_rocking_sweep": bonded_stack_rocking_sweep,
 }
-WORKERS = tuple(WORKER_FUNCTIONS)
 
 
 def run_worker(name: str) -> dict[str, Any]:

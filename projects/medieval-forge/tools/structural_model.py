@@ -463,7 +463,7 @@ def evaluate_lateral_masonry_column(
             raise ValueError(f"course {index} lateral load height must lie within the course")
 
     joint_results = []
-    for lower_index in range(len(course_list) - 1):
+    for lower_index in range(len(course_list) - 2, -1, -1):
         above = course_list[lower_index + 1:]
         normal_force = 0.0
         shear_x = 0.0

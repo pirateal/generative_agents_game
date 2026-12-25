@@ -284,7 +284,7 @@ static func evaluate_lateral_masonry_column(
 			return {"error": "Course %d vertical load must be non-negative." % index}
 
 	var joint_results: Array[Dictionary] = []
-	for lower_index in range(courses.size() - 1):
+	for lower_index in range(courses.size() - 2, -1, -1):
 		var normal_force: float = 0.0
 		var shear_x: float = 0.0
 		var shear_z: float = 0.0
