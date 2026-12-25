@@ -413,11 +413,11 @@ func _build_visuals() -> void:
 		handle.position.y = -0.38
 		handle.material_override = _make_material(Color(0.31, 0.19, 0.10))
 		_mining_tool_pivot.add_child(handle)
-		var head_mesh := BoxMesh.new()
-		head_mesh.size = Vector3(0.62, 0.12, 0.14)
+		var pickaxe_head_mesh := BoxMesh.new()
+		pickaxe_head_mesh.size = Vector3(0.62, 0.12, 0.14)
 		var head := MeshInstance3D.new()
 		head.name = "PickaxeHead"
-		head.mesh = head_mesh
+		head.mesh = pickaxe_head_mesh
 		head.position = Vector3(0.0, -0.82, 0.0)
 		head.material_override = _make_material(Color(0.34, 0.36, 0.37))
 		_mining_tool_pivot.add_child(head)
