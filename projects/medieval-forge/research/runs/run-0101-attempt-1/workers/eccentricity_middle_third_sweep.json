@@ -1,0 +1,84 @@
+{
+  "all_classifications_match": true,
+  "cases": 7,
+  "generated_utc": "2026-12-25T07:19:36.547865+00:00",
+  "git_sha": "86c30ab313a52ee37057cf85283c41087ab9a773",
+  "github_run_id": "51746226691",
+  "interpretation": "Checks the middle-third/kern boundary and the pressure plane for eccentric vertical loading. This remains a static simplified model; it does not model horizontal loads, bending deformation, cracking, or soil-structure interaction.",
+  "results": [
+    {
+      "actual_eccentricity_m": -0.75,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 32688.833333333332,
+      "middle_third_ok": false,
+      "minimum_pressure_pa": -6537.766666666666,
+      "stable": false,
+      "target_eccentricity_m": -0.75
+    },
+    {
+      "actual_eccentricity_m": -0.55,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 15254.788888888888,
+      "middle_third_ok": false,
+      "minimum_pressure_pa": -726.4185185185188,
+      "stable": false,
+      "target_eccentricity_m": -0.55
+    },
+    {
+      "actual_eccentricity_m": -0.4500000000000002,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 11292.506060606065,
+      "middle_third_ok": true,
+      "minimum_pressure_pa": 594.3424242424217,
+      "stable": true,
+      "target_eccentricity_m": -0.45
+    },
+    {
+      "actual_eccentricity_m": 0.0,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 3268.883333333333,
+      "middle_third_ok": true,
+      "minimum_pressure_pa": 3268.883333333333,
+      "stable": true,
+      "target_eccentricity_m": 0.0
+    },
+    {
+      "actual_eccentricity_m": 0.44999999999999973,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 11292.506060606058,
+      "middle_third_ok": true,
+      "minimum_pressure_pa": 594.3424242424271,
+      "stable": true,
+      "target_eccentricity_m": 0.45
+    },
+    {
+      "actual_eccentricity_m": 0.5500000000000003,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 15254.788888888892,
+      "middle_third_ok": false,
+      "minimum_pressure_pa": -726.4185185185224,
+      "stable": false,
+      "target_eccentricity_m": 0.55
+    },
+    {
+      "actual_eccentricity_m": 0.7500000000000004,
+      "classification_matches_kern": true,
+      "kern_limit_m": 0.5,
+      "maximum_pressure_pa": 32688.833333333343,
+      "middle_third_ok": false,
+      "minimum_pressure_pa": -6537.766666666677,
+      "stable": false,
+      "target_eccentricity_m": 0.75
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Three-metre rectangular base, vertical point loads, compression-only linear pressure.",
+  "title": "Eccentric bearing and middle-third sweep",
+  "worker": "eccentricity_middle_third_sweep"
+}
