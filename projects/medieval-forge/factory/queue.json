@@ -1,7 +1,7 @@
 {
   "factory": "Medieval Forge CPU Research Factory",
   "version": 1,
-  "execution": "GitHub Actions matrix workers on hosted CPU runners",
+  "execution": "GitHub Actions matrix workers on hosted CPU runners (12-way fan-out; subject to repository/account concurrency limits)",
   "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
   "active_workers": [
     {
