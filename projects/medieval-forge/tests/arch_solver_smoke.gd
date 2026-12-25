@@ -97,6 +97,46 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var full_bearing := ArchSolverScript.evaluate_foundation_bearing(
+		100000.0, 10000.0, 2.0, 1.0
+	)
+	if full_bearing.has("error") or str(full_bearing["contact_state"]) != "full_compression":
+		push_error("Full-compression footing bearing calculation failed.")
+		quit(1)
+		return
+	if not is_equal_approx(float(full_bearing["minimum_pressure_pa"]), 35000.0):
+		push_error("Full-compression minimum pressure is incorrect.")
+		quit(1)
+		return
+
+	var partial_bearing := ArchSolverScript.evaluate_foundation_bearing(
+		100000.0, 40000.0, 2.0, 1.0
+	)
+	if partial_bearing.has("error") or str(partial_bearing["contact_state"]) != "partial_compression":
+		push_error("Partial-compression footing contact was not detected.")
+		quit(1)
+		return
+	if not is_equal_approx(float(partial_bearing["contact_width_m"]), 1.8):
+		push_error("Triangular footing contact width is incorrect.")
+		quit(1)
+		return
+
+	var lost_contact := ArchSolverScript.evaluate_foundation_bearing(
+		100000.0, 100000.0, 2.0, 1.0
+	)
+	if lost_contact.has("error") or bool(lost_contact["stable"]):
+		push_error("Footing resultant outside the base should fail contact equilibrium.")
+		quit(1)
+		return
+
+	var bearing_capacity_failure := ArchSolverScript.evaluate_foundation_bearing(
+		100000.0, 0.0, 2.0, 1.0, 40000.0
+	)
+	if bool(bearing_capacity_failure["stable"]):
+		push_error("Footing above the allowable bearing pressure should fail.")
+		quit(1)
+		return
+
 	var uniform := ArchSolverScript.evaluate(
 		10.0, 3.0, 0.20, _uniform_weights(20, 50.0)
 	)
