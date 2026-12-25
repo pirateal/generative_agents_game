@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds a 20-voussoir parabolic arch and checks the thrust line plus simplified pier sliding and overturning. It does **not** yet simulate detailed wedge contact, mortar friction, lateral loads, pier bending, deformable foundations, or real-world engineering certification.
+This is a playable construction prototype, not a finished game. The structural solver distributes vertical loads across multiple grid-aligned supports and checks compression-only eccentric bearing. The arch subsystem builds 20+ voussoirs in four selectable centreline families (parabolic, pointed, circular segmental, semicircular round), displays the calculated thrust line, and checks simplified abutment sliding, overturning, and rigid-footing bearing contact. The footing reference distinguishes full compression, partial compression, and loss of contact, and includes a provisional settlement proxy. It does **not** yet simulate detailed wedge-face contact, mortar friction, block rotation, hinge formation, pier bending, deformable soil, or real-world engineering certification.
 
 ## Engine and physics
 
@@ -47,9 +47,17 @@ Controls:
 - **WASD**: move
 - **Mouse**: look around
 - **Space**: jump
-- **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier\n- **R**: rotate the selected block footprint by 90 degrees\n- **Left mouse**: place a block when the structural preview is green
-- **Right mouse**: remove a placed block
-- **F5 / F9**: save / load the settlement blueprint (including arches and pier settings)
+- **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier
+- **R**: rotate the selected block footprint by 90 degrees
+- **T**: cycle sandstone, limestone, granite, and brick
+- **A**: toggle arch construction mode
+- **P**: cycle parabolic, pointed, segmental, and semicircular round arch profiles
+- **= / -**: increase / decrease arch span (6–18 m)
+- **[ / ]**: decrease / increase arch rise (except fixed-rise semicircular round)
+- **, / .**: narrow / widen the abutment piers
+- **Left mouse**: place a block, or an arch while arch mode is active
+- **Right mouse**: remove a placed block or arch
+- **F5 / F9**: save / load the settlement blueprint, including arch profile and pier settings
 - **Escape**: release the mouse; click the window to capture it again
 
 ## Repository layout
@@ -73,7 +81,7 @@ MatrixFlow may later act as a deterministic compute/controller layer for large c
 
 ## CPU research factory
 
-The GitHub Actions research factory fans out eight independent CPU workers, saves JSON/Markdown outputs as Actions artifacts, and commits an aggregate report back to this branch. It uses no Copilot. See [Research Factory documentation](docs/RESEARCH_FACTORY.md) and the latest report in research/LATEST.md after the first run completes.
+The GitHub Actions research factory fans out ten independent CPU workers (up to eight concurrently), saves JSON/Markdown outputs as Actions artifacts, and commits aggregate reports back to this branch. It uses no Copilot or external AI coding agent: each worker runs checked-in deterministic research code. The latest completed report is [research run #142](research/runs/run-0142-attempt-1/SUMMARY.md). See [Research Factory documentation](docs/RESEARCH_FACTORY.md).
 
 ## Development sequence
 
@@ -97,4 +105,4 @@ The GitHub Actions research factory fans out eight independent CPU workers, save
 
 ## Current limitations
 
-The initial solver assumes a block can transfer its vertical load to one directly aligned block beneath it. It does not distribute loads across adjacent blocks. This limitation is intentional and documented so the prototype can be tested before introducing more complex contact mechanics.
+The current reference solver supports grid-aligned multi-support vertical load sharing and a compression-only bearing plane for eccentric vertical loading. The arch thrust-line solver uses a three-hinged crown equilibrium approximation, not a full joint-contact analysis. The footing model is a rigid rectangular-footing approximation with full/partial/no-contact states and provisional soil inputs. Detailed frictional voussoir contact, nonlinear rocking, shear, lateral loading, deformable soil, and settlement over time are still future work.
