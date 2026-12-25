@@ -64,3 +64,92 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge --quit-after 8
+
+
+  export-playable-build:
+    name: Export Windows and Linux playable builds
+    runs-on: ubuntu-latest
+    needs:
+      - structural-model-tests
+      - godot-project-check
+    steps:
+      - name: Check out Medieval Forge
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 stable editor
+        run: |
+          curl -L --fail --retry 3 \
+            -o /tmp/godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+
+      - name: Install matching Windows and Linux export templates
+        run: |
+          curl -L --fail --retry 3 \
+            -o /tmp/godot-export-templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          template_dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$template_dir"
+          unzip -j -o /tmp/godot-export-templates.tpz \
+            "templates/windows_release_x86_64.exe" \
+            "templates/linux_release.x86_64" \
+            -d "$template_dir"
+          printf "4.8.stable\n" > "$template_dir/version.txt"
+
+      - name: Import project resources
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --editor --path projects/medieval-forge --quit
+
+      - name: Export Windows release
+        run: |
+          mkdir -p projects/medieval-forge/build
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --export-release "Windows Desktop" build/MedievalForge.exe
+
+      - name: Export Linux release
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --export-release "Linux/X11" build/MedievalForge.x86_64
+          chmod +x projects/medieval-forge/build/MedievalForge.x86_64
+
+      - name: Write build instructions
+        working-directory: projects/medieval-forge/build
+        run: |
+          cat > README.txt <<'EOF'
+          Medieval Forge playable prototype
+
+          Windows:
+            Run MedievalForge.exe
+
+          Linux x86_64:
+            chmod +x MedievalForge.x86_64
+            ./MedievalForge.x86_64
+
+          Controls:
+            WASD - move
+            Mouse - look
+            Space - jump
+            1-4 - select stone size
+            R - rotate selected block footprint
+            Left mouse - place a structurally valid block
+            Right mouse - remove a placed block
+            F5 - save settlement blueprint
+            F9 - load settlement blueprint
+            Escape - release mouse
+
+          This is an early prototype. The structural solver is a simplified
+          gameplay model, not certification for real-world structures.
+          EOF
+
+      - name: Upload playable game builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: Medieval-Forge-playable-\${{ github.sha }}
+          path: projects/medieval-forge/build/
+          if-no-files-found: error
+          retention-days: 30
