@@ -48,6 +48,11 @@
       "id": "arch_profile_sweep",
       "role": "Comparative medieval architecture",
       "objective": "Compare parabolic, pointed, circular segmental and semicircular round arch profiles under uniform and off-centre vertical loading."
+    },
+    {
+      "id": "foundation_bearing_sweep",
+      "role": "Geotechnical mechanics",
+      "objective": "Sweep footing width, depth, vertical load, eccentricity and provisional soil pressure limits; classify full/partial/no contact and estimated settlement."
     }
   ],
   "next_work_queue": [
@@ -73,6 +78,9 @@
   ],
   "completed_work": [
     "Implemented four selectable arch centreline profiles in the Python and GDScript models.",
-    "Added a parallel CPU worker sweeping 270 arch-profile, geometry and loading cases."
+    "Added a parallel CPU worker sweeping 270 arch-profile, geometry and loading cases.",
+    "Added full/partial/no-contact footing bearing checks with a provisional settlement proxy.",
+    "Integrated footing bearing capacity into the arch abutment stability check.",
+    "Added a 630-case CPU footing eccentricity and bearing-capacity sweep."
   ]
 }
