@@ -42,6 +42,24 @@ class Block:
             raise ValueError("dimensions_cells must contain three positive integers")
 
 
+@dataclass(frozen=True)
+class LateralMasonryCourse:
+    """One centred course in a vertical masonry column with optional lateral loads."""
+
+    height_m: float
+    width_m: float
+    depth_m: float
+    weight_n: float
+    lateral_force_x_n: float = 0.0
+    lateral_force_z_n: float = 0.0
+    load_height_m: float | None = None
+    applied_moment_x_nm: float = 0.0
+    applied_moment_z_nm: float = 0.0
+    vertical_load_n: float = 0.0
+    vertical_eccentricity_x_m: float = 0.0
+    vertical_eccentricity_z_m: float = 0.0
+
+
 def _bearing_pressure(
     force_n: float,
     resultant_x_m: float,
@@ -398,6 +416,175 @@ def evaluate_rigid_block_stability(
             "Quasi-static rigid-block threshold using a linear biaxial rocking "
             "interaction and Coulomb sliding; no inertia, impact, restitution, "
             "cyclic rocking or displacement integration."
+        ),
+    }
+
+
+def evaluate_lateral_masonry_column(
+    courses: Iterable[LateralMasonryCourse],
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+) -> dict[str, Any]:
+    """Accumulate lateral forces and overturning moments through a centred course stack.
+
+    Courses are ordered bottom-to-top. At each interface, all loads from courses
+    above that interface are accumulated at their correct vertical lever arms.
+    The same total shear reaches the lower footing; its overturning moment uses
+    the full load height from ground. Each interface is checked independently
+    with the biaxial combined-contact law.
+    """
+    course_list = list(courses)
+    if len(course_list) < 2:
+        raise ValueError("lateral masonry column requires at least two courses")
+    if friction_coefficient < 0.0 or cohesion_pa < 0.0 or compressive_strength_pa <= 0.0:
+        raise ValueError("lateral masonry column material parameters are invalid")
+
+    for index, course in enumerate(course_list):
+        values = (
+            course.height_m, course.width_m, course.depth_m, course.weight_n,
+            course.lateral_force_x_n, course.lateral_force_z_n,
+            course.applied_moment_x_nm, course.applied_moment_z_nm,
+            course.vertical_load_n, course.vertical_eccentricity_x_m,
+            course.vertical_eccentricity_z_m,
+        )
+        if not all(value == value and abs(value) != float("inf") for value in values):
+            raise ValueError(f"course {index} contains non-finite loads or geometry")
+        if min(course.height_m, course.width_m, course.depth_m, course.weight_n) <= 0.0:
+            raise ValueError(f"course {index} geometry and weight must be positive")
+        if course.vertical_load_n < 0.0:
+            raise ValueError(f"course {index} vertical load must be non-negative")
+        load_height = (
+            course.height_m * 0.5
+            if course.load_height_m is None else course.load_height_m
+        )
+        if not 0.0 <= load_height <= course.height_m:
+            raise ValueError(f"course {index} lateral load height must lie within the course")
+
+    joint_results = []
+    for lower_index in range(len(course_list) - 1):
+        above = course_list[lower_index + 1:]
+        normal_force = 0.0
+        shear_x = 0.0
+        shear_z = 0.0
+        moment_x = 0.0
+        moment_z = 0.0
+        height_above_joint = 0.0
+        for course in above:
+            load_height = (
+                course.height_m * 0.5
+                if course.load_height_m is None else course.load_height_m
+            )
+            lever_arm = height_above_joint + load_height
+            normal_force += course.weight_n + course.vertical_load_n
+            shear_x += course.lateral_force_x_n
+            shear_z += course.lateral_force_z_n
+            moment_x += (
+                course.applied_moment_x_nm
+                - course.lateral_force_z_n * lever_arm
+                - course.vertical_load_n * course.vertical_eccentricity_z_m
+            )
+            moment_z += (
+                course.applied_moment_z_nm
+                + course.lateral_force_x_n * lever_arm
+                + course.vertical_load_n * course.vertical_eccentricity_x_m
+            )
+            height_above_joint += course.height_m
+
+        lower = course_list[lower_index]
+        upper = course_list[lower_index + 1]
+        width = min(lower.width_m, upper.width_m)
+        depth = min(lower.depth_m, upper.depth_m)
+        contact = evaluate_combined_contact(
+            normal_force_n=normal_force,
+            shear_x_n=shear_x,
+            shear_z_n=shear_z,
+            moment_x_nm=moment_x,
+            moment_z_nm=moment_z,
+            width_m=width,
+            depth_m=depth,
+            friction_coefficient=friction_coefficient,
+            cohesion_pa=cohesion_pa,
+            compressive_strength_pa=compressive_strength_pa,
+        )
+        joint_results.append({
+            "lower_course_index": lower_index,
+            "upper_course_index": lower_index + 1,
+            "normal_force_n": normal_force,
+            "shear_x_n": shear_x,
+            "shear_z_n": shear_z,
+            "moment_x_nm": moment_x,
+            "moment_z_nm": moment_z,
+            "joint_width_m": width,
+            "joint_depth_m": depth,
+            "contact": contact,
+            "stable": bool(contact["stable"]),
+        })
+
+    total_normal = 0.0
+    total_shear_x = 0.0
+    total_shear_z = 0.0
+    base_moment_x = 0.0
+    base_moment_z = 0.0
+    height_above_ground = 0.0
+    for course in course_list:
+        load_height = (
+            course.height_m * 0.5
+            if course.load_height_m is None else course.load_height_m
+        )
+        absolute_load_height = height_above_ground + load_height
+        total_normal += course.weight_n + course.vertical_load_n
+        total_shear_x += course.lateral_force_x_n
+        total_shear_z += course.lateral_force_z_n
+        base_moment_x += (
+            course.applied_moment_x_nm
+            - course.lateral_force_z_n * absolute_load_height
+            - course.vertical_load_n * course.vertical_eccentricity_z_m
+        )
+        base_moment_z += (
+            course.applied_moment_z_nm
+            + course.lateral_force_x_n * absolute_load_height
+            + course.vertical_load_n * course.vertical_eccentricity_x_m
+        )
+        height_above_ground += course.height_m
+
+    footing = evaluate_combined_contact(
+        normal_force_n=total_normal,
+        shear_x_n=total_shear_x,
+        shear_z_n=total_shear_z,
+        moment_x_nm=base_moment_x,
+        moment_z_nm=base_moment_z,
+        width_m=course_list[0].width_m,
+        depth_m=course_list[0].depth_m,
+        friction_coefficient=friction_coefficient,
+        cohesion_pa=cohesion_pa,
+        compressive_strength_pa=compressive_strength_pa,
+    )
+    return {
+        "course_count": len(course_list),
+        "joint_count": len(joint_results),
+        "joint_results": joint_results,
+        "total_vertical_reaction_n": total_normal,
+        "total_lateral_force_x_n": total_shear_x,
+        "total_lateral_force_z_n": total_shear_z,
+        "base_overturning_moment_x_nm": base_moment_x,
+        "base_overturning_moment_z_nm": base_moment_z,
+        "footing_contact": footing,
+        "all_horizontal_forces_conserved": all(
+            item["shear_x_n"] == total_shear_x
+            and item["shear_z_n"] == total_shear_z
+            for item in joint_results
+        ),
+        "stable_joint_count": sum(bool(item["stable"]) for item in joint_results),
+        "failed_joint_count": sum(not bool(item["stable"]) for item in joint_results),
+        "stable": (
+            all(bool(item["stable"]) for item in joint_results)
+            and bool(footing["stable"])
+        ),
+        "scope": (
+            "Centred vertical course stack with horizontal loads and rigid "
+            "biaxial interfaces; no lateral side contacts, block rotation, "
+            "rocking dynamics or nonlinear partial-contact redistribution."
         ),
     }
 
