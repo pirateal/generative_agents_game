@@ -4,6 +4,7 @@ from factory.worker import (
     WORKERS,
     cpu_scale_benchmark,
     load_path_scaling,
+    multi_contact_load_sharing,
     masonry_contact_topology,
     material_sensitivity,
     world_chunking,
@@ -12,13 +13,20 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_five_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 5)
+        self.assertEqual(len(WORKERS), 6)
         self.assertEqual(len(set(WORKERS)), 5)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
         self.assertTrue(result["all_loads_conserved"])
         self.assertEqual(result["cases"], 40)
+
+    def test_multi_contact_load_sweep_conserves_reactions(self):
+        result = multi_contact_load_sharing()
+        self.assertEqual(result["cases"], 9)
+        self.assertTrue(result["all_force_conserved"])
+        self.assertTrue(result["all_support_counts_match"])
+        self.assertTrue(all(row["cap_stable"] for row in result["results"]))
 
     def test_material_sweep_has_expected_combinations(self):
         result = material_sensitivity()
