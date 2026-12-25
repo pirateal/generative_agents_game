@@ -1,0 +1,48 @@
+{
+  "generated_utc": "2026-12-25T08:09:44.360554+00:00",
+  "git_sha": "0b3973a299f653f74cc8d376472802311be38949",
+  "github_run_id": "51752852971",
+  "interpretation": "Provides a local baseline for data structures and bookkeeping. Wall-clock values vary with hosted runner load and are not a frame-rate claim.",
+  "results": [
+    {
+      "all_stable": true,
+      "blocks": 100,
+      "elapsed_ms": 0.9901389999988908,
+      "stable_count": 100
+    },
+    {
+      "all_stable": true,
+      "blocks": 500,
+      "elapsed_ms": 1.9896599999995601,
+      "stable_count": 500
+    },
+    {
+      "all_stable": true,
+      "blocks": 1000,
+      "elapsed_ms": 4.3604409999993266,
+      "stable_count": 1000
+    },
+    {
+      "all_stable": true,
+      "blocks": 2500,
+      "elapsed_ms": 14.565208000000496,
+      "stable_count": 2500
+    },
+    {
+      "all_stable": true,
+      "blocks": 5000,
+      "elapsed_ms": 23.57277700000182,
+      "stable_count": 5000
+    },
+    {
+      "all_stable": true,
+      "blocks": 10000,
+      "elapsed_ms": 46.397396999999785,
+      "stable_count": 10000
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Python reference solver on independent ground-supported blocks.",
+  "title": "CPU structural reference scaling",
+  "worker": "cpu_scale_benchmark"
+}
