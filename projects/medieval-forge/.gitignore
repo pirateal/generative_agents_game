@@ -4,7 +4,6 @@
 
 # Local exports and editor state
 export.cfg
-export_presets.cfg
 *.translation
 
 # Operating systems / editors
@@ -12,3 +11,6 @@ export_presets.cfg
 Thumbs.db
 .vscode/
 .idea/
+
+# Local game exports
+build/
