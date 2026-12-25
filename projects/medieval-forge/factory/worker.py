@@ -346,9 +346,9 @@ def arch_thrust_sweep() -> dict[str, Any]:
     abutment_widths = (1.0, 2.0, 3.0, 4.0)
     load_cases = (
         ("uniform_self_weight", None),
-        ("quarter_left", (0.25, 500.0)),
-        ("crown_load", (0.50, 1000.0)),
-        ("quarter_right", (0.75, 500.0)),
+        ("quarter_left", (0.25, 0.25)),
+        ("crown_load", (0.50, 0.50)),
+        ("quarter_right", (0.75, 0.25)),
     )
     rows = []
     for span in spans:
@@ -356,11 +356,18 @@ def arch_thrust_sweep() -> dict[str, Any]:
             for thickness in ring_thicknesses:
                 for load_name, load_case in load_cases:
                     count = 20
-                    weights = [1000.0 / count] * count
+                    depth_m = 1.0
+                    density_kg_m3 = 2200.0
+                    segment_mass_kg = (span / count) * thickness * depth_m * density_kg_m3
+                    segment_weight_n = segment_mass_kg * 9.80665
+                    weights = [segment_weight_n] * count
+                    total_arch_weight_n = sum(weights)
                     extra_loads = []
                     if load_case is not None:
-                        fraction, force = load_case
-                        extra_loads = [ArchPointLoad(span * fraction, force)]
+                        fraction, load_fraction = load_case
+                        extra_loads = [
+                            ArchPointLoad(span * fraction, total_arch_weight_n * load_fraction)
+                        ]
                     result = evaluate_parabolic_arch(
                         span_m=span,
                         rise_m=span * ratio,
