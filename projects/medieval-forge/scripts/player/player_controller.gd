@@ -46,6 +46,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F:
+			_throw_physics_test_stone()
+
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -70,3 +74,37 @@ func _physics_process(delta: float) -> void:
 	velocity.x = world_direction.x * move_speed
 	velocity.z = world_direction.z * move_speed
 	move_and_slide()
+
+
+
+func _throw_physics_test_stone() -> void:
+	if camera == null:
+		return
+	var stone := RigidBody3D.new()
+	stone.name = "ThrownPhysicsTestStone"
+	stone.mass = 80.0
+	stone.continuous_cd = true
+
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.42
+	sphere.height = 0.84
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = sphere
+	var stone_material := StandardMaterial3D.new()
+	stone_material.albedo_color = Color(0.30, 0.34, 0.36)
+	stone_material.roughness = 0.88
+	mesh_instance.material_override = stone_material
+	stone.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	var sphere_shape := SphereShape3D.new()
+	sphere_shape.radius = 0.42
+	collision.shape = sphere_shape
+	stone.add_child(collision)
+
+	get_tree().current_scene.add_child(stone)
+	var forward: Vector3 = -camera.global_basis.z
+	stone.global_position = camera.global_position + forward * 1.8
+	stone.apply_central_impulse(forward * stone.mass * 16.0)
+	var lifetime := get_tree().create_timer(20.0)
+	lifetime.timeout.connect(stone.queue_free)
