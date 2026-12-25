@@ -119,6 +119,24 @@ model does not yet derive compatible normal/shear/moment resultants for every
 voussoir interface, and block rotation, hinge formation and kinematic
 compatibility remain future work.
 
+## Multi-course lateral masonry column
+
+The column solver accepts a bottom-to-top set of centred courses. Each course may
+carry its own horizontal forces in both axes, a point-load height, applied couples,
+and eccentric vertical load. For each interface, the solver accumulates only the
+loads above that interface and applies their vertical lever arms. At the lower
+footing it accumulates the same external forces over the full height from ground.
+Every interface and the footing are checked with the biaxial combined-contact law.
+
+This matters when a force is introduced at a middle course: the shear through the
+upper joint is different from the shear through lower joints and the footing.
+The Python and Godot models include a three-course test with loads on two different
+levels. The research factory covers 1,944 two-, three- and four-course layouts
+and checks 3,888 joint interfaces.
+
+The model assumes centred courses and does not redistribute forces through
+side-to-side contacts, rotate blocks, or solve dynamic collapse.
+
 ## Rigid-block rocking threshold
 
 A single rectangular block can now be checked for quasi-static sliding and rocking
