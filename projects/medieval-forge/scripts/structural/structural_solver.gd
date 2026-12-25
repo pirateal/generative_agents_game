@@ -259,6 +259,152 @@ static func evaluate_rigid_block_stability(
 	}
 
 
+static func evaluate_lateral_masonry_column(
+	courses: Array[Dictionary],
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0,
+	compressive_strength_pa: float = 20000000.0
+) -> Dictionary:
+	if courses.size() < 2:
+		return {"error": "Lateral masonry column requires at least two courses."}
+	if friction_coefficient < 0.0 or cohesion_pa < 0.0 or compressive_strength_pa <= 0.0:
+		return {"error": "Lateral masonry column material parameters are invalid."}
+
+	for index in range(courses.size()):
+		var course: Dictionary = courses[index]
+		var height: float = float(course.get("height_m", 0.0))
+		var width: float = float(course.get("width_m", 0.0))
+		var depth: float = float(course.get("depth_m", 0.0))
+		var weight: float = float(course.get("weight_n", 0.0))
+		var load_height: float = float(course.get("load_height_m", height * 0.5))
+		if minf(height, width, depth, weight) <= 0.0:
+			return {"error": "Course %d geometry and weight must be positive." % index}
+		if load_height < 0.0 or load_height > height:
+			return {"error": "Course %d lateral load height must lie within the course." % index}
+		if float(course.get("vertical_load_n", 0.0)) < 0.0:
+			return {"error": "Course %d vertical load must be non-negative." % index}
+
+	var joint_results: Array[Dictionary] = []
+	for lower_index in range(courses.size() - 1):
+		var normal_force: float = 0.0
+		var shear_x: float = 0.0
+		var shear_z: float = 0.0
+		var moment_x: float = 0.0
+		var moment_z: float = 0.0
+		var height_above_joint: float = 0.0
+		for upper_index in range(lower_index + 1, courses.size()):
+			var upper: Dictionary = courses[upper_index]
+			var course_height: float = float(upper["height_m"])
+			var load_height: float = float(upper.get("load_height_m", course_height * 0.5))
+			var lever_arm: float = height_above_joint + load_height
+			var vertical_load: float = float(upper.get("vertical_load_n", 0.0))
+			var force_x: float = float(upper.get("lateral_force_x_n", 0.0))
+			var force_z: float = float(upper.get("lateral_force_z_n", 0.0))
+			normal_force += float(upper["weight_n"]) + vertical_load
+			shear_x += force_x
+			shear_z += force_z
+			moment_x += (
+				float(upper.get("applied_moment_x_nm", 0.0))
+				- force_z * lever_arm
+				- vertical_load * float(upper.get("vertical_eccentricity_z_m", 0.0))
+			)
+			moment_z += (
+				float(upper.get("applied_moment_z_nm", 0.0))
+				+ force_x * lever_arm
+				+ vertical_load * float(upper.get("vertical_eccentricity_x_m", 0.0))
+			)
+			height_above_joint += course_height
+
+		var lower: Dictionary = courses[lower_index]
+		var upper: Dictionary = courses[lower_index + 1]
+		var joint_width: float = minf(float(lower["width_m"]), float(upper["width_m"]))
+		var joint_depth: float = minf(float(lower["depth_m"]), float(upper["depth_m"]))
+		var contact: Dictionary = evaluate_combined_contact(
+			normal_force, shear_x, shear_z, moment_x, moment_z,
+			joint_width, joint_depth,
+			friction_coefficient, cohesion_pa, compressive_strength_pa
+		)
+		if contact.has("error"):
+			return contact
+		joint_results.append({
+			"lower_course_index": lower_index,
+			"upper_course_index": lower_index + 1,
+			"normal_force_n": normal_force,
+			"shear_x_n": shear_x,
+			"shear_z_n": shear_z,
+			"moment_x_nm": moment_x,
+			"moment_z_nm": moment_z,
+			"joint_width_m": joint_width,
+			"joint_depth_m": joint_depth,
+			"contact": contact,
+			"stable": bool(contact["stable"])
+		})
+
+	var total_normal: float = 0.0
+	var total_shear_x: float = 0.0
+	var total_shear_z: float = 0.0
+	var base_moment_x: float = 0.0
+	var base_moment_z: float = 0.0
+	var height_above_ground: float = 0.0
+	for course in courses:
+		var course_height: float = float(course["height_m"])
+		var load_height: float = float(course.get("load_height_m", course_height * 0.5))
+		var absolute_load_height: float = height_above_ground + load_height
+		var vertical_load: float = float(course.get("vertical_load_n", 0.0))
+		var force_x: float = float(course.get("lateral_force_x_n", 0.0))
+		var force_z: float = float(course.get("lateral_force_z_n", 0.0))
+		total_normal += float(course["weight_n"]) + vertical_load
+		total_shear_x += force_x
+		total_shear_z += force_z
+		base_moment_x += (
+			float(course.get("applied_moment_x_nm", 0.0))
+			- force_z * absolute_load_height
+			- vertical_load * float(course.get("vertical_eccentricity_z_m", 0.0))
+		)
+		base_moment_z += (
+			float(course.get("applied_moment_z_nm", 0.0))
+			+ force_x * absolute_load_height
+			+ vertical_load * float(course.get("vertical_eccentricity_x_m", 0.0))
+		)
+		height_above_ground += course_height
+
+	var bottom: Dictionary = courses[0]
+	var footing: Dictionary = evaluate_combined_contact(
+		total_normal, total_shear_x, total_shear_z, base_moment_x, base_moment_z,
+		float(bottom["width_m"]), float(bottom["depth_m"]),
+		friction_coefficient, cohesion_pa, compressive_strength_pa
+	)
+	if footing.has("error"):
+		return footing
+
+	var stable_joint_count: int = 0
+	var horizontal_conserved: bool = true
+	for joint in joint_results:
+		if bool(joint["stable"]):
+			stable_joint_count += 1
+		if (
+			not is_equal_approx(float(joint["shear_x_n"]), total_shear_x)
+			or not is_equal_approx(float(joint["shear_z_n"]), total_shear_z)
+		):
+			horizontal_conserved = false
+	return {
+		"course_count": courses.size(),
+		"joint_count": joint_results.size(),
+		"joint_results": joint_results,
+		"total_vertical_reaction_n": total_normal,
+		"total_lateral_force_x_n": total_shear_x,
+		"total_lateral_force_z_n": total_shear_z,
+		"base_overturning_moment_x_nm": base_moment_x,
+		"base_overturning_moment_z_nm": base_moment_z,
+		"footing_contact": footing,
+		"all_horizontal_forces_conserved": horizontal_conserved,
+		"stable_joint_count": stable_joint_count,
+		"failed_joint_count": joint_results.size() - stable_joint_count,
+		"stable": stable_joint_count == joint_results.size() and bool(footing["stable"]),
+		"scope": "Centred vertical course stack with horizontal loads and rigid biaxial interfaces; no lateral side contacts, block rotation, rocking dynamics or nonlinear partial-contact redistribution."
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}
