@@ -86,5 +86,8 @@ This initial model excludes:
 - buttress, pier and foundation deformation;
 - lateral loads, impact, and dynamic collapse.
 
-The next step is an interactive arch-building mode with individually placeable
-wedge-shaped voussoirs, abutment thrust indicators, and buttress reactions.
+The current game prototype can place a 10 m parabolic arch made from 20 individually
+meshed voussoirs and two abutment piers by toggling arch mode with **A** and clicking
+a clear ground location. The calculated horizontal abutment thrust is printed to the
+Godot output. Future work should add live thrust indicators, configurable dimensions,
+reinforced buttresses, and direct support-capacity checks.
