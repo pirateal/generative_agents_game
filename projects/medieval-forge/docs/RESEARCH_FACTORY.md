@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out five independent workers, with up to five concurrent
+The workflow fans out six independent workers, with up to five concurrent
 GitHub-hosted CPU jobs:
 
 | Worker | Responsibility | Output |
@@ -75,16 +75,15 @@ the compute farm; the repository is the persistent source and evidence store.
 
 After this foundation, delegate these work streams in order:
 
-1. Multi-contact masonry load distribution and force conservation.
-2. Eccentricity, friction, sliding, overturning, and wall stability.
-3. Voussoir arches, vaults, buttresses, and abutment reactions.
-4. Timber beams, scaffolds, cranes, and temporary works.
-5. Terrain, soil bearing, water, weather, erosion, and fire.
-6. Construction logistics, quarrying, carts, stockpiles, and labour.
-7. NPC schedules, needs, memory, jobs, economy, and reputation.
-8. Siege engines, impact, gates, wall damage, and repair.
-9. Large-world CPU performance and MatrixFlow compute experiments.
-10. Multiplayer authority, deterministic replication, and save compatibility.
+1. Eccentricity, friction, sliding, overturning, and wall stability.
+2. Voussoir arches, vaults, buttresses, and abutment reactions.
+3. Timber beams, scaffolds, cranes, and temporary works.
+4. Terrain, soil bearing, water, weather, erosion, and fire.
+5. Construction logistics, quarrying, carts, stockpiles, and labour.
+6. NPC schedules, needs, memory, jobs, economy, and reputation.
+7. Siege engines, impact, gates, wall damage, and repair.
+8. Large-world CPU performance and MatrixFlow compute experiments.
+9. Multiplayer authority, deterministic replication, and save compatibility.
 
 The next code-generation phase should be driven by these testable work packages,
 not by asking one monolithic agent to build the entire game in a single pass.
