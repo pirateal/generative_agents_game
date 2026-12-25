@@ -69,6 +69,8 @@ func _input(event: InputEvent) -> void:
 				_set_selected_dimensions(Vector3i(3, 1, 1))
 			KEY_4:
 				_set_selected_dimensions(Vector3i(1, 2, 1))
+			KEY_5:
+				_set_selected_dimensions(Vector3i(4, 1, 4))
 			KEY_R:
 				_set_selected_dimensions(Vector3i(
 					_selected_dimensions.z,
