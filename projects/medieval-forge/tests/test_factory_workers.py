@@ -3,6 +3,7 @@ import unittest
 from factory.worker import (
     WORKERS,
     cpu_scale_benchmark,
+    eccentricity_middle_third_sweep,
     load_path_scaling,
     multi_contact_load_sharing,
     masonry_contact_topology,
@@ -13,13 +14,21 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_five_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 6)
-        self.assertEqual(len(set(WORKERS)), 6)
+        self.assertEqual(len(WORKERS), 7)
+        self.assertEqual(len(set(WORKERS)), 7)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
         self.assertTrue(result["all_loads_conserved"])
         self.assertEqual(result["cases"], 40)
+
+    def test_eccentricity_sweep_matches_middle_third_boundary(self):
+        result = eccentricity_middle_third_sweep()
+        self.assertEqual(result["cases"], 7)
+        self.assertTrue(result["all_classifications_match"])
+        self.assertTrue(all(
+            row["classification_matches_kern"] for row in result["results"]
+        ))
 
     def test_multi_contact_load_sweep_conserves_reactions(self):
         result = multi_contact_load_sharing()
