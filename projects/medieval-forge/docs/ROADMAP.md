@@ -8,7 +8,7 @@
 - [x] Convert structurally failed blocks to physics debris.
 - [x] CPU-only reference-model tests and GitHub Actions validation.
 - [ ] Open the project in Godot 4.8 and confirm import/runtime behaviour.
-- [ ] Add a construction ghost preview and remove-block tool.
+- [x] Add a structural placement ghost preview and masonry size/rotation controls.\n- [ ] Add a remove-block tool and repair mode.
 
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
