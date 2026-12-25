@@ -11,6 +11,11 @@ var _selected_dimensions: Vector3i = Vector3i.ONE
 var _preview_dimensions: Vector3i = Vector3i.ZERO
 var _preview: MeshInstance3D
 var _preview_material: StandardMaterial3D
+var _structure_revision: int = 0
+var _preview_cache_revision: int = -1
+var _preview_cache_cell: Vector3i = Vector3i(-999999, -999999, -999999)
+var _preview_cache_dimensions: Vector3i = Vector3i.ZERO
+var _preview_cache_value: bool = false
 
 
 func _ready() -> void:
@@ -67,6 +72,7 @@ func _create_preview() -> void:
 
 func _set_selected_dimensions(dimensions: Vector3i) -> void:
 	_selected_dimensions = dimensions
+	_preview_cache_revision = -1
 	_update_preview_mesh()
 
 
@@ -131,6 +137,22 @@ func _update_preview() -> void:
 
 
 func _candidate_is_stable(cell: Vector3i) -> bool:
+	if (
+		_preview_cache_revision == _structure_revision
+		and _preview_cache_cell == cell
+		and _preview_cache_dimensions == _selected_dimensions
+	):
+		return _preview_cache_value
+
+	var valid := _evaluate_candidate(cell)
+	_preview_cache_revision = _structure_revision
+	_preview_cache_cell = cell
+	_preview_cache_dimensions = _selected_dimensions
+	_preview_cache_value = valid
+	return valid
+
+
+func _evaluate_candidate(cell: Vector3i) -> bool:
 	if not _volume_is_clear(cell, _selected_dimensions):
 		return false
 
@@ -189,6 +211,8 @@ func _try_place_block() -> void:
 	block.configure(block_id, cell, "sandstone", _selected_dimensions)
 	get_tree().current_scene.add_child(block)
 	_blocks[block_id] = block
+	_structure_revision += 1
+	_preview_cache_revision = -1
 	_recalculate_structure()
 
 
@@ -219,3 +243,5 @@ func _recalculate_structure() -> void:
 				var failed_block: StoneBlock = _blocks[block_id]
 				_blocks.erase(block_id)
 				failed_block.spawn_debris()
+				_structure_revision += 1
+				_preview_cache_revision = -1
