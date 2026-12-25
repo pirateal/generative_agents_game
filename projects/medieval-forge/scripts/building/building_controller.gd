@@ -131,7 +131,7 @@ func _create_preview() -> void:
 	_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_preview_material.albedo_color = Color(0.2, 0.9, 0.35, 0.38)
 	_preview.material_override = _preview_material
-	get_tree().current_scene.add_child(_preview)
+	get_tree().current_scene.call_deferred("add_child", _preview)
 	_preview.visible = false
 	_update_preview_mesh()
 
