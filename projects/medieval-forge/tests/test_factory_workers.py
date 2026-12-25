@@ -10,6 +10,7 @@ from factory.worker import (
     masonry_stack_sweep,
     adjacent_column_lintel_sweep,
     combined_contact_sweep,
+    two_block_lateral_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -22,8 +23,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_eleven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 14)
-        self.assertEqual(len(set(WORKERS)), 14)
+        self.assertEqual(len(WORKERS), 15)
+        self.assertEqual(len(set(WORKERS)), 15)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -71,6 +72,26 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["unstable_stack_count"], 0)
         self.assertGreater(result["sliding_failures"], 0)
         self.assertGreater(result["compression_failures"], 0)
+
+    def test_two_block_lateral_sweep_tracks_load_to_footing(self):
+        result = two_block_lateral_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 9720)
+        self.assertTrue(result["all_horizontal_and_vertical_forces_conserved"])
+        self.assertEqual(
+            sum(value for key, value in result["contact_state_counts"].items() if key.startswith("interface_")),
+            result["cases"],
+        )
+        self.assertEqual(
+            sum(value for key, value in result["contact_state_counts"].items() if key.startswith("footing_")),
+            result["cases"],
+        )
+        self.assertGreater(result["interface_sliding_failures"], 0)
+        self.assertGreater(result["footing_sliding_failures"], 0)
+        self.assertGreater(result["interface_bearing_failures"], 0)
+        self.assertGreater(result["footing_bearing_failures"], 0)
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
 
     def test_combined_contact_sweep_covers_biaxial_load_cases(self):
         result = combined_contact_sweep()
