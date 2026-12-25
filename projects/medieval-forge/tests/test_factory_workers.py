@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from factory.worker import (
@@ -52,6 +53,7 @@ class ResearchFactoryTests(unittest.TestCase):
 
     def test_joint_contact_sweep_covers_friction_and_contact_states(self):
         result = joint_contact_sweep()
+        json.dumps(result, allow_nan=False)
         self.assertEqual(result["cases"], 2160)
         self.assertEqual(set(result["by_contact_state"]), {
             "full_compression", "partial_compression", "no_static_contact", "open"
