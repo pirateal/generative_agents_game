@@ -1,99 +1,86 @@
 # Structural Physics Model
 
-## Why the game needs two physics layers
-
-A rigid-body engine handles object motion, collisions, projectiles, and falling debris.
-It is not, by itself, a complete model of masonry architecture.
+## Simulation layers
 
 Medieval Forge separates:
-1. **Rigid-body physics:** player movement, collision, moving machinery, projectiles, and falling debris.
-2. **Structural analysis:** support paths, load sharing, bearing capacity, and failure.
-3. **World/building state:** stable blocks, materials, damage, and construction history.
+1. **Rigid-body physics:** movement, collisions, moving machinery, projectiles, and falling debris.
+2. **Structural analysis:** support paths, vertical load sharing, compression capacity, and bearing stability.
+3. **World/building state:** stable blocks, material properties, damage, and construction history.
 
-Stable construction is represented as static geometry plus structural data. When the
-structural model identifies a failure, failed pieces can be handed to Jolt as debris.
+Stable construction is stored as structural data and static collision geometry. Failed
+pieces can later be handed to Jolt as rigid-body debris.
 
 ## Current grid-aligned multi-contact model
 
-The CPU reference model and Godot solver use integer one-metre grid dimensions. A block
-stores an integer grid origin, integer width/height/depth, mass, compressive strength,
-bearing area, and a simplified joint-efficiency factor.
+Blocks occupy integer-metre rectangular footprints. Each block has a grid origin,
+integer width/height/depth, mass, compressive strength, configured bearing area, and
+a simplified joint-efficiency factor.
 
-A support is a block whose top face is at the upper block's bottom elevation and occupies
-one or more of the same horizontal grid cells. Each contact cell represents one square
-metre of nominal contact area.
+A support is a lower block whose top face meets the upper block's bottom face and
+covers the corresponding horizontal grid cell. Each contact cell represents one m².
 
-For each upper block, the solver counts how many footprint cells are supported by each
-lower block. It splits the upper block's accumulated vertical load among supporting
-blocks in proportion to their shared contact-cell count. The transferred load is
-conserved:
+For every block, the solver accumulates:
+- its own gravity load acting at its centre of mass;
+- vertical reactions from blocks above;
+- the first moments of those incoming vertical reactions.
 
-\[
-\sum_j R_j = L_{\mathrm{upper}}
-\]
-
-A block must have complete footprint coverage and all supports must themselves be stable.
-Its simplified compression check is:
+For a block with load \(W\), resultant position \((x_r,z_r)\), bearing-face centre
+\((x_c,z_c)\), width \(b\), and depth \(d\), define eccentricities:
 
 \[
-C_i = f_{c,i} \min(A_{b,i}, A_{c,i}) \eta_i
+e_x=x_r-x_c,\qquad e_z=z_r-z_c
 \]
 
-where \(f_c\) is compressive strength, \(A_b\) configured bearing area, \(A_c\) counted
-contact area, and \(\eta\) a joint-efficiency factor.
+The compression-only linear pressure plane is:
 
-The grid and contact areas are discretised. This is deterministic and testable, but it
-assumes uniform vertical pressure over the available contact cells.
+\[
+p(x,z)=\frac{W}{bd}
++\frac{12We_x}{bd\,b^2}(x-x_c)
++\frac{12We_z}{bd\,d^2}(z-z_c)
+\]
 
-## Explicit limitations
+The minimum and maximum edge pressures are computed over the rectangular bearing
+face. If the minimum pressure is negative, tension would be required to maintain
+full contact, so the block fails the middle-third/kern check.
 
-This is a vertical gravity-load model, not a finite-element solver or certified
-structural analysis. It does not yet model:
-- eccentricity and whether the resultant remains inside a support polygon;
-- lateral wind, siege, or earthquake loads;
-- shear, bending, tensile cracking, or frictional sliding;
-- overturning and progressive collapse dynamics;
-- arch thrust lines, voussoir rotation, vaults, or domes;
-- foundation settlement, soil bearing, scour, or groundwater;
-- non-grid-aligned faces and irregular rubble masonry;
-- time-dependent creep, freeze-thaw, mortar deterioration, or weathering.
+This is the rectangular kern condition for a linear pressure assumption. The
+solver integrates that pressure over each one-square-metre contact cell, including
+the within-cell pressure-centroid shift, then transfers each reaction and its
+first moments to the corresponding supporting block. This preserves vertical
+force and both horizontal first moments to floating-point precision in the
+grid-aligned model.
 
-Partial footprint coverage is marked unsupported and unstable. Load is still recorded at
-available supports so reactions remain traceable, but this is a static bookkeeping rule,
-not a simulation of the transient impact after a real collapse.
+A block also needs complete footprint support, stable supporting blocks, and
+sufficient simplified compressive capacity:
 
-## Planned structural milestones
+\[
+C_i=f_{c,i}\min(A_{b,i},A_{c,i})\eta_i
+\]
 
-### 1. Multi-contact load sharing
-The first grid-aligned form is implemented. Next refine reactions using centre of mass,
-eccentricity, pressure distribution, and contact polygons instead of simple area ratios.
+where \(A_b\) is configured bearing area, \(A_c\) is contact area, and \(\eta\)
+is the joint-efficiency factor.
 
-### 2. Eccentricity and rocking
-Track the resultant force on each bearing interface. If it leaves the supported contact
-region, reduce the effective bearing area and test rocking or tipping. For rectangular
-compression-only joints, compare against middle-third reference cases.
+## Important limitations
 
-### 3. Friction and mortar
-Separate normal compression, friction coefficient, cohesion, and mortar tensile
-resistance. Do not use one generic strength value for all failure modes.
+This is a deterministic gameplay approximation, not an engineering design tool or
+a general finite-element/contact solver. It currently excludes:
+- horizontal wind, siege, and earthquake forces;
+- frictional sliding and shear transfer;
+- bending deformation, deflection, and tensile cracking;
+- nonlinear contact redistribution after partial separation;
+- arch thrust lines, voussoir rotation, vaults, and domes;
+- deformable soil, foundation settlement, scour, and groundwater;
+- irregular/non-grid-aligned masonry and variable mortar joints;
+- time-dependent creep, freeze-thaw, and weathering.
 
-### 4. Arches and vaults
-Represent wedge-shaped voussoirs and contact normals. Test whether a compression thrust
-path remains inside the masonry ring. Track abutment thrust and buttress reaction.
+The pressure plane assumes a rigid rectangular bearing face and compression-only
+linear pressure distribution. It does not prove real masonry safety.
 
-### 5. Timber and scaffolding
-Use beam/truss elements for timber members, with axial, bending, and buckling checks.
-Scaffolding is temporary structure with its own supports and load limits.
+## Validation gates
 
-### 6. Damage and collapse
-Translate a failed region into connected debris clusters where practical. Keep the
-structural solver deterministic and let Jolt handle resulting rigid-body motion.
-
-## Validation requirements
-
-- CPU-only Python reference tests.
-- Godot-side GDScript tests on identical multi-support cases.
-- Force conservation and support-classification checks.
+- CPU reference tests for load, force, and first-moment conservation.
+- Godot-side tests against the same reference cases.
+- Eccentric load sweeps inside and outside the kern.
 - Sensitivity tests for material strength, bearing area, and joint quality.
-- Deterministic results for identical input assemblies.
-- Performance tests with hundreds, then thousands of construction pieces.
+- Deterministic results for identical assemblies.
+- Performance measurements with hundreds and thousands of blocks.
