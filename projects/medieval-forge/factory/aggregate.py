@@ -66,6 +66,19 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "arch_profile_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; vertical reactions conserved: "
+                f"**{data.get('all_vertical_reactions_conserved', False)}**; "
+                f"stable profile cases: {data.get('stable_case_count', 0)}; "
+                f"unstable profile cases: {data.get('unstable_case_count', 0)}"
+            )
+            for profile, values in data.get("by_profile", {}).items():
+                lines.append(
+                    f"- {profile}: {values.get('stable_cases', 0)} / "
+                    f"{values.get('cases', 0)} stable; mean thrust "
+                    f"{values.get('mean_thrust_n', 0.0):.2f} N"
+                )
         elif worker == "eccentricity_middle_third_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; middle-third classifications match: "
@@ -90,6 +103,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
         "eccentricity_middle_third_sweep", "arch_thrust_sweep",
+        "arch_profile_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
