@@ -3,6 +3,7 @@ import unittest
 from tools.arch_model import (
     ArchPointLoad,
     arch_profile_height,
+    evaluate_foundation_bearing,
     evaluate_abutment_stability,
     evaluate_parabolic_arch,
 )
@@ -104,6 +105,54 @@ class ArchModelTests(unittest.TestCase):
     def test_unknown_arch_profile_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported arch_profile"):
             evaluate_parabolic_arch(10.0, 3.0, 0.8, [50.0] * 10, arch_profile="unknown")
+
+    def test_foundation_full_compression_pressure_plane(self):
+        result = evaluate_foundation_bearing(
+            vertical_load_n=100_000.0, moment_nm=10_000.0,
+            width_m=2.0, depth_m=1.0,
+        )
+        self.assertEqual(result["contact_state"], "full_compression")
+        self.assertTrue(result["middle_third_ok"])
+        self.assertAlmostEqual(result["eccentricity_m"], 0.1)
+        self.assertAlmostEqual(result["minimum_pressure_pa"], 35_000.0)
+        self.assertAlmostEqual(result["maximum_pressure_pa"], 65_000.0)
+        self.assertTrue(result["stable"])
+
+    def test_foundation_partial_compression_uses_triangular_contact(self):
+        result = evaluate_foundation_bearing(
+            vertical_load_n=100_000.0, moment_nm=40_000.0,
+            width_m=2.0, depth_m=1.0,
+        )
+        self.assertEqual(result["contact_state"], "partial_compression")
+        self.assertFalse(result["middle_third_ok"])
+        self.assertAlmostEqual(result["minimum_pressure_pa"], 0.0)
+        self.assertAlmostEqual(result["contact_width_m"], 1.8)
+        self.assertAlmostEqual(result["maximum_pressure_pa"], 100_000.0 / 0.9)
+        self.assertTrue(result["stable"])
+
+    def test_foundation_resultant_outside_base_has_no_contact_equilibrium(self):
+        result = evaluate_foundation_bearing(
+            vertical_load_n=100_000.0, moment_nm=100_000.0,
+            width_m=2.0, depth_m=1.0,
+        )
+        self.assertEqual(result["contact_state"], "no_static_contact")
+        self.assertFalse(result["stable"])
+        self.assertIsNone(result["maximum_pressure_pa"])
+
+    def test_foundation_allowable_pressure_can_fail_central_load(self):
+        result = evaluate_foundation_bearing(
+            vertical_load_n=100_000.0, moment_nm=0.0,
+            width_m=2.0, depth_m=1.0,
+            allowable_bearing_pressure_pa=40_000.0,
+        )
+        self.assertFalse(result["bearing_capacity_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_foundation_settlement_estimate_responds_to_subgrade_modulus(self):
+        soft = evaluate_foundation_bearing(100_000.0, 0.0, 2.0, 1.0, subgrade_modulus_n_m3=25e6)
+        stiff = evaluate_foundation_bearing(100_000.0, 0.0, 2.0, 1.0, subgrade_modulus_n_m3=100e6)
+        self.assertAlmostEqual(soft["estimated_settlement_m"], 4.0 * stiff["estimated_settlement_m"])
+        self.assertGreater(soft["estimated_settlement_m"], 0.0)
 
     def test_invalid_span_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "span_m must be positive"):
