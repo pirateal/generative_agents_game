@@ -143,6 +143,28 @@ class StructuralModelTests(unittest.TestCase):
         self.assertTrue(result["cap"]["stable"])
         self.assertEqual(result["cap"]["support_ids"], ["pier"])
 
+    def test_large_ground_foundation_supports_several_independent_piers(self):
+        foundation = Block(
+            "foundation", (0, 0, 0), mass_kg=2200.0 * 16.0,
+            bearing_area_m2=0.92 * 16.0, dimensions_cells=(4, 1, 4),
+        )
+        piers = [
+            Block("pier_nw", (0, 1, 0), mass_kg=2200.0 * 2.0, dimensions_cells=(1, 2, 1)),
+            Block("pier_ne", (3, 1, 0), mass_kg=2200.0 * 2.0, dimensions_cells=(1, 2, 1)),
+            Block("pier_sw", (0, 1, 3), mass_kg=2200.0 * 2.0, dimensions_cells=(1, 2, 1)),
+            Block("pier_se", (3, 1, 3), mass_kg=2200.0 * 2.0, dimensions_cells=(1, 2, 1)),
+        ]
+        result = evaluate_structure([foundation, *piers])
+        self.assertTrue(result["foundation"]["stable"])
+        self.assertEqual(result["foundation"]["support_count"], 0)
+        self.assertTrue(all(
+            result[pier.block_id]["stable"]
+            and result[pier.block_id]["support_ids"] == ["foundation"]
+            for pier in piers
+        ))
+        expected_load = sum(block.mass_kg for block in [foundation, *piers]) * 9.80665
+        self.assertAlmostEqual(result["foundation"]["applied_load_n"], expected_load, places=5)
+
     def test_independent_columns_do_not_share_load(self):
         result = evaluate_structure([
             Block("left_base", (0, 0, 0)),
