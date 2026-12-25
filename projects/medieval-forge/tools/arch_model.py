@@ -1,0 +1,137 @@
+"""Simplified three-hinged parabolic masonry arch reference model.
+
+This is a deterministic vertical-load thrust-line approximation for gameplay and
+research. It is not a finite-element solver or a real structural certification.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+
+@dataclass(frozen=True)
+class ArchPointLoad:
+    x_m: float
+    force_n: float
+
+    def __post_init__(self) -> None:
+        if self.x_m < 0:
+            raise ValueError("point-load x_m must be >= 0")
+        if self.force_n < 0:
+            raise ValueError("point-load force_n must be >= 0")
+
+
+def evaluate_parabolic_arch(
+    span_m: float,
+    rise_m: float,
+    ring_thickness_m: float,
+    voussoir_weights_n: Iterable[float],
+    point_loads: Iterable[ArchPointLoad] = (),
+) -> dict:
+    """Calculate vertical reactions, crown-hinge horizontal thrust, and thrust line.
+
+    Voussoir self-weights are applied at the centre of each equal-length segment.
+    External point loads act at their specified horizontal positions. The model
+    derives horizontal thrust by enforcing a hinge at the crown, then compares
+    the resulting thrust line with the parabolic arch centreline at every
+    voussoir joint.
+
+    Compression-only stability is approximated by requiring the thrust line to
+    remain within +/- ring_thickness_m / 2 of the arch centreline at each joint.
+    It omits shear/friction, voussoir rotation, local crushing, lateral loads,
+    transverse geometry, and dynamic collapse.
+    """
+    if span_m <= 0:
+        raise ValueError("span_m must be positive")
+    if rise_m <= 0:
+        raise ValueError("rise_m must be positive")
+    if ring_thickness_m <= 0:
+        raise ValueError("ring_thickness_m must be positive")
+
+    weights = tuple(float(value) for value in voussoir_weights_n)
+    if len(weights) < 3:
+        raise ValueError("at least three voussoir weights are required")
+    if any(value < 0 for value in weights):
+        raise ValueError("voussoir weights must be non-negative")
+    if sum(weights) <= 0:
+        raise ValueError("total voussoir weight must be positive")
+
+    n = len(weights)
+    segment_length = span_m / n
+    loads: list[tuple[float, float]] = [
+        ((index + 0.5) * segment_length, weight)
+        for index, weight in enumerate(weights)
+        if weight > 0
+    ]
+    external = tuple(point_loads)
+    for load in external:
+        if load.x_m > span_m:
+            raise ValueError("point-load x_m must be within the arch span")
+        if load.force_n > 0:
+            loads.append((load.x_m, load.force_n))
+
+    total_load = sum(force for _, force in loads)
+    if total_load <= 0:
+        raise ValueError("total arch load must be positive")
+
+    vertical_left = sum(
+        force * (span_m - x_position) / span_m
+        for x_position, force in loads
+    )
+    vertical_right = total_load - vertical_left
+
+    def beam_moment(x_position: float) -> float:
+        return vertical_left * x_position - sum(
+            force * max(0.0, x_position - load_x)
+            for load_x, force in loads
+        )
+
+    crown_x = span_m / 2.0
+    crown_moment = beam_moment(crown_x)
+    if crown_moment <= 0:
+        raise ValueError("loads produce no positive crown bending moment")
+    horizontal_thrust = crown_moment / rise_m
+    if horizontal_thrust <= 0:
+        raise ValueError("horizontal thrust must be positive")
+
+    half_thickness = ring_thickness_m / 2.0
+    samples = []
+    deviations = []
+    for joint_index in range(n + 1):
+        x_position = joint_index * segment_length
+        arch_y = 4.0 * rise_m * x_position * (span_m - x_position) / span_m**2
+        thrust_y = beam_moment(x_position) / horizontal_thrust
+        deviation = thrust_y - arch_y
+        deviations.append(abs(deviation))
+        samples.append({
+            "joint_index": joint_index,
+            "x_m": x_position,
+            "arch_centreline_y_m": arch_y,
+            "thrust_line_y_m": thrust_y,
+            "deviation_m": deviation,
+            "inside_ring": abs(deviation) <= half_thickness + 1e-9,
+        })
+
+    maximum_deviation = max(deviations)
+    stable = maximum_deviation <= half_thickness + 1e-9
+    return {
+        "span_m": span_m,
+        "rise_m": rise_m,
+        "ring_thickness_m": ring_thickness_m,
+        "voussoir_count": n,
+        "total_vertical_load_n": total_load,
+        "left_vertical_reaction_n": vertical_left,
+        "right_vertical_reaction_n": vertical_right,
+        "horizontal_abutment_thrust_n": horizontal_thrust,
+        "maximum_thrust_line_deviation_m": maximum_deviation,
+        "thrust_line_within_ring": stable,
+        "stable": stable,
+        "samples": samples,
+        "assumptions": [
+            "parabolic arch centreline",
+            "equal horizontal voussoir segments",
+            "vertical gravity and point loads only",
+            "three-hinged equilibrium with crown hinge",
+            "compression thrust line must remain within ring thickness",
+        ],
+    }
