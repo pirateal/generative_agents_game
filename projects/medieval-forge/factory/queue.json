@@ -46,6 +46,8 @@
     }
   ],
   "next_work_queue": [
+    "Add a live arch thrust overlay and let players adjust pier width, pier height, friction assumptions, and buttress geometry.",
+    "Add arch foundation bearing-pressure and soil-settlement checks.",
     "Add live arch abutment thrust indicators and capacity limits, and let players size buttresses to improve sliding and overturning margins.",
     "Implement arch foundation bearing pressure, eccentricity, soil and settlement checks.",
     "Add voussoir contact, friction, sliding and hinge formation tests.",
