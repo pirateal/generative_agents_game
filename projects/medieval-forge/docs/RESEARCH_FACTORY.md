@@ -1,0 +1,85 @@
+# Medieval Forge CPU Research Factory
+
+## Purpose
+
+This factory delegates repeatable, bounded engineering experiments to parallel
+GitHub Actions CPU runners. It does not use Copilot, does not require an external
+AI model, and does not claim that a hosted CPU worker is an autonomous coding
+agent. The workers execute version-controlled experiments, produce JSON and
+Markdown evidence, and an aggregation job commits the results to this branch.
+
+## How delegation works
+
+The workflow fans out five independent workers, with up to five concurrent
+GitHub-hosted CPU jobs:
+
+| Worker | Responsibility | Output |
+|---|---|---|
+| load_path_scaling | Vertical load accumulation and force conservation | 40 load cases |
+| material_sensitivity | Strength, bearing-area, and joint-factor sweeps | 150 parameter combinations |
+| masonry_contact_topology | Stack-bond versus running-bond support topology | Contact graph counts |
+| world_chunking | Dirty-cell fan-out and world chunk partitioning | Chunk statistics |
+| cpu_scale_benchmark | Reference solver scaling | 100 to 10,000 blocks |
+
+Every worker stores result.json and result.md as a GitHub Actions artifact.
+The aggregation job downloads these outputs, writes a versioned report under
+research/runs/, updates research/LATEST.md, and pushes the saved evidence
+back to medieval-forge-prototype.
+
+## Triggers
+
+- Push changes to the factory source, its tests, its documentation, or workflow.
+- Manual execution from the GitHub Actions interface when the workflow is available
+  on the selected branch.
+
+The report commit only changes projects/medieval-forge/research/, which is
+excluded from the push path filter. This prevents the factory from triggering
+itself in an endless commit loop.
+
+## What is and is not autonomous
+
+The CPU workers can execute code, search parameter spaces, run repeatable tests,
+measure timings, and save results without a person operating a local computer.
+They are not LLM coding agents and do not independently invent or safely merge
+gameplay code. New worker logic must be added as reviewed source code. The factory
+then runs it automatically on GitHub's hosted CPU runners.
+
+This is intentionally the no-Copilot route. The GitHub Actions environment is
+the compute farm; the repository is the persistent source and evidence store.
+
+## Accuracy boundaries
+
+- Load and material experiments test the current aligned-column reference model.
+- The bond-pattern worker measures geometric contact candidates only.
+- Chunking experiments use synthetic grid data.
+- CPU timing varies with hosted runner contention.
+- None of these results validate a real castle, a real material batch, or a
+  building code design.
+- MatrixFlow acceleration is not trusted until it matches the CPU reference
+  classifications and force checks.
+
+## Report locations
+
+- research/LATEST.md: pointer to the latest saved run.
+- research/runs/run-XXXX-attempt-Y/SUMMARY.md: combined research summary.
+- research/runs/run-XXXX-attempt-Y/workers/*.json: machine-readable worker output.
+- research/runs/run-XXXX-attempt-Y/workers/*.md: worker-level notes.
+- GitHub Actions artifacts: original worker bundles, retained for 30 days.
+
+## Larger project queue
+
+After this foundation, delegate these work streams in order:
+
+1. Multi-contact masonry load distribution and force conservation.
+2. Eccentricity, friction, sliding, overturning, and wall stability.
+3. Voussoir arches, vaults, buttresses, and abutment reactions.
+4. Timber beams, scaffolds, cranes, and temporary works.
+5. Terrain, soil bearing, water, weather, erosion, and fire.
+6. Construction logistics, quarrying, carts, stockpiles, and labour.
+7. NPC schedules, needs, memory, jobs, economy, and reputation.
+8. Siege engines, impact, gates, wall damage, and repair.
+9. Large-world CPU performance and MatrixFlow compute experiments.
+10. Multiplayer authority, deterministic replication, and save compatibility.
+
+The next code-generation phase should be driven by these testable work packages,
+not by asking one monolithic agent to build the entire game in a single pass.
