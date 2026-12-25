@@ -95,6 +95,7 @@ func _throw_physics_test_stone() -> void:
 	stone.add_child(mesh_instance)
 
 	var collision := CollisionShape3D.new()
+	collision.name = "StoneCollisionShape"
 	var sphere_shape := SphereShape3D.new()
 	sphere_shape.radius = 0.42
 	collision.shape = sphere_shape
