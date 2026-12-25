@@ -99,6 +99,26 @@ off-centre loading.
 
 For each pier, the prototype estimates normal force as the arch vertical reaction plus pier self-weight. It compares horizontal thrust with friction resistance and an overturning moment from the pier's base width. The builder records both sliding and overturning safety factors. This basic filter is used to prevent the current demo from placing very narrow piers beneath the default arch.
 
+## Local masonry-joint contact primitive
+
+The reference also provides a single planar joint check. Compression is positive;
+a zero or tensile normal resultant opens the joint. Under positive normal force,
+the same full/partial/no-contact pressure envelope is applied across the joint
+face. Maximum pressure is compared with a local compressive-strength input.
+Tangential shear is resisted by:
+
+\[
+V_{capacity}=\mu N+c A_{contact}
+\]
+
+where \(\mu\) is the friction coefficient and \(c\) is a provisional cohesion
+parameter. The result classifies opening, sliding, partial contact, and local
+compressive failure. This primitive is covered by paired Python/GDScript tests
+and a parameter sweep. It is **not yet** a global masonry solver: the arch
+model does not yet derive compatible normal/shear/moment resultants for every
+voussoir interface, and block rotation, hinge formation and kinematic
+compatibility remain future work.
+
 ## Foundation contact extension
 
 The abutment reference now passes the vertical reaction plus pier self-weight and
