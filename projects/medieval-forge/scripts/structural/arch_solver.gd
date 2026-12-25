@@ -151,6 +151,65 @@ static func _beam_moment(
 	return moment
 
 
+static func evaluate_foundation_bearing(
+	vertical_load_n: float,
+	moment_nm: float,
+	width_m: float,
+	depth_m: float,
+	allowable_bearing_pressure_pa: float = 250000.0,
+	subgrade_modulus_n_m3: float = 50000000.0
+) -> Dictionary:
+	if vertical_load_n <= 0.0:
+		return {"error": "Foundation vertical load must be positive."}
+	if width_m <= 0.0 or depth_m <= 0.0:
+		return {"error": "Foundation dimensions must be positive."}
+	if allowable_bearing_pressure_pa <= 0.0 or subgrade_modulus_n_m3 <= 0.0:
+		return {"error": "Foundation soil parameters must be positive."}
+
+	var eccentricity: float = absf(moment_nm) / vertical_load_n
+	var average_pressure: float = vertical_load_n / (width_m * depth_m)
+	var middle_third_limit: float = width_m / 6.0
+	var half_width: float = width_m * 0.5
+	var contact_width: float = 0.0
+	var minimum_pressure: float = 0.0
+	var maximum_pressure: float = 0.0
+	var contact_state: String = "no_static_contact"
+	if eccentricity >= half_width:
+		contact_state = "no_static_contact"
+	elif eccentricity <= middle_third_limit:
+		contact_state = "full_compression"
+		contact_width = width_m
+		minimum_pressure = average_pressure * (1.0 - 6.0 * eccentricity / width_m)
+		maximum_pressure = average_pressure * (1.0 + 6.0 * eccentricity / width_m)
+	else:
+		contact_state = "partial_compression"
+		contact_width = 3.0 * (half_width - eccentricity)
+		minimum_pressure = 0.0
+		maximum_pressure = 2.0 * vertical_load_n / (contact_width * depth_m)
+
+	var contact_exists: bool = contact_width > 0.0
+	var bearing_capacity_ok: bool = (
+		contact_exists and maximum_pressure <= allowable_bearing_pressure_pa
+	)
+	return {
+		"vertical_load_n": vertical_load_n,
+		"moment_nm": moment_nm,
+		"eccentricity_m": eccentricity,
+		"middle_third_limit_m": middle_third_limit,
+		"middle_third_ok": eccentricity <= middle_third_limit,
+		"contact_state": contact_state,
+		"contact_width_m": contact_width,
+		"contact_area_m2": contact_width * depth_m,
+		"average_pressure_pa": average_pressure,
+		"minimum_pressure_pa": minimum_pressure,
+		"maximum_pressure_pa": maximum_pressure,
+		"allowable_bearing_pressure_pa": allowable_bearing_pressure_pa,
+		"bearing_capacity_ok": bearing_capacity_ok,
+		"estimated_settlement_m": average_pressure / subgrade_modulus_n_m3,
+		"stable": contact_exists and bearing_capacity_ok
+	}
+
+
 static func evaluate_abutment(
 	vertical_reaction_n: float,
 	horizontal_thrust_n: float,
@@ -159,7 +218,9 @@ static func evaluate_abutment(
 	height_m: float,
 	density_kg_m3: float = 2200.0,
 	friction_coefficient: float = 0.60,
-	load_height_m: float = -1.0
+	load_height_m: float = -1.0,
+	allowable_bearing_pressure_pa: float = 250000.0,
+	subgrade_modulus_n_m3: float = 50000000.0
 ) -> Dictionary:
 	# Rigid-pier gameplay approximation. It checks sliding and overturning
 	# under vertical reaction plus pier self-weight. It does not model soil,
@@ -185,6 +246,12 @@ static func evaluate_abutment(
 	var overturning_sf: float = INF if overturning_demand <= 0.0 else overturning_resistance / overturning_demand
 	var sliding_ok: bool = sliding_sf >= 1.0
 	var overturning_ok: bool = overturning_sf >= 1.0
+	var foundation_bearing: Dictionary = evaluate_foundation_bearing(
+		normal_force, overturning_demand, width_m, depth_m,
+		allowable_bearing_pressure_pa, subgrade_modulus_n_m3
+	)
+	if foundation_bearing.has("error"):
+		return foundation_bearing
 	return {
 		"vertical_reaction_n": vertical_reaction_n,
 		"horizontal_thrust_n": horizontal_thrust_n,
@@ -197,5 +264,6 @@ static func evaluate_abutment(
 		"overturning_safety_factor": overturning_sf,
 		"sliding_ok": sliding_ok,
 		"overturning_ok": overturning_ok,
-		"stable": sliding_ok and overturning_ok
+		"foundation_bearing": foundation_bearing,
+		"stable": sliding_ok and overturning_ok and bool(foundation_bearing["stable"])
 	}
