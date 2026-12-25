@@ -28,7 +28,7 @@ func _try_place_block() -> void:
 	var ray_end := ray_origin + _camera.project_ray_normal(screen_centre) * 12.0
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
 	query.exclude = [_camera.get_parent().get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := _camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return
 
