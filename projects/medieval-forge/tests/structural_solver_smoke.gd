@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SolverScript = preload("res://scripts/structural/structural_solver.gd")
+const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
 
 
 func _base_block(block_id: String, cell: Vector3i) -> Dictionary:
@@ -16,6 +17,19 @@ func _base_block(block_id: String, cell: Vector3i) -> Dictionary:
 
 
 func _initialize() -> void:
+	var sandstone: Dictionary = StoneBlockScript.material_profile("sandstone")
+	var limestone: Dictionary = StoneBlockScript.material_profile("limestone")
+	var granite: Dictionary = StoneBlockScript.material_profile("granite")
+	var brick: Dictionary = StoneBlockScript.material_profile("brick")
+	if (
+		float(limestone["density_kg_m3"]) <= float(sandstone["density_kg_m3"])
+		or float(granite["compressive_strength_pa"]) <= float(limestone["compressive_strength_pa"])
+		or float(brick["density_kg_m3"]) <= 0.0
+	):
+		push_error("Material profiles are invalid or not distinct.")
+		quit(1)
+		return
+
 	var sound_stack: Array[Dictionary] = [
 		_base_block("foundation", Vector3i(0, 0, 0)),
 		_base_block("upper", Vector3i(0, 1, 0))
