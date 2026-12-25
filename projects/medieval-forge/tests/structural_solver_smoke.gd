@@ -351,5 +351,49 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var rigid_stable := SolverScript.evaluate_rigid_block_stability(
+		100000.0, 2.0, 2.0, 3.0, 10000.0, 5000.0, 1.0, 0.0, 0.0, 0.60
+	)
+	if (
+		not is_equal_approx(float(rigid_stable["rocking_interaction"]), 0.15)
+		or str(rigid_stable["rocking_state"]) != "no_rocking"
+		or not bool(rigid_stable["sliding_ok"])
+		or not bool(rigid_stable["stable"])
+	):
+		push_error("Rigid-block combined rocking/sliding safe case failed.")
+		quit(1)
+		return
+
+	var rigid_on_edge := SolverScript.evaluate_rigid_block_stability(
+		100000.0, 2.0, 2.0, 2.0, 50000.0, 0.0, 2.0
+	)
+	if (
+		str(rigid_on_edge["rocking_state"]) != "incipient_rocking"
+		or bool(rigid_on_edge["rocking_ok"])
+	):
+		push_error("Rigid-block solver should detect incipient rocking at the footprint edge.")
+		quit(1)
+		return
+
+	var rigid_biaxial := SolverScript.evaluate_rigid_block_stability(
+		100000.0, 2.0, 2.0, 2.0, 60000.0, 60000.0, 1.0
+	)
+	if (
+		str(rigid_biaxial["rocking_state"]) != "overturning"
+		or bool(rigid_biaxial["stable"])
+	):
+		push_error("Rigid-block biaxial rocking interaction should fail.")
+		quit(1)
+		return
+
+	var rigid_slide := SolverScript.evaluate_rigid_block_stability(
+		100000.0, 4.0, 3.0, 2.0, 50000.0, 0.0, 0.25,
+		0.0, 0.0, 0.30
+	)
+	if bool(rigid_slide["rocking_ok"]) and bool(rigid_slide["sliding_ok"]):
+		push_error("Rigid-block solver should detect sliding below the Coulomb threshold.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)
