@@ -284,7 +284,7 @@ def evaluate_masonry_joint_contact(
             "friction_capacity_n": 0.0,
             "cohesion_capacity_n": 0.0,
             "shear_capacity_n": 0.0,
-            "sliding_safety_factor": 0.0 if shear_force_n else float("inf"),
+            "sliding_safety_factor": 0.0 if shear_force_n else None,
             "sliding_ok": shear_force_n == 0,
             "stable": False,
         }
@@ -302,10 +302,8 @@ def evaluate_masonry_joint_contact(
     cohesion_capacity = cohesion_pa * contact_area
     shear_capacity = friction_capacity + cohesion_capacity
     shear_demand = abs(shear_force_n)
-    sliding_safety_factor = (
-        float("inf") if shear_demand == 0 else shear_capacity / shear_demand
-    )
-    sliding_ok = sliding_safety_factor >= 1.0
+    sliding_safety_factor = None if shear_demand == 0 else shear_capacity / shear_demand
+    sliding_ok = True if sliding_safety_factor is None else sliding_safety_factor >= 1.0
     compression_ok = bool(bearing["bearing_capacity_ok"])
     contact_ok = str(bearing["contact_state"]) != "no_static_contact"
     return {
