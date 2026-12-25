@@ -66,6 +66,16 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "adjacent_column_lintel_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; all supports present: "
+                f"{data.get('all_support_layouts_retained', False)}; force conserved: "
+                f"**{data.get('all_force_conserved', False)}**; first moments conserved: "
+                f"**{data.get('all_first_moments_conserved', False)}**; left support "
+                f"reaction share: {data.get('minimum_left_reaction_share', 0.0):.3f}–"
+                f"{data.get('maximum_left_reaction_share', 0.0):.3f}; stable cases: "
+                f"{data.get('stable_case_count', 0)}"
+            )
         elif worker == "masonry_stack_sweep":
             lines.append(
                 f"- Stacks: {data.get('cases', 0)}; individual joints checked: "
@@ -130,7 +140,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
         "eccentricity_middle_third_sweep", "arch_thrust_sweep",
         "arch_profile_sweep", "foundation_bearing_sweep", "joint_contact_sweep",
-        "masonry_stack_sweep",
+        "masonry_stack_sweep", "adjacent_column_lintel_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
