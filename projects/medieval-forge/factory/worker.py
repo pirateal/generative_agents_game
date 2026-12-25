@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from tools.structural_model import Block, evaluate_structure
-from tools.arch_model import ArchPointLoad, evaluate_parabolic_arch
+from tools.arch_model import ArchPointLoad, evaluate_abutment_stability, evaluate_parabolic_arch
 
 WORKERS = (
     "load_path_scaling", "material_sensitivity",
@@ -339,10 +339,11 @@ def eccentricity_middle_third_sweep() -> dict[str, Any]:
 
 
 def arch_thrust_sweep() -> dict[str, Any]:
-    """Sweep parabolic arch span, rise, ring thickness, and external load position."""
+    """Sweep arch geometry, load position, and pier widths for abutment stability."""
     spans = (8.0, 10.0, 12.0)
     rise_ratios = (0.20, 0.30, 0.40)
     ring_thicknesses = (0.25, 0.50, 1.00)
+    abutment_widths = (1.0, 2.0, 3.0, 4.0)
     load_cases = (
         ("uniform_self_weight", None),
         ("quarter_left", (0.25, 500.0)),
@@ -372,34 +373,68 @@ def arch_thrust_sweep() -> dict[str, Any]:
                         + float(result["right_vertical_reaction_n"])
                     )
                     total_load = float(result["total_vertical_load_n"])
-                    rows.append({
-                        "span_m": span,
-                        "rise_m": span * ratio,
-                        "rise_to_span": ratio,
-                        "ring_thickness_m": thickness,
-                        "load_case": load_name,
-                        "horizontal_abutment_thrust_n": result["horizontal_abutment_thrust_n"],
-                        "maximum_thrust_line_deviation_m": result["maximum_thrust_line_deviation_m"],
-                        "thrust_line_within_ring": result["thrust_line_within_ring"],
-                        "stable": result["stable"],
-                        "vertical_force_conserved": abs(reaction_sum - total_load) < 1e-6,
-                    })
+                    for pier_width in abutment_widths:
+                        left_pier = evaluate_abutment_stability(
+                            vertical_reaction_n=float(result["left_vertical_reaction_n"]),
+                            horizontal_thrust_n=float(result["horizontal_abutment_thrust_n"]),
+                            width_m=pier_width,
+                            depth_m=1.0,
+                            height_m=1.0,
+                            density_kg_m3=2200.0,
+                            friction_coefficient=0.60,
+                            load_height_m=1.0,
+                        )
+                        right_pier = evaluate_abutment_stability(
+                            vertical_reaction_n=float(result["right_vertical_reaction_n"]),
+                            horizontal_thrust_n=float(result["horizontal_abutment_thrust_n"]),
+                            width_m=pier_width,
+                            depth_m=1.0,
+                            height_m=1.0,
+                            density_kg_m3=2200.0,
+                            friction_coefficient=0.60,
+                            load_height_m=1.0,
+                        )
+                        combined_stable = (
+                            bool(result["stable"])
+                            and bool(left_pier["stable"])
+                            and bool(right_pier["stable"])
+                        )
+                        rows.append({
+                            "span_m": span,
+                            "rise_m": span * ratio,
+                            "rise_to_span": ratio,
+                            "ring_thickness_m": thickness,
+                            "load_case": load_name,
+                            "abutment_width_m": pier_width,
+                            "horizontal_abutment_thrust_n": result["horizontal_abutment_thrust_n"],
+                            "maximum_thrust_line_deviation_m": result["maximum_thrust_line_deviation_m"],
+                            "thrust_line_within_ring": result["thrust_line_within_ring"],
+                            "left_sliding_safety_factor": left_pier["sliding_safety_factor"],
+                            "right_sliding_safety_factor": right_pier["sliding_safety_factor"],
+                            "left_overturning_safety_factor": left_pier["overturning_safety_factor"],
+                            "right_overturning_safety_factor": right_pier["overturning_safety_factor"],
+                            "abutments_stable": bool(left_pier["stable"] and right_pier["stable"]),
+                            "stable": combined_stable,
+                            "vertical_force_conserved": abs(reaction_sum - total_load) < 1e-6,
+                        })
     return {
         "worker": "arch_thrust_sweep",
-        "title": "Parabolic voussoir arch thrust-line sweep",
-        "scope": "Three-hinged parabolic arch equilibrium with discrete voussoir self-weight and selected point loads.",
+        "title": "Arch thrust-line and abutment stability sweep",
+        "scope": "Three-hinged parabolic arch equilibrium with discrete voussoir self-weight, selected point loads, and simplified rectangular pier sliding/overturning checks.",
         "cases": len(rows),
         "all_vertical_reactions_conserved": all(
             row["vertical_force_conserved"] for row in rows
         ),
         "stable_case_count": sum(bool(row["stable"]) for row in rows),
         "unstable_case_count": sum(not bool(row["stable"]) for row in rows),
+        "abutment_stable_case_count": sum(bool(row["abutments_stable"]) for row in rows),
+        "abutment_unstable_case_count": sum(not bool(row["abutments_stable"]) for row in rows),
         "results": rows,
         "interpretation": (
-            "Explores how rise/span, ring thickness, and load position change "
-            "the compression thrust-line fit inside an idealised parabolic masonry ring. "
-            "It does not model friction, shear, voussoir rotation, local crushing, "
-            "lateral loads, or transient collapse."
+            "Explores arch thrust-line containment and how pier width affects "
+            "sliding and overturning safety factors under a rigid rectangular-pier "
+            "gameplay approximation. It does not model soil failure, eccentric pier "
+            "bearing, joint opening, pier bending, lateral wind, or code safety factors."
         ),
     }
 
