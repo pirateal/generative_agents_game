@@ -17,6 +17,7 @@
 ## Stage 1 — Masonry mechanics
 - [x] Grid-aligned multi-contact load distribution with force-conservation tests.
 - [x] Compression-only eccentric loading and rectangular middle-third/kern checks.
+- [x] Biaxial combined-load interface check for two-axis shear, two overturning moments, friction and cohesion (Python/GDScript parity tests).
 - [ ] Rocking and nonlinear contact redistribution.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
 - [x] Centred two-, three-, and four-course planar stack resultants with joint compression/friction checks (Python/GDScript tests).
