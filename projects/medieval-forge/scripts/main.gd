@@ -2,12 +2,14 @@ extends Node3D
 
 const WorldBuilderScript = preload("res://scripts/world_builder.gd")
 const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
+const SettlementDirectorScript = preload("res://scripts/settlement/settlement_director.gd")
 
 
 func _ready() -> void:
 	WorldBuilderScript.build(self)
 	_build_hud()
 	_spawn_player()
+	_spawn_settlement_ai()
 
 
 func _build_hud() -> void:
@@ -32,3 +34,13 @@ func _spawn_player() -> void:
 	player.name = "Player"
 	player.position = Vector3(0.0, 0.0, 46.0)
 	add_child(player)
+
+
+
+func _spawn_settlement_ai() -> void:
+	var player: Node = get_node("Player")
+	var building_controller: Node = player.get_node("BuildingController")
+	var director = SettlementDirectorScript.new()
+	director.name = "SettlementAIDirector"
+	add_child(director)
+	director.configure(building_controller)
