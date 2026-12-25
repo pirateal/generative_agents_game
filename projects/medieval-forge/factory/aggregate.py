@@ -66,6 +66,14 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "joint_contact_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; contact states: "
+                f"{data.get('by_contact_state', {})}; sliding failures: "
+                f"{data.get('sliding_failures', 0)}; compression failures: "
+                f"{data.get('compression_failures', 0)}; stable: "
+                f"{data.get('stable_case_count', 0)}"
+            )
         elif worker == "foundation_bearing_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; full compression: "
@@ -111,7 +119,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "load_path_scaling", "material_sensitivity", "masonry_contact_topology",
         "world_chunking", "cpu_scale_benchmark", "multi_contact_load_sharing",
         "eccentricity_middle_third_sweep", "arch_thrust_sweep",
-        "arch_profile_sweep", "foundation_bearing_sweep",
+        "arch_profile_sweep", "foundation_bearing_sweep", "joint_contact_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
