@@ -330,6 +330,60 @@ class StructuralModelTests(unittest.TestCase):
                 lateral_load_height_m=2.1,
             )
 
+    def test_rigid_block_quasi_static_rocking_and_sliding_pass(self):
+        result = evaluate_rigid_block_stability(
+            weight_n=100_000.0,
+            width_m=2.0,
+            depth_m=2.0,
+            height_m=3.0,
+            shear_x_n=10_000.0,
+            shear_z_n=5_000.0,
+            load_height_m=1.0,
+            friction_coefficient=0.60,
+        )
+        self.assertAlmostEqual(result["rocking_ratio_x"], 0.05)
+        self.assertAlmostEqual(result["rocking_ratio_z"], 0.10)
+        self.assertAlmostEqual(result["rocking_interaction"], 0.15)
+        self.assertEqual(result["rocking_state"], "no_rocking")
+        self.assertTrue(result["sliding_ok"])
+        self.assertTrue(result["stable"])
+
+    def test_rigid_block_detects_incipient_rocking_at_edge(self):
+        result = evaluate_rigid_block_stability(
+            100_000.0, 2.0, 2.0, 2.0,
+            shear_x_n=50_000.0, load_height_m=2.0,
+        )
+        self.assertAlmostEqual(result["rocking_interaction"], 1.0)
+        self.assertEqual(result["rocking_state"], "incipient_rocking")
+        self.assertTrue(result["rocking_onset"])
+        self.assertFalse(result["rocking_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_rigid_block_detects_biaxial_overturning_interaction(self):
+        safe = evaluate_rigid_block_stability(
+            100_000.0, 2.0, 2.0, 2.0,
+            shear_x_n=40_000.0, shear_z_n=40_000.0, load_height_m=1.0,
+        )
+        unstable = evaluate_rigid_block_stability(
+            100_000.0, 2.0, 2.0, 2.0,
+            shear_x_n=60_000.0, shear_z_n=60_000.0, load_height_m=1.0,
+        )
+        self.assertAlmostEqual(safe["rocking_interaction"], 0.8)
+        self.assertTrue(safe["rocking_ok"])
+        self.assertAlmostEqual(unstable["rocking_interaction"], 1.2)
+        self.assertEqual(unstable["rocking_state"], "overturning")
+        self.assertFalse(unstable["rocking_ok"])
+
+    def test_rigid_block_detects_sliding_without_rocking(self):
+        result = evaluate_rigid_block_stability(
+            100_000.0, 4.0, 3.0, 2.0,
+            shear_x_n=50_000.0, load_height_m=0.25,
+            friction_coefficient=0.30,
+        )
+        self.assertTrue(result["rocking_ok"])
+        self.assertFalse(result["sliding_ok"])
+        self.assertFalse(result["stable"])
+
     def test_invalid_material_parameters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "mass_kg must be positive"):
             Block("bad", (0, 0, 0), mass_kg=0.0)
