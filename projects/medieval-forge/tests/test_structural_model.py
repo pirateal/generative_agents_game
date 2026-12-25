@@ -5,6 +5,8 @@ from tools.structural_model import (
     evaluate_combined_contact,
     evaluate_structure,
     evaluate_two_block_lateral_system,
+    LateralMasonryCourse,
+    evaluate_lateral_masonry_column,
 )
 
 
@@ -383,6 +385,78 @@ class StructuralModelTests(unittest.TestCase):
         self.assertTrue(result["rocking_ok"])
         self.assertFalse(result["sliding_ok"])
         self.assertFalse(result["stable"])
+
+    def test_three_course_lateral_column_accumulates_each_load_at_correct_height(self):
+        result = evaluate_lateral_masonry_column([
+            LateralMasonryCourse(2.0, 3.0, 2.0, 100_000.0),
+            LateralMasonryCourse(
+                2.0, 2.0, 2.0, 100_000.0,
+                lateral_force_z_n=5_000.0,
+                load_height_m=0.5,
+            ),
+            LateralMasonryCourse(
+                2.0, 2.0, 2.0, 100_000.0,
+                lateral_force_x_n=10_000.0,
+                load_height_m=1.0,
+            ),
+        ])
+        self.assertEqual(result["course_count"], 3)
+        self.assertEqual(result["joint_count"], 2)
+        top_joint, lower_joint = result["joint_results"]
+        self.assertAlmostEqual(top_joint["normal_force_n"], 100_000.0)
+        self.assertAlmostEqual(top_joint["shear_x_n"], 10_000.0)
+        self.assertAlmostEqual(top_joint["shear_z_n"], 0.0)
+        self.assertAlmostEqual(top_joint["moment_z_nm"], 10_000.0)
+        self.assertAlmostEqual(lower_joint["normal_force_n"], 200_000.0)
+        self.assertAlmostEqual(lower_joint["shear_x_n"], 10_000.0)
+        self.assertAlmostEqual(lower_joint["shear_z_n"], 5_000.0)
+        self.assertAlmostEqual(lower_joint["moment_x_nm"], -2_500.0)
+        self.assertAlmostEqual(lower_joint["moment_z_nm"], 30_000.0)
+        self.assertAlmostEqual(result["total_vertical_reaction_n"], 300_000.0)
+        self.assertAlmostEqual(result["base_overturning_moment_x_nm"], -12_500.0)
+        self.assertAlmostEqual(result["base_overturning_moment_z_nm"], 50_000.0)
+        self.assertTrue(result["all_horizontal_forces_conserved"])
+        self.assertTrue(result["footing_contact"]["stable"])
+        self.assertTrue(result["stable"])
+
+    def test_lateral_column_detects_upper_joint_sliding(self):
+        result = evaluate_lateral_masonry_column([
+            LateralMasonryCourse(2.0, 2.0, 2.0, 100_000.0),
+            LateralMasonryCourse(
+                2.0, 2.0, 2.0, 50_000.0,
+                lateral_force_x_n=40_000.0,
+                load_height_m=1.0,
+            ),
+        ], friction_coefficient=0.30)
+        self.assertFalse(result["joint_results"][0]["contact"]["sliding_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_lateral_column_detects_footing_overturning(self):
+        result = evaluate_lateral_masonry_column([
+            LateralMasonryCourse(2.0, 2.0, 2.0, 100_000.0),
+            LateralMasonryCourse(2.0, 2.0, 2.0, 100_000.0),
+            LateralMasonryCourse(
+                2.0, 2.0, 2.0, 100_000.0,
+                lateral_force_x_n=50_000.0,
+                load_height_m=2.0,
+            ),
+        ])
+        self.assertEqual(
+            result["footing_contact"]["contact_state"],
+            "partial_contact_required",
+        )
+        self.assertFalse(result["stable"])
+
+    def test_lateral_column_rejects_load_height_outside_course(self):
+        with self.assertRaisesRegex(ValueError, "load height"):
+            evaluate_lateral_masonry_column([
+                LateralMasonryCourse(2.0, 2.0, 2.0, 100_000.0),
+                LateralMasonryCourse(
+                    2.0, 2.0, 2.0, 100_000.0,
+                    lateral_force_x_n=10_000.0,
+                    load_height_m=2.1,
+                ),
+            ])
 
     def test_invalid_material_parameters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "mass_kg must be positive"):
