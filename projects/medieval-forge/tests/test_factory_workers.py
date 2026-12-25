@@ -9,6 +9,7 @@ from factory.worker import (
     joint_contact_sweep,
     masonry_stack_sweep,
     adjacent_column_lintel_sweep,
+    combined_contact_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -21,8 +22,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_eleven_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 13)
-        self.assertEqual(len(set(WORKERS)), 13)
+        self.assertEqual(len(WORKERS), 14)
+        self.assertEqual(len(set(WORKERS)), 14)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -70,6 +71,23 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertGreater(result["unstable_stack_count"], 0)
         self.assertGreater(result["sliding_failures"], 0)
         self.assertGreater(result["compression_failures"], 0)
+
+    def test_combined_contact_sweep_covers_biaxial_load_cases(self):
+        result = combined_contact_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 10368)
+        self.assertEqual(
+            sum(result["contact_state_counts"].values()),
+            result["cases"],
+        )
+        self.assertGreater(result["contact_state_counts"]["open"], 0)
+        self.assertGreater(result["contact_state_counts"]["full_compression"], 0)
+        self.assertGreater(result["contact_state_counts"]["partial_contact_required"], 0)
+        self.assertGreater(result["sliding_failures"], 0)
+        self.assertGreater(result["bearing_failures"], 0)
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
+        self.assertTrue(result["all_results_json_safe"])
 
     def test_adjacent_column_lintel_sweep_conserves_reactions(self):
         result = adjacent_column_lintel_sweep()
