@@ -81,6 +81,16 @@ off-centre loading.
 
 For each pier, the prototype estimates normal force as the arch vertical reaction plus pier self-weight. It compares horizontal thrust with friction resistance and an overturning moment from the pier's base width. The builder records both sliding and overturning safety factors. This basic filter is used to prevent the current demo from placing very narrow piers beneath the default arch.
 
+## Foundation contact extension
+
+The abutment reference now passes the vertical reaction plus pier self-weight and
+the horizontal-thrust moment into a rectangular-footing bearing model. Within the
+middle third it uses a linear pressure plane. Outside the middle third it estimates
+a triangular compression-only contact patch; when the resultant reaches or passes
+the footing edge, static contact is rejected. A simple settlement proxy divides
+average pressure by a supplied subgrade modulus. Current default soil values are
+provisional gameplay parameters only and do not represent site investigation.
+
 ## Explicit limitations
 
 This initial model excludes:
@@ -89,7 +99,7 @@ This initial model excludes:
 - nonlinear compression contact and local crushing;
 - bending deformation and tensile cracking;
 - non-symmetric profile geometry beyond the four reference centreline families;
-- buttress, pier and foundation deformation;
+- deformable soil, groundwater, foundation rotation and time-dependent settlement;
 - lateral loads, impact, and dynamic collapse.
 
 The current game prototype can place a configurable arch made from wedge-shaped
