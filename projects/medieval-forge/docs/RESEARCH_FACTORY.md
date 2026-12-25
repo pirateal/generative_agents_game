@@ -20,6 +20,9 @@ GitHub-hosted CPU jobs:
 | masonry_contact_topology | Stack-bond versus running-bond support topology | Contact graph counts |
 | world_chunking | Dirty-cell fan-out and world chunk partitioning | Chunk statistics |
 | cpu_scale_benchmark | Reference solver scaling | 100 to 10,000 blocks |
+| multi_contact_load_sharing | Multi-support cap reaction sharing | 2 to 256 supports |
+| eccentricity_middle_third_sweep | Off-centre bearing pressure and kern limits | 7 load offsets |
+| arch_thrust_sweep | Parabolic arch thrust-line and abutment reactions | 108 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
@@ -54,7 +57,8 @@ the compute farm; the repository is the persistent source and evidence store.
 
 ## Accuracy boundaries
 
-- Load and material experiments test the current aligned-column reference model.
+- Load and material experiments test the current grid-aligned masonry reference model.
+- Arch experiments use a simplified three-hinged parabolic thrust-line approximation.
 - The bond-pattern worker measures geometric contact candidates only.
 - Chunking experiments use synthetic grid data.
 - CPU timing varies with hosted runner contention.
@@ -78,13 +82,13 @@ After this foundation, delegate these work streams in order:
 1. Interactive voussoir placement, arch thrust, vaults, buttresses, and abutment reactions.
 2. Friction, lateral loading, sliding, overturning, and wall stability.
 3. Deformable soil, foundations, settlement, and water interaction.
-3. Timber beams, scaffolds, cranes, and temporary works.
-4. Terrain, soil bearing, water, weather, erosion, and fire.
-5. Construction logistics, quarrying, carts, stockpiles, and labour.
-6. NPC schedules, needs, memory, jobs, economy, and reputation.
-7. Siege engines, impact, gates, wall damage, and repair.
-8. Large-world CPU performance and MatrixFlow compute experiments.
-9. Multiplayer authority, deterministic replication, and save compatibility.
+4. Timber beams, scaffolds, cranes, and temporary works.
+5. Terrain, soil bearing, water, weather, erosion, and fire.
+6. Construction logistics, quarrying, carts, stockpiles, and labour.
+7. NPC schedules, needs, memory, jobs, economy, and reputation.
+8. Siege engines, impact, gates, wall damage, and repair.
+9. Large-world CPU performance and MatrixFlow compute experiments.
+10. Multiplayer authority, deterministic replication, and save compatibility.
 
 The next code-generation phase should be driven by these testable work packages,
 not by asking one monolithic agent to build the entire game in a single pass.
