@@ -47,7 +47,9 @@ Controls:
 - **WASD**: move
 - **Mouse**: look around
 - **Space**: jump
-- **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier\n- **R**: rotate the selected block footprint by 90 degrees\n- **Left mouse**: place a block when the structural preview is green on a surface
+- **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier\n- **R**: rotate the selected block footprint by 90 degrees\n- **Left mouse**: place a block when the structural preview is green
+- **Right mouse**: remove a placed block
+- **F5 / F9**: save / load the settlement blueprint
 - **Escape**: release the mouse; click the window to capture it again
 
 ## Repository layout
