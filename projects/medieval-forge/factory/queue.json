@@ -1,0 +1,26 @@
+{
+  "factory": "Medieval Forge CPU Research Factory",
+  "version": 1,
+  "execution": "GitHub Actions matrix workers on hosted CPU runners",
+  "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
+  "active_workers": [
+    {"id":"load_path_scaling","role":"Structural mechanics","objective":"Sweep aligned masonry columns and verify force accumulation."},
+    {"id":"material_sensitivity","role":"Materials and joints","objective":"Measure sensitivity to strength, bearing area, and joint efficiency."},
+    {"id":"masonry_contact_topology","role":"Architectural geometry","objective":"Compare support-contact topology for stack bond and running bond."},
+    {"id":"world_chunking","role":"World data architecture","objective":"Measure dirty-region and chunk fan-out for a synthetic construction world."},
+    {"id":"cpu_scale_benchmark","role":"Performance engineering","objective":"Benchmark the reference solver from 100 to 10000 blocks."}
+  ],
+  "next_work_queue": [
+    "Implement multi-contact load distribution with force-conservation tests.",
+    "Add eccentricity and middle-third bearing checks.",
+    "Add friction, sliding, and overturning checks.",
+    "Build voussoir arch geometry and abutment reaction reference cases.",
+    "Build timber beam and scaffold test models.",
+    "Add terrain, soil bearing, water flow, and settlement experiments.",
+    "Build construction logistics and resource flow simulations.",
+    "Build NPC work schedules, needs, and task allocation.",
+    "Build siege projectile impact and local damage experiments.",
+    "Profile settlement updates and MatrixFlow CPU acceleration.",
+    "Only after CPU correctness, compare optional CUDA kernels."
+  ]
+}
