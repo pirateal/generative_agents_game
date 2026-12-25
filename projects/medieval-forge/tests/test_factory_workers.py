@@ -4,6 +4,7 @@ from factory.worker import (
     WORKERS,
     arch_thrust_sweep,
     arch_profile_sweep,
+    foundation_bearing_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -16,8 +17,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_nine_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 9)
-        self.assertEqual(len(set(WORKERS)), 9)
+        self.assertEqual(len(WORKERS), 10)
+        self.assertEqual(len(set(WORKERS)), 10)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -47,6 +48,15 @@ class ResearchFactoryTests(unittest.TestCase):
         ))
         self.assertGreater(result["stable_case_count"], 0)
         self.assertGreater(result["unstable_case_count"], 0)
+
+    def test_foundation_bearing_sweep_covers_contact_transitions(self):
+        result = foundation_bearing_sweep()
+        self.assertEqual(result["cases"], 630)
+        self.assertGreater(result["full_compression_cases"], 0)
+        self.assertGreater(result["partial_compression_cases"], 0)
+        self.assertGreater(result["no_contact_cases"], 0)
+        self.assertGreater(result["bearing_capacity_failures"], 0)
+        self.assertGreater(result["stable_case_count"], 0)
 
     def test_eccentricity_sweep_matches_middle_third_boundary(self):
         result = eccentricity_middle_third_sweep()
