@@ -10,7 +10,7 @@ Markdown evidence, and an aggregation job commits the results to this branch.
 
 ## How delegation works
 
-The workflow fans out twelve independent workers, with up to eight concurrent
+The workflow fans out twelve independent workers, with up to twelve concurrent
 GitHub-hosted CPU jobs:
 
 | Worker | Responsibility | Output |
