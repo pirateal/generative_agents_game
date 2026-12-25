@@ -40,7 +40,7 @@ M_b(x)=R_A x-\sum_i P_i\max(0,x-x_i)
 \]
 
 The solver chooses horizontal thrust \(H\) so the thrust line passes through
-a crown hinge:
+a crown hinge at the selected profile's crown height \(f\):
 
 \[
 H=\frac{M_b(L/2)}{f}
@@ -51,6 +51,24 @@ The compression thrust line is approximated as:
 \[
 y_t(x)=\frac{M_b(x)}{H}
 \]
+
+## Supported centreline profiles
+
+Let \(u=x/L\). The game reference supports four shape families:
+
+- Parabolic: \(y=4fu(1-u)\).
+- Pointed: \(y=f[1-|2u-1|^{0.8}]\), an intentionally approximate power-curve cusp.
+- Segmental: a circular arc with \(R=(L^2+4f^2)/(8f)\) and \(y=f-R+\sqrt{R^2-(x-L/2)^2}\).
+- Round: the same circular-arc construction with fixed \(f=L/2\), producing a semicircle.
+
+The profile sweep holds the span, rise ratio (except the fixed-rise round case),
+ring thickness, and vertical load patterns within a bounded set. For run #142,
+all 270 vertical-reaction checks balanced. Under this particular crown-hinge,
+equal-horizontal-segment and vertical-load approximation, 41/81 parabolic,
+29/81 segmental, and 0/81 pointed or 0/27 round cases met the ring-containment
+test. These are model outcomes, not a ranking or a claim that one historical
+arch form is inherently safe or unsafe. The pointed shape is not a surveyed
+historical template, and the voussoir self-weight distribution is simplified.
 
 ## Ring containment
 
