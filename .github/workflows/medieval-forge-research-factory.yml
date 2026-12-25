@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 7
       matrix:
         worker:
           - load_path_scaling
@@ -33,6 +33,7 @@ jobs:
           - world_chunking
           - cpu_scale_benchmark
           - multi_contact_load_sharing
+          - eccentricity_middle_third_sweep
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
