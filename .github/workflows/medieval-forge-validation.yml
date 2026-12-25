@@ -14,17 +14,68 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: read
 
-# Retain only the newest validation run for this branch.
+# Keep one current validation run; the first job also clears older runs created
+# before this concurrency policy was added.
 concurrency:
   group: medieval-forge-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  cleanup-stale-runs:
+    name: Cancel stale Medieval Forge Actions runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Cancel older validation runs and obsolete research campaigns
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const validationPath = '.github/workflows/medieval-forge-validation.yml';
+            const researchPath = '.github/workflows/medieval-forge-research-factory.yml';
+            const managedPaths = new Set([validationPath, researchPath]);
+            const activeStates = new Set(['queued', 'in_progress', 'pending', 'waiting', 'requested']);
+            const runs = [];
+            for (let page = 1; page <= 10; page += 1) {
+              const response = await github.rest.actions.listWorkflowRunsForRepo({
+                owner, repo, branch: 'medieval-forge-prototype', per_page: 100, page,
+              });
+              runs.push(...(response.data.workflow_runs || []));
+              if (runs.length >= response.data.total_count || response.data.workflow_runs.length === 0) break;
+            }
+            const active = runs.filter(run =>
+              managedPaths.has(run.path) &&
+              run.head_branch === 'medieval-forge-prototype' &&
+              activeStates.has(run.status)
+            );
+            const keep = new Set([context.runId]);
+            const newestResearch = active
+              .filter(run => run.path === researchPath)
+              .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+            if (newestResearch) keep.add(newestResearch.id);
+            const stale = active.filter(run => !keep.has(run.id));
+            core.info(`Found ${active.length} active managed runs; preserving ${keep.size} current run(s).`);
+            let cancelled = 0;
+            for (const run of stale) {
+              try {
+                await github.rest.actions.cancelWorkflowRun({ owner, repo, run_id: run.id });
+                cancelled += 1;
+                core.info(`Cancellation requested for ${run.name} #${run.run_number} (${run.status}).`);
+              } catch (error) {
+                core.warning(`Could not cancel run ${run.id}: ${error.message}`);
+              }
+            }
+            core.info(`Cancellation requests sent: ${cancelled}/${stale.length}.`);
+
   structural-model-tests:
     name: Structural model (CPU)
     runs-on: ubuntu-latest
+    needs: cleanup-stale-runs
     timeout-minutes: 10
     steps:
       - name: Check out repository
@@ -42,6 +93,7 @@ jobs:
   godot-project-check:
     name: Godot 4.8 scene and script smoke test
     runs-on: ubuntu-latest
+    needs: cleanup-stale-runs
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -96,13 +148,13 @@ jobs:
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
             --headless --path projects/medieval-forge --quit-after 8
 
-
   export-playable-build:
     name: Export Windows and Linux playable builds
     runs-on: ubuntu-latest
     needs:
       - structural-model-tests
       - godot-project-check
+    timeout-minutes: 20
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
