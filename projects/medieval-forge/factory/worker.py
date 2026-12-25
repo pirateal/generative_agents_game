@@ -9,7 +9,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from tools.structural_model import Block, evaluate_structure
-from tools.arch_model import ArchPointLoad, evaluate_abutment_stability, evaluate_parabolic_arch
+from tools.arch_model import (
+    ArchPointLoad,
+    evaluate_abutment_stability,
+    evaluate_foundation_bearing,
+    evaluate_parabolic_arch,
+)
 
 WORKERS = (
     "load_path_scaling", "material_sensitivity",
@@ -539,6 +544,68 @@ def arch_profile_sweep() -> dict[str, Any]:
     }
 
 
+def foundation_bearing_sweep() -> dict[str, Any]:
+    """Sweep footing eccentricity, size, load and provisional soil pressure."""
+    widths = (1.0, 2.0, 3.0, 4.0, 6.0)
+    depths = (1.0, 2.0)
+    vertical_loads = (50_000.0, 150_000.0, 300_000.0)
+    eccentricity_ratios = (0.0, 1.0 / 6.0, 0.25, 0.40, 0.49, 0.50, 0.51)
+    allowable_pressures = (150_000.0, 250_000.0, 500_000.0)
+    rows = []
+    for width in widths:
+        for depth in depths:
+            for load in vertical_loads:
+                for ratio in eccentricity_ratios:
+                    for allowable in allowable_pressures:
+                        eccentricity = width * ratio
+                        result = evaluate_foundation_bearing(
+                            vertical_load_n=load,
+                            moment_nm=load * eccentricity,
+                            width_m=width,
+                            depth_m=depth,
+                            allowable_bearing_pressure_pa=allowable,
+                            subgrade_modulus_n_m3=50_000_000.0,
+                        )
+                        rows.append({
+                            "width_m": width,
+                            "depth_m": depth,
+                            "vertical_load_n": load,
+                            "eccentricity_ratio": ratio,
+                            "eccentricity_m": eccentricity,
+                            "allowable_bearing_pressure_pa": allowable,
+                            "contact_state": result["contact_state"],
+                            "contact_width_m": result["contact_width_m"],
+                            "average_pressure_pa": result["average_pressure_pa"],
+                            "maximum_pressure_pa": result["maximum_pressure_pa"],
+                            "middle_third_ok": result["middle_third_ok"],
+                            "bearing_capacity_ok": result["bearing_capacity_ok"],
+                            "estimated_settlement_m": result["estimated_settlement_m"],
+                            "stable": result["stable"],
+                        })
+    contact_counts = {
+        state: sum(row["contact_state"] == state for row in rows)
+        for state in ("full_compression", "partial_compression", "no_static_contact")
+    }
+    return {
+        "worker": "foundation_bearing_sweep",
+        "title": "Footing eccentric bearing and contact-state sweep",
+        "scope": "Rigid rectangular footing, compression-only linear pressure plane, triangular partial-contact fallback, provisional allowable soil pressures and a linear settlement proxy.",
+        "cases": len(rows),
+        "full_compression_cases": contact_counts["full_compression"],
+        "partial_compression_cases": contact_counts["partial_compression"],
+        "no_contact_cases": contact_counts["no_static_contact"],
+        "bearing_capacity_failures": sum(not row["bearing_capacity_ok"] for row in rows),
+        "stable_case_count": sum(bool(row["stable"]) for row in rows),
+        "results": rows,
+        "interpretation": (
+            "Maps the transition from full compression to partial contact and loss "
+            "of static contact as eccentricity increases. Soil pressure limits and "
+            "subgrade modulus are explicit provisional game inputs, not geotechnical "
+            "design values for a real site."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -549,6 +616,7 @@ WORKER_FUNCTIONS = {
     "eccentricity_middle_third_sweep": eccentricity_middle_third_sweep,
     "arch_thrust_sweep": arch_thrust_sweep,
     "arch_profile_sweep": arch_profile_sweep,
+    "foundation_bearing_sweep": foundation_bearing_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -632,6 +700,25 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"| {row['abutment_width_m']:.1f} | {row['load_case']} | "
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
+                )
+    elif name == "foundation_bearing_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Full-compression cases: {result['full_compression_cases']}",
+            f"- Partial-contact cases: {result['partial_compression_cases']}",
+            f"- No-static-contact cases: {result['no_contact_cases']}",
+            f"- Bearing-capacity failures: {result['bearing_capacity_failures']}",
+            "| Width (m) | Depth (m) | Load (kN) | e/B | Contact state | q max (kPa) | Stable |",
+            "|---:|---:|---:|---:|:---|---:|:---:|",
+        ])
+        for row in result["results"]:
+            if row["width_m"] == 3.0 and row["depth_m"] == 1.0 and row["vertical_load_n"] == 150000.0:
+                qmax = row["maximum_pressure_pa"]
+                markdown.append(
+                    f"| {row['width_m']:.1f} | {row['depth_m']:.1f} | "
+                    f"{row['vertical_load_n'] / 1000:.1f} | "
+                    f"{row['eccentricity_ratio']:.3f} | {row['contact_state']} | "
+                    f"{'--' if qmax is None else f'{qmax / 1000:.2f}'} | {row['stable']} |"
                 )
     elif name == "arch_profile_sweep":
         markdown.extend([
