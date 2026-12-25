@@ -119,6 +119,26 @@ model does not yet derive compatible normal/shear/moment resultants for every
 voussoir interface, and block rotation, hinge formation and kinematic
 compatibility remain future work.
 
+## Rigid-block rocking threshold
+
+A single rectangular block can now be checked for quasi-static sliding and rocking
+under a horizontal load applied at a selected height. The restoring moment about
+each footprint axis is the block weight multiplied by half the corresponding
+footprint dimension. A linear biaxial interaction sums the two overturning ratios:
+
+\[
+R = \frac{|M_x|}{W D/2} + \frac{|M_z|}{W B/2}
+\]
+
+The reference classifies \(R<1\) as no rocking, \(R=1\) as incipient rocking
+at the footprint edge, and \(R>1\) as static overturning. Sliding is checked
+separately against a Coulomb-plus-cohesion capacity. Python and Godot tests cover
+safe loading, edge onset, biaxial overturning and sliding.
+
+This is a quasi-static threshold, not a dynamic rocking simulation. It excludes
+angular inertia, impact/restitution, cyclic rocking and time integration. The
+research factory sweeps 5,832 block/load/material combinations.
+
 ## Two-block lateral load path
 
 The reference now has a two-block static system. A horizontal point load is applied
