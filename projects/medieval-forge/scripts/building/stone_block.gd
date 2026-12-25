@@ -11,6 +11,19 @@ var bearing_area_m2: float = 0.92
 var joint_efficiency: float = 0.22
 
 
+static func material_profile(stone_type: String) -> Dictionary:
+	# Provisional gameplay defaults only; not sourced quarry measurements.
+	match stone_type:
+		"limestone":
+			return {"density_kg_m3": 2500.0, "compressive_strength_pa": 55.0e6}
+		"granite":
+			return {"density_kg_m3": 2700.0, "compressive_strength_pa": 120.0e6}
+		"brick":
+			return {"density_kg_m3": 1800.0, "compressive_strength_pa": 20.0e6}
+		_:
+			return {"density_kg_m3": 2200.0, "compressive_strength_pa": 30.0e6}
+
+
 func configure(
 	new_id: String,
 	cell: Vector3i,
@@ -21,7 +34,12 @@ func configure(
 	grid_cell = cell
 	dimensions_cells = new_dimensions
 	material_type = stone_type
-	mass_kg = 2200.0 * float(dimensions_cells.x * dimensions_cells.y * dimensions_cells.z)
+	var profile: Dictionary = material_profile(material_type)
+	var volume_m3: float = float(
+		dimensions_cells.x * dimensions_cells.y * dimensions_cells.z
+	)
+	mass_kg = float(profile["density_kg_m3"]) * volume_m3
+	compressive_strength_pa = float(profile["compressive_strength_pa"])
 	position = Vector3(cell) + Vector3(dimensions_cells) * 0.5
 
 
@@ -92,5 +110,7 @@ func _material_colour(stone_type: String) -> Color:
 			return Color(0.72, 0.68, 0.56)
 		"granite":
 			return Color(0.43, 0.43, 0.42)
+		"brick":
+			return Color(0.52, 0.23, 0.16)
 		_:
 			return Color(0.66, 0.57, 0.43)
