@@ -8,7 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from tools.structural_model import Block, evaluate_structure
+from tools.structural_model import Block, evaluate_combined_contact, evaluate_structure
 from tools.arch_model import (
     ArchPointLoad,
     MasonryCourse,
@@ -944,6 +944,109 @@ def adjacent_column_lintel_sweep() -> dict[str, Any]:
     }
 
 
+def combined_contact_sweep() -> dict[str, Any]:
+    """Sweep biaxial compression, overturning, two-axis shear and friction."""
+    normal_forces = (0.0, 50_000.0, 150_000.0, 300_000.0)
+    shear_demands = (0.0, 25_000.0, 75_000.0, 150_000.0)
+    shear_directions = ((1.0, 0.0), (0.0, 1.0), (2.0**-0.5, 2.0**-0.5))
+    eccentricity_x_ratios = (-0.30, 0.0, 0.30)
+    eccentricity_z_ratios = (-0.30, 0.0, 0.30)
+    geometries = ((2.0, 1.0), (2.0, 2.0))
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 3_000.0)
+    strengths = (150_000.0, 500_000.0)
+    rows = []
+    counts = {
+        "open": 0,
+        "full_compression": 0,
+        "partial_contact_required": 0,
+    }
+    sliding_failures = 0
+    bearing_failures = 0
+    stable_cases = 0
+    maximum_pressure_pa = 0.0
+    maximum_shear_demand_n = 0.0
+
+    for width, depth in geometries:
+        for normal in normal_forces:
+            for shear in shear_demands:
+                for direction_x, direction_z in shear_directions:
+                    for eccentricity_x_ratio in eccentricity_x_ratios:
+                        for eccentricity_z_ratio in eccentricity_z_ratios:
+                            for friction in friction_values:
+                                for cohesion in cohesion_values:
+                                    for strength in strengths:
+                                        result = evaluate_combined_contact(
+                                            normal_force_n=normal,
+                                            shear_x_n=shear * direction_x,
+                                            shear_z_n=shear * direction_z,
+                                            moment_x_nm=-normal * eccentricity_z_ratio * depth,
+                                            moment_z_nm=normal * eccentricity_x_ratio * width,
+                                            width_m=width,
+                                            depth_m=depth,
+                                            friction_coefficient=friction,
+                                            cohesion_pa=cohesion,
+                                            compressive_strength_pa=strength,
+                                        )
+                                        state = str(result["contact_state"])
+                                        counts[state] += 1
+                                        sliding_failures += int(not bool(result["sliding_ok"]))
+                                        bearing_failures += int(not bool(result["bearing_ok"]))
+                                        stable_cases += int(bool(result["stable"]))
+                                        q_max = result.get("maximum_pressure_pa")
+                                        if q_max is not None:
+                                            maximum_pressure_pa = max(
+                                                maximum_pressure_pa, float(q_max)
+                                            )
+                                        maximum_shear_demand_n = max(
+                                            maximum_shear_demand_n,
+                                            float(result["shear_demand_n"]),
+                                        )
+                                        rows.append({
+                                            "width_m": width,
+                                            "depth_m": depth,
+                                            "normal_force_n": normal,
+                                            "shear_x_n": shear * direction_x,
+                                            "shear_z_n": shear * direction_z,
+                                            "shear_demand_n": result["shear_demand_n"],
+                                            "eccentricity_x_ratio": eccentricity_x_ratio,
+                                            "eccentricity_z_ratio": eccentricity_z_ratio,
+                                            "friction_coefficient": friction,
+                                            "cohesion_pa": cohesion,
+                                            "compressive_strength_pa": strength,
+                                            "contact_state": state,
+                                            "minimum_pressure_pa": result["minimum_pressure_pa"],
+                                            "maximum_pressure_pa": q_max,
+                                            "shear_capacity_n": result["shear_capacity_n"],
+                                            "sliding_safety_factor": result["sliding_safety_factor"],
+                                            "bearing_ok": result["bearing_ok"],
+                                            "sliding_ok": result["sliding_ok"],
+                                            "stable": result["stable"],
+                                        })
+
+    return {
+        "worker": "combined_contact_sweep",
+        "title": "Biaxial combined-load masonry interface sweep",
+        "scope": "Single rectangular interface under compression, two-axis shear, biaxial overturning moment, Coulomb friction, cohesion and a local compressive pressure limit. Partial-contact cases are flagged for a later nonlinear contact solver.",
+        "cases": len(rows),
+        "contact_state_counts": counts,
+        "sliding_failures": sliding_failures,
+        "bearing_failures": bearing_failures,
+        "stable_case_count": stable_cases,
+        "unstable_case_count": len(rows) - stable_cases,
+        "maximum_pressure_pa": maximum_pressure_pa,
+        "maximum_shear_demand_n": maximum_shear_demand_n,
+        "all_results_json_safe": True,
+        "results": rows,
+        "interpretation": (
+            "The sweep exercises pressure-plane biaxial resultants and vector "
+            "Coulomb capacity. Cases outside the compression kern are deliberately "
+            "not treated as stable because the current linear full-contact model "
+            "cannot determine the nonlinear partial-contact patch."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -958,6 +1061,7 @@ WORKER_FUNCTIONS = {
     "joint_contact_sweep": joint_contact_sweep,
     "masonry_stack_sweep": masonry_stack_sweep,
     "adjacent_column_lintel_sweep": adjacent_column_lintel_sweep,
+    "combined_contact_sweep": combined_contact_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1042,6 +1146,16 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "combined_contact_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Contact states: {result['contact_state_counts']}",
+            f"- Sliding failures: {result['sliding_failures']}",
+            f"- Bearing failures: {result['bearing_failures']}",
+            f"- Stable cases: {result['stable_case_count']}",
+            f"- Maximum pressure: {result['maximum_pressure_pa'] / 1000:.2f} kPa",
+            f"- Maximum vector shear demand: {result['maximum_shear_demand_n'] / 1000:.2f} kN",
+        ])
     elif name == "masonry_stack_sweep":
         markdown.extend([
             "", f"- Stacks: {result['cases']}",
