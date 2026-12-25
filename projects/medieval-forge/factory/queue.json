@@ -58,18 +58,24 @@
       "id": "joint_contact_sweep",
       "role": "Masonry interface mechanics",
       "objective": "Sweep compression-only joint contact, eccentric pressure, Coulomb friction, cohesion, local compressive strength and shear demand."
+    },
+    {
+      "id": "masonry_stack_sweep",
+      "role": "Multi-course masonry equilibrium",
+      "objective": "Sweep two-, three- and four-course planar masonry stacks under eccentric vertical and lateral loading; verify force and moment resultants at every joint and test sliding/contact classifications."
     }
   ],
   "next_work_queue": [
-    "Connect the local joint contact primitive to a global two- and three-voussoir free-body solver; check force and moment equilibrium at every block.",
-    "Add kinematic block rotation and hinge formation; compare against analytical two-block and three-block mechanisms.",
-    "Only after global equilibrium and opening/sliding tests pass, integrate joint forces into the arch assembly solver.",
-    "Extend footing and joint models to material variability, site-parameterized soil and time-dependent settlement.",
+    "Extend the planar stack solver to two adjacent columns with a shared lintel/cap; solve load redistribution and check equilibrium at every interface.",
+    "Add rigid-block rotation and kinematic hinge detection for two- and three-block mechanisms; validate against analytical free-body cases.",
+    "Integrate verified joint checks into the runtime wall/arch placement path; trigger collapse only after deterministic failure classifications.",
+    "Extend arch analysis to calculate normal, shear and moment at individual voussoir joints, then compare with the planar joint law.",
+    "Extend footing models to nonlinear soil response, settlement over time and water interaction with explicit site calibration.",
     "Build multi-ring vault and buttress load-path experiments using validated joint mechanics.",
-    "Add timber beams, scaffold, hoists and construction staging with load-path tests.",
-    "Profile settlement updates and compare CPU results with MatrixFlow kernels; require exact classifications and bounded numerical error before acceleration.",
-    "Explore optional CUDA only after CPU and MatrixFlow cross-checks pass.",
-    "Add block repair, resource logistics, NPC work allocation and siege damage as separate playable milestones."
+    "Add timber beams, scaffold, hoists, cranes and temporary-work load checks.",
+    "Profile full construction-world updates and compare MatrixFlow CPU kernels against the deterministic reference solver.",
+    "Only after CPU parity, add optional CUDA acceleration and benchmark GPU/CPU crossovers.",
+    "Build terrain/resources, construction logistics, NPC labour and task allocation, followed by siege and multiplayer milestones."
   ],
   "completed_work": [
     "Implemented four selectable arch centreline profiles in the Python and GDScript models.",
@@ -79,6 +85,10 @@
     "Added a 630-case CPU footing eccentricity and bearing-capacity sweep.",
     "Added a cross-language planar joint-contact primitive with compression-only pressure, Coulomb friction, and cohesion.",
     "Added independent Python and Godot checks for joint opening, partial contact, sliding, cohesion, and local pressure limits.",
-    "Added a 2160-case joint-contact CPU research sweep."
+    "Added a 2160-case joint-contact CPU research sweep.",
+    "Implemented a reusable multi-course planar masonry stack solver in Python and GDScript.",
+    "Added two- and three-course equilibrium tests for vertical resultants, lateral shear and accumulated moments.",
+    "Added tests for partial contact, loss of contact, inter-course sliding and centred overlap.",
+    "Added a 1,350-case multi-course CPU sweep covering 2,700 joint interfaces."
   ]
 }
