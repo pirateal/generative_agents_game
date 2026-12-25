@@ -1,0 +1,34 @@
+name: Medieval Forge CPU validation
+
+on:
+  push:
+    branches:
+      - medieval-forge-prototype
+    paths:
+      - "projects/medieval-forge/**"
+      - ".github/workflows/medieval-forge-validation.yml"
+  pull_request:
+    paths:
+      - "projects/medieval-forge/**"
+      - ".github/workflows/medieval-forge-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  structural-model-tests:
+    name: Structural model (CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run structural physics tests
+        working-directory: projects/medieval-forge
+        run: python -m unittest discover -s tests -p "test_*.py" -v
