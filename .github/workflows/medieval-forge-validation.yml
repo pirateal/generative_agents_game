@@ -12,13 +12,19 @@ on:
       - "projects/medieval-forge/**"
       - ".github/workflows/medieval-forge-validation.yml"
   workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "Branch containing the Medieval Forge project to validate"
+        required: true
+        default: medieval-forge-prototype
+        type: string
 
 permissions:
   actions: write
   contents: read
 
 concurrency:
-  group: medieval-forge-validation-${{ github.ref }}
+  group: medieval-forge-validation-${{ inputs.target_branch || github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -78,6 +84,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch || github.head_ref || github.ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -94,6 +102,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch || github.head_ref || github.ref }}
       - name: Download Godot 4.8 stable
         run: |
           curl -L --fail --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
@@ -132,6 +142,8 @@ jobs:
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch || github.head_ref || github.ref }}
       - name: Download Godot 4.8 stable editor
         run: |
           curl -L --fail --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
@@ -187,7 +199,7 @@ jobs:
       - name: Upload playable game builds
         uses: actions/upload-artifact@v4
         with:
-          name: Medieval-Forge-playable-${{ github.sha }}
+          name: Medieval-Forge-playable-run-${{ github.run_number }}
           path: projects/medieval-forge/build/
           if-no-files-found: error
           retention-days: 30
