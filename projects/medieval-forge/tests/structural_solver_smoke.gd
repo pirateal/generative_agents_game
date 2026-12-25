@@ -525,6 +525,31 @@ func _initialize() -> void:
 		return
 
 
+
+	var bonded_courses: Array[Dictionary] = [
+		{"height_m": 1.0, "width_m": 1.0, "depth_m": 1.0, "weight_n": 10000.0},
+		{"height_m": 1.0, "width_m": 1.0, "depth_m": 1.0, "weight_n": 5000.0, "lateral_force_x_n": 1000.0}
+	]
+	var bonded_stack := SolverScript.simulate_bonded_masonry_stack_rocking(
+		bonded_courses, 0.0, 0.4, 1, -1.0, 0.0, 0.005,
+		0.60, 0.0, 20000000.0, 9.80665, 0.001, 5.0
+	)
+	if (
+		int(bonded_stack["course_count"]) != 2
+		or bonded_stack["joint_results"].size() != 1
+		or not is_equal_approx(float(bonded_stack["joint_results"][0]["normal_force_n"]), 5000.0)
+		or not is_equal_approx(float(bonded_stack["joint_results"][0]["shear_x_n"]), 1000.0)
+		or not is_equal_approx(float(bonded_stack["joint_results"][0]["moment_z_nm"]), 500.0)
+		or not bool(bonded_stack["interface_equilibrium_ok"])
+		or not bool(bonded_stack["all_interfaces_stable"])
+		or float(bonded_stack["maximum_interface_force_residual_n"]) >= 0.000001
+		or float(bonded_stack["maximum_interface_moment_residual_nm"]) >= 0.000001
+		or absf(float(bonded_stack["energy_balance_residual_j"])) >= 2.0
+	):
+		push_error("Bonded masonry stack joint equilibrium or rocking energy check failed.")
+		quit(1)
+		return
+
 	var impact := SolverScript.evaluate_block_impact(
 		2.0, 2.0, Vector2(3.0, 0.0), Vector2.ZERO, Vector2.RIGHT, 0.5
 	)

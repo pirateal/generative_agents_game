@@ -1,7 +1,7 @@
 {
   "factory": "Medieval Forge CPU Research Factory",
   "version": 1,
-  "execution": "GitHub Actions CPU matrix (20 specialist experiments; maximum 5 concurrent jobs, subject to GitHub limits)",
+  "execution": "GitHub Actions CPU matrix (21 specialist experiments; maximum 5 concurrent jobs, subject to GitHub limits)",
   "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
   "active_workers": [
     {
@@ -103,10 +103,15 @@
       "id": "block_impact_sweep",
       "role": "Rigid-body collision mechanics",
       "objective": "Sweep two-block normal impulses, mass ratios, tangential velocity and restitution; verify momentum conservation and energy."
+    },
+    {
+      "id": "bonded_stack_rocking_sweep",
+      "role": "Multi-course masonry dynamics",
+      "objective": "Sweep bonded 2-4 course rocking, composite inertia/restitution, per-joint compression/friction and force/moment conservation before joint-resolved motion."
     }
   ],
   "next_work_queue": [
-    "Extend time-domain rocking to a two-block column and multi-course stack; verify force and moment conservation at every interface.",
+    "Replace the bonded-stack approximation with joint-resolved two-block motion, including unilateral contact, sliding, separation and re-impact.",
     "Connect validated runtime rocking/collapse events to the Godot rigid-body handoff behind an explicit gameplay setting.",
     "Extend arch voussoir analysis to per-joint normal/shear/moment and implement nonlinear partial-contact pressure patches.",
     "Develop vault/buttress load paths and lateral wind/siege load experiments.",
@@ -147,6 +152,7 @@
     "Added tests for static rocking threshold, subcritical return, supercritical overturning, energy accounting, damping and time-step convergence.",
     "Added an 432-trajectory CPU rocking sweep using a 1 ms integration step.",
     "Added a 432-trajectory CPU worker for alternating-toe rocking, geometry-based restitution, repeated impacts and energy accounting.",
-    "Added a 432-case CPU benchmark for analytical frictionless two-block impact, momentum conservation and restitution energy loss."
+    "Added a 432-case CPU benchmark for analytical frictionless two-block impact, momentum conservation and restitution energy loss.",
+    "Added a 108-case bonded 2-4 course rocking CPU sweep with composite inertia, angular-momentum restitution, per-joint contact checks and equilibrium residuals."
   ]
 }

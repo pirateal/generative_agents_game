@@ -16,6 +16,7 @@ from factory.worker import (
     rigid_block_dynamic_rocking_sweep,
     rigid_block_pivot_switching_sweep,
     block_impact_sweep,
+    bonded_stack_rocking_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -259,6 +260,17 @@ class ResearchFactoryTests(unittest.TestCase):
         self.assertTrue(result["all_outputs_finite"])
         self.assertLess(result["maximum_momentum_residual_kg_m_s"], 1e-8)
         self.assertLess(result["maximum_energy_gain_j"], 1e-8)
+
+
+    def test_bonded_stack_rocking_sweep_conserves_all_interface_resultants(self):
+        result = bonded_stack_rocking_sweep()
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(result["cases"], 108)
+        self.assertTrue(result["all_interface_equilibrium_conserved"])
+        self.assertTrue(result["all_pivot_counts_match"])
+        self.assertTrue(result["all_outputs_finite"])
+        self.assertLess(result["maximum_interface_force_residual_n"], 1e-8)
+        self.assertLess(result["maximum_interface_moment_residual_nm"], 1e-8)
 
 
 if __name__ == "__main__":

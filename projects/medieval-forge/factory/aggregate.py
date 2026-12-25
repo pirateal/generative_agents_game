@@ -82,6 +82,16 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"{data.get('maximum_absolute_energy_balance_residual_j', 0.0):.6f} J"
             )
 
+
+        elif worker == "bonded_stack_rocking_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; states: {data.get('state_counts', {})}; "
+                f"max energy residual: {data.get('maximum_absolute_energy_balance_residual_j', 0.0):.6f} J; "
+                f"max interface force/moment residuals: "
+                f"{data.get('maximum_interface_force_residual_n', 0.0):.3e} N / "
+                f"{data.get('maximum_interface_moment_residual_nm', 0.0):.3e} N·m; "
+                f"equilibrium conserved: **{data.get('all_interface_equilibrium_conserved', False)}**"
+            )
         elif worker == "block_impact_sweep":
             lines.append(
                 f"- Cases: {data.get('cases', 0)}; momentum conserved: "
@@ -205,6 +215,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "rigid_block_dynamic_rocking_sweep",
         "rigid_block_pivot_switching_sweep",
         "block_impact_sweep",
+        "bonded_stack_rocking_sweep",
     }
     missing = sorted(required - set(results))
     if missing:

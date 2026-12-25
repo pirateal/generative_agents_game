@@ -1247,3 +1247,254 @@ def evaluate_block_impact(
         "restitution": restitution,
         "scope": "Frictionless 2D normal impulse for two translating blocks; no rotation, friction or deformation.",
     }
+
+
+def simulate_bonded_masonry_stack_rocking(
+    courses: Iterable[LateralMasonryCourse],
+    initial_angle_rad: float = 0.0,
+    initial_angular_velocity_rad_s: float = 0.0,
+    initial_pivot_side: int = 1,
+    impact_restitution: float | None = None,
+    damping_nms: float = 0.0,
+    angular_velocity_tolerance_rad_s: float = 0.005,
+    friction_coefficient: float = 0.60,
+    cohesion_pa: float = 0.0,
+    compressive_strength_pa: float = 20_000_000.0,
+    gravity: float = 9.80665,
+    time_step_s: float = 0.001,
+    duration_s: float = 5.0,
+) -> dict[str, Any]:
+    """Rock a centred, rigidly bonded stack; check each static joint separately.
+
+    Courses act as one rigid body during motion. Relative joint rotation,
+    opening/sliding dynamics and 3D motion are outside this reference model.
+    Only in-plane x loads and z-axis applied couples are supported.
+    """
+    course_list = list(courses)
+    if len(course_list) < 2:
+        raise ValueError("bonded masonry stack requires at least two courses")
+    scalars = (initial_angle_rad, initial_angular_velocity_rad_s, damping_nms,
+               angular_velocity_tolerance_rad_s, friction_coefficient,
+               cohesion_pa, compressive_strength_pa, gravity, time_step_s, duration_s)
+    if not all(math.isfinite(v) for v in scalars):
+        raise ValueError("bonded masonry rocking inputs must be finite")
+    if min(compressive_strength_pa, gravity, time_step_s) <= 0.0:
+        raise ValueError("compressive strength, gravity and time step must be positive")
+    if damping_nms < 0.0 or angular_velocity_tolerance_rad_s < 0.0 or duration_s < 0.0:
+        raise ValueError("damping, velocity tolerance and duration must be non-negative")
+    if friction_coefficient < 0.0 or cohesion_pa < 0.0:
+        raise ValueError("interface friction and cohesion must be non-negative")
+    if time_step_s > 0.02:
+        raise ValueError("time step must be <= 0.02 seconds")
+    step_count = math.ceil(duration_s / time_step_s) if duration_s else 0
+    if step_count > 250_000:
+        raise ValueError("bonded masonry simulation exceeds 250000 integration steps")
+    if initial_pivot_side not in (-1, 1):
+        raise ValueError("initial pivot side must be -1 or 1")
+    if initial_angle_rad < 0.0:
+        raise ValueError("initial angle must be non-negative")
+    if initial_angular_velocity_rad_s < 0.0 and initial_angle_rad == 0.0:
+        raise ValueError("negative initial angular velocity requires a positive initial angle")
+    if impact_restitution is not None and (
+        not math.isfinite(impact_restitution) or not 0.0 <= impact_restitution <= 1.0
+    ):
+        raise ValueError("impact restitution must lie between zero and one")
+
+    base_width, base_depth = course_list[0].width_m, course_list[0].depth_m
+    total_height = total_mass = weighted_height = 0.0
+    data = []
+    for index, course in enumerate(course_list):
+        values = (course.height_m, course.width_m, course.depth_m, course.weight_n,
+                  course.lateral_force_x_n, course.lateral_force_z_n,
+                  course.applied_moment_x_nm, course.applied_moment_z_nm,
+                  course.vertical_load_n, course.vertical_eccentricity_x_m,
+                  course.vertical_eccentricity_z_m)
+        if not all(math.isfinite(v) for v in values):
+            raise ValueError(f"course {index} contains non-finite values")
+        if min(course.height_m, course.width_m, course.depth_m, course.weight_n) <= 0.0:
+            raise ValueError(f"course {index} geometry and weight must be positive")
+        if any(abs(v) > 1e-12 for v in (
+            course.lateral_force_z_n, course.applied_moment_x_nm,
+            course.vertical_load_n, course.vertical_eccentricity_x_m,
+            course.vertical_eccentricity_z_m
+        )):
+            raise ValueError("out-of-plane and superimposed vertical loads are unsupported")
+        local_h = course.height_m * 0.5 if course.load_height_m is None else course.load_height_m
+        if not math.isfinite(local_h) or not 0.0 <= local_h <= course.height_m:
+            raise ValueError(f"course {index} lateral load height must lie within the course")
+        mass = course.weight_n / gravity
+        centre_y = total_height + course.height_m * 0.5
+        data.append({"course": course, "mass_kg": mass, "centre_height_m": centre_y,
+                     "absolute_load_height_m": total_height + local_h})
+        total_mass += mass
+        weighted_height += mass * centre_y
+        total_height += course.height_m
+
+    centre_height = weighted_height / total_mass
+    half_width = base_width * 0.5
+    critical_angle = math.atan2(half_width, centre_height)
+    inertia = sum(
+        item["mass_kg"] * (
+            (item["course"].width_m**2 + item["course"].height_m**2) / 12.0
+            + half_width**2 + item["centre_height_m"]**2
+        ) for item in data
+    )
+    restoring_moment = total_mass * gravity * half_width
+    barrier = total_mass * gravity * (math.hypot(half_width, centre_height) - centre_height)
+    raw_restitution = 1.0 - 2.0 * total_mass * half_width**2 / inertia
+    restitution = max(0.0, min(1.0, raw_restitution)) if impact_restitution is None else impact_restitution
+
+    joints = []
+    max_force_residual = max_moment_residual = 0.0
+    for lower_index in range(len(data) - 1):
+        above = data[lower_index + 1:]
+        normal = shear = moment = height_above = 0.0
+        for item in above:
+            course = item["course"]
+            local_h = course.height_m * 0.5 if course.load_height_m is None else course.load_height_m
+            normal += course.weight_n
+            shear += course.lateral_force_x_n
+            moment += course.applied_moment_z_nm + course.lateral_force_x_n * (height_above + local_h)
+            height_above += course.height_m
+        lower, upper = data[lower_index]["course"], data[lower_index + 1]["course"]
+        contact = evaluate_combined_contact(
+            normal, shear, 0.0, 0.0, moment,
+            min(lower.width_m, upper.width_m), min(lower.depth_m, upper.depth_m),
+            friction_coefficient, cohesion_pa, compressive_strength_pa
+        )
+        direct_normal = sum(x["course"].weight_n for x in above)
+        direct_shear = sum(x["course"].lateral_force_x_n for x in above)
+        direct_moment = 0.0
+        direct_height = 0.0
+        for item in above:
+            course = item["course"]
+            local_h = course.height_m * 0.5 if course.load_height_m is None else course.load_height_m
+            direct_moment += course.applied_moment_z_nm + course.lateral_force_x_n * (direct_height + local_h)
+            direct_height += course.height_m
+        force_error = math.hypot(normal - direct_normal, shear - direct_shear)
+        moment_error = abs(moment - direct_moment)
+        max_force_residual = max(max_force_residual, force_error)
+        max_moment_residual = max(max_moment_residual, moment_error)
+        joints.append({
+            "lower_course_index": lower_index, "upper_course_index": lower_index + 1,
+            "normal_force_n": normal, "shear_x_n": shear, "moment_z_nm": moment,
+            "contact": contact, "force_balance_residual_n": force_error,
+            "moment_balance_residual_nm": moment_error, "stable": bool(contact["stable"])
+        })
+
+    total_shear = sum(x["course"].lateral_force_x_n for x in data)
+    base_moment = sum(
+        x["course"].applied_moment_z_nm + x["course"].lateral_force_x_n * x["absolute_load_height_m"]
+        for x in data
+    )
+    footing = evaluate_combined_contact(
+        sum(x["course"].weight_n for x in data), total_shear, 0.0, 0.0,
+        base_moment, base_width, base_depth, friction_coefficient,
+        cohesion_pa, compressive_strength_pa
+    )
+    all_joints_stable = all(x["stable"] for x in joints)
+    equilibrium_ok = max_force_residual < 1e-8 and max_moment_residual < 1e-8
+
+    def torque_at(angle: float, side: int) -> float:
+        moment = sum(
+            x["course"].lateral_force_x_n * (
+                half_width * math.sin(angle) + x["absolute_load_height_m"] * math.cos(angle)
+            ) + x["course"].applied_moment_z_nm
+            for x in data
+        )
+        return side * moment
+
+    angle, omega, side = initial_angle_rad, initial_angular_velocity_rad_s, initial_pivot_side
+    max_angle = angle
+    elapsed = external_work = damping_energy = impact_loss = 0.0
+    impacts = steps = 0
+    state = "rocking"
+    if angle >= critical_angle:
+        angle, state = critical_angle, "overturning"
+    elif angle == 0.0 and omega <= 0.0 and torque_at(0.0, side) - restoring_moment <= 0.0:
+        omega, state = 0.0, "resting"
+
+    while steps < step_count and state not in ("resting", "settled", "overturning"):
+        dt = min(time_step_s, duration_s - elapsed)
+        if dt <= 0.0:
+            break
+        torque = torque_at(angle, side)
+        gravity_torque = -total_mass * gravity * (
+            half_width * math.cos(angle) - centre_height * math.sin(angle)
+        )
+        acceleration = (torque + gravity_torque - damping_nms * omega) / inertia
+        old_omega = omega
+        next_omega = omega + acceleration * dt
+        next_angle = angle + next_omega * dt
+        if next_angle >= critical_angle and next_omega > 0.0:
+            hit_time = max(0.0, min(dt, (critical_angle - angle) / next_omega))
+            hit_omega = old_omega + acceleration * hit_time
+            avg = 0.5 * (old_omega + hit_omega)
+            external_work += torque * avg * hit_time
+            damping_energy += damping_nms * avg**2 * hit_time
+            elapsed += hit_time
+            steps += 1
+            angle, omega, max_angle, state = critical_angle, hit_omega, max(max_angle, critical_angle), "overturning"
+            break
+        if next_angle <= 0.0 and next_omega < 0.0:
+            denom = angle - next_angle
+            hit_time = dt if denom <= 0.0 else max(0.0, min(dt, angle / denom * dt))
+            hit_omega = old_omega + acceleration * hit_time
+            avg = 0.5 * (old_omega + hit_omega)
+            external_work += torque * avg * hit_time
+            damping_energy += damping_nms * avg**2 * hit_time
+            elapsed += hit_time
+            steps += 1
+            angle = 0.0
+            e_before = 0.5 * inertia * hit_omega**2
+            new_omega = restitution * abs(hit_omega)
+            e_after = 0.5 * inertia * new_omega**2
+            impact_loss += max(0.0, e_before - e_after)
+            impacts += 1
+            side *= -1
+            omega = new_omega
+            if new_omega <= angular_velocity_tolerance_rad_s:
+                impact_loss += e_after
+                omega, state = 0.0, "settled"
+                break
+            continue
+        avg = 0.5 * (old_omega + next_omega)
+        external_work += torque * avg * dt
+        damping_energy += damping_nms * avg**2 * dt
+        angle, omega = max(0.0, next_angle), next_omega
+        elapsed += dt
+        steps += 1
+        max_angle = max(max_angle, angle)
+
+    kinetic = 0.5 * inertia * omega**2
+    potential = total_mass * gravity * (half_width * math.sin(angle) + centre_height * math.cos(angle))
+    initial_potential = total_mass * gravity * (
+        half_width * math.sin(initial_angle_rad) + centre_height * math.cos(initial_angle_rad)
+    )
+    initial_energy = 0.5 * inertia * initial_angular_velocity_rad_s**2 + initial_potential
+    energy_residual = kinetic + potential - initial_energy - external_work + damping_energy + impact_loss
+    return {
+        "state": state, "course_count": len(data), "total_mass_kg": total_mass,
+        "total_height_m": total_height, "centre_of_mass_height_m": centre_height,
+        "base_width_m": base_width, "critical_angle_rad": critical_angle,
+        "inertia_about_toe_kg_m2": inertia, "restoring_moment_at_rest_nm": restoring_moment,
+        "energy_barrier_j": barrier, "impact_restitution": restitution,
+        "raw_angular_momentum_restitution": raw_restitution,
+        "initial_pivot_side": initial_pivot_side, "final_pivot_side": side,
+        "final_angle_rad": angle, "maximum_angle_rad": max_angle,
+        "final_angular_velocity_rad_s": omega, "impact_count": impacts,
+        "pivot_switch_count": impacts, "integration_steps": steps, "elapsed_time_s": elapsed,
+        "final_kinetic_energy_j": kinetic, "final_gravitational_potential_j": potential,
+        "external_work_j": external_work, "damping_energy_j": damping_energy,
+        "impact_energy_loss_j": impact_loss, "energy_balance_residual_j": energy_residual,
+        "joint_results": joints, "footing_contact": footing,
+        "all_interfaces_stable": all_joints_stable, "interface_equilibrium_ok": equilibrium_ok,
+        "maximum_interface_force_residual_n": max_force_residual,
+        "maximum_interface_moment_residual_nm": max_moment_residual,
+        "total_lateral_force_x_n": total_shear, "base_overturning_moment_z_nm": base_moment,
+        "structurally_valid_as_masonry_stack": all_joints_stable and bool(footing["stable"]),
+        "stable": state in ("resting", "settled") and all_joints_stable and bool(footing["stable"]),
+        "integrator": "symplectic_euler_with_contact_interpolation",
+        "impact_model": "composite_stack_angular_momentum_about_alternate_toe",
+        "scope": "Centred courses move as one rigid bonded body. Joint checks use initial static load resultants; relative course rotation, dynamic joint opening/sliding and 3D rocking are not resolved."
+    }

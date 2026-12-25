@@ -25,6 +25,8 @@
 - [x] Initial fixed-toe time-domain rocking integration with angular inertia, damping, energy accounting and first inelastic landing (Python/GDScript tests).
 - [x] Single-block pivot switching, geometry-based restitution and repeated impacts (Python/GDScript parity tests; 432-case CPU sweep).
 - [x] Analytical frictionless two-block normal-impact impulse with momentum and energy tests (Python/GDScript parity checks; 432-case CPU sweep).
+- [x] Bonded two- to four-course rigid-stack rocking reference with course mass moments, composite angular-momentum restitution and per-joint static contact checks (Python/GDScript parity checks; 108-case CPU sweep).
+- [ ] Joint-resolved two-block rocking with dynamic separation, sliding, impact and contact re-establishment.
 - [ ] Nonlinear contact redistribution, rotational impact and multi-block collision solving.
 - [x] Initial single-joint compression-only contact, Coulomb friction, and cohesion reference primitive (Python/GDScript tests).
 - [x] Centred two-, three-, and four-course planar stack resultants with joint compression/friction checks (Python/GDScript tests).

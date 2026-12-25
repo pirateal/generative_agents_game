@@ -19,6 +19,7 @@ from tools.structural_model import (
     evaluate_block_impact,
     simulate_rigid_block_rocking,
     simulate_rigid_block_pivot_switching,
+    simulate_bonded_masonry_stack_rocking,
 )
 from tools.arch_model import (
     ArchPointLoad,
@@ -1688,6 +1689,66 @@ def block_impact_sweep() -> dict[str, Any]:
     }
 
 
+
+def bonded_stack_rocking_sweep() -> dict[str, Any]:
+    """Sweep 2-4 course bonded-stack rocking and per-joint equilibrium."""
+    rows = []
+    states = {"resting": 0, "rocking": 0, "settled": 0, "overturning": 0}
+    max_energy = max_force = max_moment = 0.0
+    all_equilibrium = all_pivots = all_finite = True
+    for count in (2, 3, 4):
+        for width in (0.8, 1.0):
+            for force in (0.0, 750.0, 1500.0):
+                for velocity in (0.25, 0.8, 1.5):
+                    for damping in (0.0, 20.0):
+                        courses = [
+                            LateralMasonryCourse(
+                                height_m=1.0, width_m=width, depth_m=1.0,
+                                weight_n=18000.0,
+                                lateral_force_x_n=force if i == count - 1 else 0.0,
+                                load_height_m=0.8,
+                            ) for i in range(count)
+                        ]
+                        result = simulate_bonded_masonry_stack_rocking(
+                            courses, initial_angular_velocity_rad_s=velocity,
+                            damping_nms=damping, time_step_s=0.002, duration_s=5.0
+                        )
+                        state = str(result["state"])
+                        states[state] += 1
+                        e = abs(float(result["energy_balance_residual_j"]))
+                        f = float(result["maximum_interface_force_residual_n"])
+                        m = float(result["maximum_interface_moment_residual_nm"])
+                        max_energy, max_force, max_moment = max(max_energy, e), max(max_force, f), max(max_moment, m)
+                        all_equilibrium = all_equilibrium and bool(result["interface_equilibrium_ok"])
+                        all_pivots = all_pivots and int(result["impact_count"]) == int(result["pivot_switch_count"])
+                        all_finite = all_finite and all(math.isfinite(float(result[k])) for k in (
+                            "total_mass_kg", "centre_of_mass_height_m", "inertia_about_toe_kg_m2",
+                            "impact_restitution", "energy_balance_residual_j", "base_overturning_moment_z_nm"
+                        ))
+                        rows.append({
+                            "course_count": count, "width_m": width, "lateral_force_n": force,
+                            "initial_angular_velocity_rad_s": velocity, "damping_nms": damping,
+                            "state": state, "interface_count": len(result["joint_results"]),
+                            "all_interfaces_stable": result["all_interfaces_stable"],
+                            "impact_count": result["impact_count"], "impact_restitution": result["impact_restitution"],
+                            "energy_balance_residual_j": result["energy_balance_residual_j"],
+                            "base_overturning_moment_z_nm": result["base_overturning_moment_z_nm"],
+                        })
+    return {
+        "worker": "bonded_stack_rocking_sweep",
+        "title": "Bonded multi-course masonry rocking and joint equilibrium",
+        "scope": "Centred 2-4 course bonded rigid body during rocking, with separate static interface compression/friction checks; no relative course motion or dynamic joint opening/sliding.",
+        "cases": len(rows), "state_counts": states,
+        "maximum_absolute_energy_balance_residual_j": max_energy,
+        "maximum_interface_force_residual_n": max_force,
+        "maximum_interface_moment_residual_nm": max_moment,
+        "all_interface_equilibrium_conserved": all_equilibrium,
+        "all_pivot_counts_match": all_pivots, "all_outputs_finite": all_finite,
+        "results": rows,
+        "interpretation": "108 cases across 2, 3 and 4 courses, base widths, lateral load, initial angular velocity and damping. This is a baseline before joint-resolved multi-body contact.",
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1709,6 +1770,7 @@ WORKER_FUNCTIONS = {
     "rigid_block_dynamic_rocking_sweep": rigid_block_dynamic_rocking_sweep,
     "rigid_block_pivot_switching_sweep": rigid_block_pivot_switching_sweep,
     "block_impact_sweep": block_impact_sweep,
+    "bonded_stack_rocking_sweep": bonded_stack_rocking_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1945,6 +2007,18 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
             f"- Maximum energy gain: {result['maximum_energy_gain_j']:.3e} J",
             f"- Momentum conserved: {result['all_momentum_conserved']}",
             f"- Kinetic energy non-increasing: {result['all_energy_nonincreasing']}",
+            f"- All outputs finite: {result['all_outputs_finite']}",
+        ])
+
+    elif name == "bonded_stack_rocking_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- State counts: {result['state_counts']}",
+            f"- Maximum energy residual: {result['maximum_absolute_energy_balance_residual_j']:.6f} J",
+            f"- Maximum interface force residual: {result['maximum_interface_force_residual_n']:.3e} N",
+            f"- Maximum interface moment residual: {result['maximum_interface_moment_residual_nm']:.3e} N·m",
+            f"- Interface equilibrium conserved: {result['all_interface_equilibrium_conserved']}",
+            f"- All pivot counts match: {result['all_pivot_counts_match']}",
             f"- All outputs finite: {result['all_outputs_finite']}",
         ])
     (output_dir / "result.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")

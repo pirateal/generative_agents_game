@@ -10,6 +10,7 @@ from tools.structural_model import (
     simulate_rigid_block_rocking,
     simulate_rigid_block_pivot_switching,
     evaluate_block_impact,
+    simulate_bonded_masonry_stack_rocking,
 )
 
 
@@ -639,6 +640,48 @@ class StructuralModelTests(unittest.TestCase):
             evaluate_block_impact(1.0, 1.0, (1.0, 0.0), (0.0, 0.0), (0.0, 0.0))
         with self.assertRaisesRegex(ValueError, "restitution"):
             evaluate_block_impact(1.0, 1.0, (1.0, 0.0), (0.0, 0.0), (1.0, 0.0), 1.1)
+
+
+    def test_bonded_two_course_stack_checks_joint_equilibrium_and_energy(self):
+        courses = [
+            LateralMasonryCourse(1.0, 1.0, 1.0, 10000.0),
+            LateralMasonryCourse(1.0, 1.0, 1.0, 5000.0, lateral_force_x_n=1000.0),
+        ]
+        result = simulate_bonded_masonry_stack_rocking(courses, initial_angular_velocity_rad_s=0.4)
+        joint = result["joint_results"][0]
+        self.assertEqual(result["course_count"], 2)
+        self.assertAlmostEqual(joint["normal_force_n"], 5000.0)
+        self.assertAlmostEqual(joint["shear_x_n"], 1000.0)
+        self.assertAlmostEqual(joint["moment_z_nm"], 500.0)
+        self.assertAlmostEqual(result["base_overturning_moment_z_nm"], 1500.0)
+        self.assertTrue(result["interface_equilibrium_ok"])
+        self.assertTrue(result["all_interfaces_stable"])
+        self.assertLess(result["maximum_interface_force_residual_n"], 1e-8)
+        self.assertLess(result["maximum_interface_moment_residual_nm"], 1e-8)
+        self.assertLess(abs(result["energy_balance_residual_j"]), 2.0)
+
+    def test_bonded_stack_restitution_uses_composite_inertia(self):
+        courses = [
+            LateralMasonryCourse(1.0, 1.0, 1.0, 10000.0),
+            LateralMasonryCourse(1.0, 1.0, 1.0, 5000.0),
+        ]
+        result = simulate_bonded_masonry_stack_rocking(courses, initial_angular_velocity_rad_s=0.4)
+        expected = max(0.0, min(1.0, 1.0 - 2.0 * result["total_mass_kg"] * 0.25 / result["inertia_about_toe_kg_m2"]))
+        self.assertAlmostEqual(result["impact_restitution"], expected)
+        self.assertEqual(result["impact_count"], result["pivot_switch_count"])
+
+    def test_bonded_stack_reports_unstable_joint_and_rejects_out_of_plane_loads(self):
+        unstable = simulate_bonded_masonry_stack_rocking([
+            LateralMasonryCourse(1.0, 1.0, 1.0, 10000.0),
+            LateralMasonryCourse(1.0, 1.0, 1.0, 5000.0, lateral_force_x_n=3000.0),
+        ], duration_s=0.1)
+        self.assertFalse(unstable["all_interfaces_stable"])
+        self.assertFalse(unstable["structurally_valid_as_masonry_stack"])
+        with self.assertRaisesRegex(ValueError, "out-of-plane"):
+            simulate_bonded_masonry_stack_rocking([
+                LateralMasonryCourse(1.0, 1.0, 1.0, 10000.0),
+                LateralMasonryCourse(1.0, 1.0, 1.0, 5000.0, lateral_force_z_n=100.0),
+            ])
 
 
 if __name__ == "__main__":
