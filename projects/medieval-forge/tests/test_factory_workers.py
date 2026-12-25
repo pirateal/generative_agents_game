@@ -25,10 +25,12 @@ class ResearchFactoryTests(unittest.TestCase):
 
     def test_arch_thrust_sweep_conserves_abutment_reactions(self):
         result = arch_thrust_sweep()
-        self.assertEqual(result["cases"], 108)
+        self.assertEqual(result["cases"], 432)
         self.assertTrue(result["all_vertical_reactions_conserved"])
         self.assertGreater(result["stable_case_count"], 0)
         self.assertGreater(result["unstable_case_count"], 0)
+        self.assertGreater(result["abutment_stable_case_count"], 0)
+        self.assertGreater(result["abutment_unstable_case_count"], 0)
 
     def test_eccentricity_sweep_matches_middle_third_boundary(self):
         result = eccentricity_middle_third_sweep()
