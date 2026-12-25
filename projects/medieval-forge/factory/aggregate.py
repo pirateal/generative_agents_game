@@ -125,15 +125,16 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "These are bounded CPU experiments against the current prototype/reference "
         "model. Geometry-only and chunking studies do not establish structural "
         "capacity. The reference solver now supports grid-aligned vertical multi-contact "
-        "load sharing, compression-only eccentric bearing checks, four arch centreline "
-        "families, and simplified abutment sliding/overturning checks. Full voussoir contact, "
-        "mortar friction, pier bending, lateral loading, soil interaction, and material "
-        "ageing remain unimplemented.", "",
+        "load sharing, eccentric compression-only bearing, rigid footing full/partial/no "
+        "contact, a provisional settlement proxy, four arch centreline families, and "
+        "simplified abutment checks. Detailed voussoir joint contact, mortar friction, "
+        "rocking, pier bending, lateral loading, deformable soil, and material ageing "
+        "remain unimplemented.", "",
         "## Next implementation gates", "",
         "1. Add voussoir contact, friction, and hinge-formation models.",
-        "2. Add realistic voussoir contact, mortar friction, shear transfer, and hinge formation.",
+        "2. Add contact opening, sliding, rocking, and hinge-formation validation.",
         "3. Add vault geometry and transverse stability studies.",
-        "4. Add deformable soil bearing, foundation settlement, and water interaction.",
+        "4. Extend the footing model to site-parameterized deformable soil, settlement over time, and water interaction.",
         "5. Profile settlement updates and test MatrixFlow acceleration against CPU reference results.", "",
         "> CPU research output only. It is not structural certification and must not be "
         "used to approve real buildings.", "",
