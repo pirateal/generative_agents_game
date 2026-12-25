@@ -1,0 +1,53 @@
+import unittest
+
+from factory.worker import (
+    WORKERS,
+    cpu_scale_benchmark,
+    load_path_scaling,
+    masonry_contact_topology,
+    material_sensitivity,
+    world_chunking,
+)
+
+
+class ResearchFactoryTests(unittest.TestCase):
+    def test_worker_queue_contains_five_cpu_workers(self):
+        self.assertEqual(len(WORKERS), 5)
+        self.assertEqual(len(set(WORKERS)), 5)
+
+    def test_vertical_load_sweep_conserves_force(self):
+        result = load_path_scaling()
+        self.assertTrue(result["all_loads_conserved"])
+        self.assertEqual(result["cases"], 40)
+
+    def test_material_sweep_has_expected_combinations(self):
+        result = material_sensitivity()
+        self.assertEqual(result["cases"], 150)
+        self.assertTrue(all(
+            row["effective_capacity_n"] > 0 for row in result["results"]
+        ))
+
+    def test_running_bond_creates_multi_contact_candidates(self):
+        result = masonry_contact_topology()
+        stack = result["patterns"]["stack_bond"]
+        running = result["patterns"]["running_bond"]
+        self.assertGreater(
+            running["upper_blocks_with_multiple_lower_contacts"],
+            stack["upper_blocks_with_multiple_lower_contacts"],
+        )
+
+    def test_chunking_identifies_dirty_chunks(self):
+        first = world_chunking()
+        second = world_chunking()
+        self.assertEqual(first["dirty_chunks"], second["dirty_chunks"])
+        self.assertGreater(first["dirty_chunks"], 0)
+        self.assertLessEqual(first["dirty_chunks"], first["total_chunks"])
+
+    def test_cpu_scale_benchmark_preserves_test_blocks(self):
+        result = cpu_scale_benchmark()
+        self.assertEqual(result["results"][-1]["blocks"], 10000)
+        self.assertTrue(all(row["all_stable"] for row in result["results"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
