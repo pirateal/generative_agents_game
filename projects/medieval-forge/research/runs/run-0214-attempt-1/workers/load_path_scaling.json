@@ -1,0 +1,374 @@
+{
+  "all_loads_conserved": true,
+  "cases": 40,
+  "generated_utc": "2026-12-25T08:24:43.791165+00:00",
+  "git_sha": "9a4068a97aa63007a3f854ac291337f4c6fbcc4b",
+  "github_run_id": "51754813146",
+  "interpretation": "Measures vertical force accumulation and the current solver's declared column behaviour. It does not test lateral wall stability.",
+  "results": [
+    {
+      "expected_load_n": 4903.325,
+      "foundation_load_n": 4903.325,
+      "height_blocks": 1,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 1,
+      "total_blocks": 1
+    },
+    {
+      "expected_load_n": 9806.65,
+      "foundation_load_n": 9806.65,
+      "height_blocks": 2,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 2,
+      "total_blocks": 2
+    },
+    {
+      "expected_load_n": 19613.3,
+      "foundation_load_n": 19613.3,
+      "height_blocks": 4,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 4,
+      "total_blocks": 4
+    },
+    {
+      "expected_load_n": 39226.6,
+      "foundation_load_n": 39226.6,
+      "height_blocks": 8,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 8,
+      "total_blocks": 8
+    },
+    {
+      "expected_load_n": 78453.2,
+      "foundation_load_n": 78453.19999999998,
+      "height_blocks": 16,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 16,
+      "total_blocks": 16
+    },
+    {
+      "expected_load_n": 156906.4,
+      "foundation_load_n": 156906.40000000002,
+      "height_blocks": 32,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 32,
+      "total_blocks": 32
+    },
+    {
+      "expected_load_n": 313812.8,
+      "foundation_load_n": 313812.8000000004,
+      "height_blocks": 64,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 64,
+      "total_blocks": 64
+    },
+    {
+      "expected_load_n": 627625.6,
+      "foundation_load_n": 627625.5999999999,
+      "height_blocks": 128,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 128,
+      "total_blocks": 128
+    },
+    {
+      "expected_load_n": 941438.3999999999,
+      "foundation_load_n": 941438.3999999969,
+      "height_blocks": 192,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 192,
+      "total_blocks": 192
+    },
+    {
+      "expected_load_n": 1255251.2,
+      "foundation_load_n": 1255251.199999994,
+      "height_blocks": 256,
+      "load_conserved": true,
+      "mass_kg_per_block": 500.0,
+      "stable_blocks": 256,
+      "total_blocks": 256
+    },
+    {
+      "expected_load_n": 11767.98,
+      "foundation_load_n": 11767.98,
+      "height_blocks": 1,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 1,
+      "total_blocks": 1
+    },
+    {
+      "expected_load_n": 23535.96,
+      "foundation_load_n": 23535.96,
+      "height_blocks": 2,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 2,
+      "total_blocks": 2
+    },
+    {
+      "expected_load_n": 47071.92,
+      "foundation_load_n": 47071.92,
+      "height_blocks": 4,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 4,
+      "total_blocks": 4
+    },
+    {
+      "expected_load_n": 94143.84,
+      "foundation_load_n": 94143.83999999998,
+      "height_blocks": 8,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 8,
+      "total_blocks": 8
+    },
+    {
+      "expected_load_n": 188287.68,
+      "foundation_load_n": 188287.68000000002,
+      "height_blocks": 16,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 16,
+      "total_blocks": 16
+    },
+    {
+      "expected_load_n": 376575.36,
+      "foundation_load_n": 376575.3599999999,
+      "height_blocks": 32,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 32,
+      "total_blocks": 32
+    },
+    {
+      "expected_load_n": 753150.72,
+      "foundation_load_n": 753150.7199999994,
+      "height_blocks": 64,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 64,
+      "total_blocks": 64
+    },
+    {
+      "expected_load_n": 1506301.44,
+      "foundation_load_n": 1506301.4399999983,
+      "height_blocks": 128,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 128,
+      "total_blocks": 128
+    },
+    {
+      "expected_load_n": 2259452.1599999997,
+      "foundation_load_n": 2259452.1599999974,
+      "height_blocks": 192,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 192,
+      "total_blocks": 192
+    },
+    {
+      "expected_load_n": 3012602.88,
+      "foundation_load_n": 3012602.879999996,
+      "height_blocks": 256,
+      "load_conserved": true,
+      "mass_kg_per_block": 1200.0,
+      "stable_blocks": 256,
+      "total_blocks": 256
+    },
+    {
+      "expected_load_n": 21574.629999999997,
+      "foundation_load_n": 21574.629999999997,
+      "height_blocks": 1,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 1,
+      "total_blocks": 1
+    },
+    {
+      "expected_load_n": 43149.259999999995,
+      "foundation_load_n": 43149.259999999995,
+      "height_blocks": 2,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 2,
+      "total_blocks": 2
+    },
+    {
+      "expected_load_n": 86298.51999999999,
+      "foundation_load_n": 86298.51999999999,
+      "height_blocks": 4,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 4,
+      "total_blocks": 4
+    },
+    {
+      "expected_load_n": 172597.03999999998,
+      "foundation_load_n": 172597.04,
+      "height_blocks": 8,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 8,
+      "total_blocks": 8
+    },
+    {
+      "expected_load_n": 345194.07999999996,
+      "foundation_load_n": 345194.08,
+      "height_blocks": 16,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 16,
+      "total_blocks": 16
+    },
+    {
+      "expected_load_n": 690388.1599999999,
+      "foundation_load_n": 690388.16,
+      "height_blocks": 32,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 32,
+      "total_blocks": 32
+    },
+    {
+      "expected_load_n": 1380776.3199999998,
+      "foundation_load_n": 1380776.3199999984,
+      "height_blocks": 64,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 64,
+      "total_blocks": 64
+    },
+    {
+      "expected_load_n": 2761552.6399999997,
+      "foundation_load_n": 2761552.6399999913,
+      "height_blocks": 128,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 128,
+      "total_blocks": 128
+    },
+    {
+      "expected_load_n": 4142328.96,
+      "foundation_load_n": 4142328.959999984,
+      "height_blocks": 192,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 192,
+      "total_blocks": 192
+    },
+    {
+      "expected_load_n": 5523105.279999999,
+      "foundation_load_n": 5523105.279999977,
+      "height_blocks": 256,
+      "load_conserved": true,
+      "mass_kg_per_block": 2200.0,
+      "stable_blocks": 256,
+      "total_blocks": 256
+    },
+    {
+      "expected_load_n": 39226.6,
+      "foundation_load_n": 39226.6,
+      "height_blocks": 1,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 1,
+      "total_blocks": 1
+    },
+    {
+      "expected_load_n": 78453.2,
+      "foundation_load_n": 78453.2,
+      "height_blocks": 2,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 2,
+      "total_blocks": 2
+    },
+    {
+      "expected_load_n": 156906.4,
+      "foundation_load_n": 156906.4,
+      "height_blocks": 4,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 4,
+      "total_blocks": 4
+    },
+    {
+      "expected_load_n": 313812.8,
+      "foundation_load_n": 313812.8,
+      "height_blocks": 8,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 8,
+      "total_blocks": 8
+    },
+    {
+      "expected_load_n": 627625.6,
+      "foundation_load_n": 627625.5999999999,
+      "height_blocks": 16,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 16,
+      "total_blocks": 16
+    },
+    {
+      "expected_load_n": 1255251.2,
+      "foundation_load_n": 1255251.2000000002,
+      "height_blocks": 32,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 32,
+      "total_blocks": 32
+    },
+    {
+      "expected_load_n": 2510502.4,
+      "foundation_load_n": 2510502.400000003,
+      "height_blocks": 64,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 64,
+      "total_blocks": 64
+    },
+    {
+      "expected_load_n": 5021004.8,
+      "foundation_load_n": 5021004.799999999,
+      "height_blocks": 128,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 128,
+      "total_blocks": 128
+    },
+    {
+      "expected_load_n": 7531507.199999999,
+      "foundation_load_n": 7531507.199999975,
+      "height_blocks": 192,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 0,
+      "total_blocks": 192
+    },
+    {
+      "expected_load_n": 10042009.6,
+      "foundation_load_n": 10042009.599999951,
+      "height_blocks": 256,
+      "load_conserved": true,
+      "mass_kg_per_block": 4000.0,
+      "stable_blocks": 0,
+      "total_blocks": 256
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Current one-dimensional aligned-column reference solver.",
+  "title": "Vertical load-path scaling",
+  "worker": "load_path_scaling"
+}
