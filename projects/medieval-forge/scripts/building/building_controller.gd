@@ -18,6 +18,8 @@ var _arch_voussoir_count: int = 20
 var _arch_abutment_width_m: float = 3.0
 var _arch_abutment_height_m: float = 1.0
 var _arch_friction_coefficient: float = 0.60
+var _arch_profile: String = "parabolic"
+const ARCH_PROFILES := ["parabolic", "pointed", "segmental", "round"]
 var _next_block_id: int = 1
 var _grid_size: float = 1.0
 var _selected_dimensions: Vector3i = Vector3i.ONE
@@ -71,6 +73,8 @@ func _input(event: InputEvent) -> void:
 				_load_blueprint()
 			KEY_T:
 				_cycle_material()
+			KEY_P:
+				_cycle_arch_profile()
 			KEY_A:
 				_arch_mode = not _arch_mode
 				_preview.visible = not _arch_mode
@@ -123,6 +127,14 @@ func _cycle_material() -> void:
 	print("Selected building material: %s" % _selected_material)
 
 
+func _cycle_arch_profile() -> void:
+	var current_index: int = ARCH_PROFILES.find(_arch_profile)
+	_arch_profile = ARCH_PROFILES[(current_index + 1) % ARCH_PROFILES.size()]
+	if _arch_profile == "round":
+		_arch_rise_m = _arch_span_m * 0.5
+	_print_arch_settings()
+
+
 func _adjust_arch_span(delta_m: float) -> void:
 	_arch_span_m = clampf(_arch_span_m + delta_m, 6.0, 18.0)
 	_arch_rise_m = clampf(_arch_rise_m, 1.5, _arch_span_m * 0.45)
@@ -131,6 +143,9 @@ func _adjust_arch_span(delta_m: float) -> void:
 
 
 func _adjust_arch_rise(delta_m: float) -> void:
+	if _arch_profile == "round":
+		print("Round arch rise is fixed at half the span.")
+		return
 	_arch_rise_m = clampf(_arch_rise_m + delta_m, 1.5, _arch_span_m * 0.45)
 	_print_arch_settings()
 
@@ -142,9 +157,9 @@ func _adjust_abutment_width(delta_m: float) -> void:
 
 func _print_arch_settings() -> void:
 	print(
-		"ARCH SETTINGS | span %.1f m | rise %.1f m | ring %.2f m | pier %.1f m | voussoirs %d | material %s"
+		"ARCH SETTINGS | profile %s | span %.1f m | rise %.1f m | ring %.2f m | pier %.1f m | voussoirs %d | material %s"
 		% [
-			_arch_span_m, _arch_rise_m, _arch_ring_thickness_m,
+			_arch_profile, _arch_span_m, _arch_rise_m, _arch_ring_thickness_m,
 			_arch_abutment_width_m, _arch_voussoir_count, _selected_material
 		]
 	)
@@ -362,7 +377,8 @@ func _try_place_arch() -> void:
 		_selected_material,
 		_arch_abutment_width_m,
 		_arch_abutment_height_m,
-		_arch_friction_coefficient
+		_arch_friction_coefficient,
+		_arch_profile
 	)
 	if build_result.has("error"):
 		print("Arch rejected: %s" % str(build_result["error"]))
@@ -445,7 +461,8 @@ func _save_blueprint() -> void:
 			"material_type": str(arch.get_meta("material_type", "sandstone")),
 			"abutment_width_m": float(arch.get_meta("abutment_width_m", 3.0)),
 			"abutment_height_m": float(arch.get_meta("abutment_height_m", 1.0)),
-			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60))
+			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60)),
+			"arch_profile": str(arch.get_meta("arch_profile", "parabolic"))
 		})
 	var payload := {"version": 2, "blocks": entries, "arches": arch_entries}
 	var file := FileAccess.open(BLUEPRINT_PATH, FileAccess.WRITE)
@@ -532,7 +549,8 @@ func _load_blueprint() -> void:
 				str(arch_data.get("material_type", "sandstone")),
 				float(arch_data.get("abutment_width_m", 3.0)),
 				float(arch_data.get("abutment_height_m", 1.0)),
-				float(arch_data.get("friction_coefficient", 0.60))
+				float(arch_data.get("friction_coefficient", 0.60)),
+				str(arch_data.get("arch_profile", "parabolic"))
 			)
 			if build_result.has("error"):
 				push_warning("Skipped invalid saved arch: %s" % str(build_result["error"]))
