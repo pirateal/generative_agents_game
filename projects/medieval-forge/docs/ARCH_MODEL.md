@@ -1,9 +1,10 @@
-# Medieval Forge Arch Thrust-Line Model
+# Medieval Forge Arch Thrust-Line Models
 
 ## Scope
 
-The first arch model is a deterministic three-hinged parabolic equilibrium reference.
-It is intended to guide early gameplay and produce testable engineering experiments.
+The current arch models are deterministic three-hinged equilibrium references with
+parabolic, pointed, circular segmental and semicircular round centreline profiles.
+They are intended to guide early gameplay and produce testable experiments.
 It is not a finite-element model, a complete masonry contact solver, or real-world
 structural certification.
 
