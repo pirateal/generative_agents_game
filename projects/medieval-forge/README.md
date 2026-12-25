@@ -57,9 +57,12 @@ Controls:
 - **, / .**: narrow / widen the abutment piers
 - **Left mouse**: place a block, or an arch while arch mode is active
 - **Right mouse**: remove a placed block or arch
+- **B**: enter construction staging; left-click to add blue ghost blocks to the plan
+- **C**: validate and commit the entire staged layout as one action
+- **X**: cancel the staged construction plan
 - **H**: repair the most recently failed block after its support is restored
 - **Z / Y**: undo / redo the last construction or removal action (50-step history)
-- **F5 / F9**: save / load the settlement blueprint (version 3 includes the repair queue; version 1 and 2 remain supported)
+- **F5 / F9**: save / load the settlement blueprint (version 4 includes the repair queue and staged plan; versions 1–3 remain supported)
 - **Escape**: release the mouse; click the window to capture it again
 
 ## Repository layout
