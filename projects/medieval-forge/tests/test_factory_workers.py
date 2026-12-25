@@ -52,10 +52,11 @@ class ResearchFactoryTests(unittest.TestCase):
 
     def test_joint_contact_sweep_covers_friction_and_contact_states(self):
         result = joint_contact_sweep()
-        self.assertEqual(result["cases"], 1620)
+        self.assertEqual(result["cases"], 2160)
         self.assertEqual(set(result["by_contact_state"]), {
             "full_compression", "partial_compression", "no_static_contact", "open"
         })
+        self.assertGreater(result["by_contact_state"]["open"], 0)
         self.assertGreater(result["by_contact_state"]["full_compression"], 0)
         self.assertGreater(result["by_contact_state"]["partial_compression"], 0)
         self.assertGreater(result["by_contact_state"]["no_static_contact"], 0)
