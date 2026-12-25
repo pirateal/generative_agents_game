@@ -2,9 +2,11 @@ import unittest
 
 from tools.arch_model import (
     ArchPointLoad,
+    MasonryCourse,
     arch_profile_height,
     evaluate_foundation_bearing,
     evaluate_masonry_joint_contact,
+    evaluate_masonry_stack,
     evaluate_abutment_stability,
     evaluate_parabolic_arch,
 )
@@ -231,6 +233,101 @@ class ArchModelTests(unittest.TestCase):
         )
         self.assertFalse(result["compression_ok"])
         self.assertFalse(result["stable"])
+
+    def test_two_course_stack_conserves_interface_resultants(self):
+        result = evaluate_masonry_stack([
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0, vertical_load_n=20_000.0),
+        ])
+        self.assertEqual(result["course_count"], 2)
+        self.assertEqual(result["joint_count"], 1)
+        joint = result["joints"][0]
+        self.assertAlmostEqual(joint["normal_force_n"], 30_000.0)
+        self.assertAlmostEqual(joint["shear_force_n"], 0.0)
+        self.assertAlmostEqual(joint["moment_nm"], 0.0)
+        self.assertTrue(joint["stable"])
+        self.assertTrue(result["stable"])
+
+    def test_three_course_stack_accumulates_shear_and_moment_downward(self):
+        result = evaluate_masonry_stack([
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(
+                2.0, 2.0, 1.0, 10_000.0,
+                lateral_load_n=1_000.0,
+                lateral_load_height_m=1.0,
+            ),
+        ])
+        lower_joint, upper_joint = result["joints"]
+        self.assertAlmostEqual(upper_joint["normal_force_n"], 10_000.0)
+        self.assertAlmostEqual(upper_joint["shear_force_n"], 1_000.0)
+        self.assertAlmostEqual(upper_joint["moment_nm"], 1_000.0)
+        self.assertAlmostEqual(lower_joint["normal_force_n"], 20_000.0)
+        self.assertAlmostEqual(lower_joint["shear_force_n"], 1_000.0)
+        self.assertAlmostEqual(lower_joint["moment_nm"], 3_000.0)
+        self.assertTrue(result["stable"])
+
+    def test_stack_detects_partial_and_lost_joint_contact(self):
+        partial = evaluate_masonry_stack([
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(
+                2.0, 2.0, 1.0, 20_000.0,
+                vertical_load_n=100_000.0,
+                vertical_load_eccentricity_m=0.60,
+            ),
+        ])
+        partial_joint = partial["joints"][0]["contact"]
+        self.assertEqual(partial_joint["contact_state"], "partial_compression")
+        self.assertAlmostEqual(partial_joint["contact_width_m"], 1.5)
+        self.assertTrue(partial_joint["stable"])
+
+        lost = evaluate_masonry_stack([
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(
+                2.0, 2.0, 1.0, 20_000.0,
+                vertical_load_n=100_000.0,
+                vertical_load_eccentricity_m=1.20,
+            ),
+        ])
+        self.assertEqual(lost["joints"][0]["contact"]["contact_state"], "no_static_contact")
+        self.assertFalse(lost["stable"])
+
+    def test_stack_detects_frictional_sliding_failure(self):
+        result = evaluate_masonry_stack([
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+            MasonryCourse(
+                2.0, 2.0, 1.0, 10_000.0,
+                lateral_load_n=10_000.0,
+                lateral_load_height_m=0.10,
+            ),
+        ], friction_coefficient=0.30)
+        contact = result["joints"][0]["contact"]
+        self.assertTrue(contact["compression_ok"])
+        self.assertFalse(contact["sliding_ok"])
+        self.assertFalse(result["stable"])
+
+    def test_stack_uses_centred_overlap_for_different_course_sizes(self):
+        result = evaluate_masonry_stack([
+            MasonryCourse(2.0, 3.0, 1.5, 10_000.0),
+            MasonryCourse(2.0, 2.0, 1.0, 10_000.0),
+        ])
+        joint = result["joints"][0]
+        self.assertAlmostEqual(joint["joint_length_m"], 2.0)
+        self.assertAlmostEqual(joint["joint_depth_m"], 1.0)
+
+    def test_stack_rejects_invalid_course_geometry_and_loads(self):
+        with self.assertRaisesRegex(ValueError, "at least two courses"):
+            evaluate_masonry_stack([MasonryCourse(2.0, 2.0, 1.0, 1_000.0)])
+        with self.assertRaisesRegex(ValueError, "dimensions must be positive"):
+            evaluate_masonry_stack([
+                MasonryCourse(2.0, 2.0, 1.0, 1_000.0),
+                MasonryCourse(2.0, 0.0, 1.0, 1_000.0),
+            ])
+        with self.assertRaisesRegex(ValueError, "lateral load height"):
+            evaluate_masonry_stack([
+                MasonryCourse(2.0, 2.0, 1.0, 1_000.0),
+                MasonryCourse(2.0, 2.0, 1.0, 1_000.0, lateral_load_height_m=3.0),
+            ])
 
     def test_invalid_span_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "span_m must be positive"):
