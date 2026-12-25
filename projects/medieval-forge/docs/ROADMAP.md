@@ -28,7 +28,8 @@
 - [ ] Damage states: sound, cracked, loosened, failed.
 
 ## Stage 2 — Medieval architecture
-- [ ] Placeable stone foundations and footings with construction visuals.
+- [x] Placeable 4×4 stone foundation pad with multi-column support and load-path tests.
+- [ ] Variable-size strip footings, stepped foundations and footing-to-wall transitions.
 - [ ] Load-bearing walls and buttresses.
 - [ ] Lintels and timber floors.
 - [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
