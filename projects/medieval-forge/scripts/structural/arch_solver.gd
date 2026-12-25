@@ -171,8 +171,8 @@ static func evaluate_foundation_bearing(
 	var middle_third_limit: float = width_m / 6.0
 	var half_width: float = width_m * 0.5
 	var contact_width: float = 0.0
-	var minimum_pressure: float = 0.0
-	var maximum_pressure: float = 0.0
+	var minimum_pressure: Variant = null
+	var maximum_pressure: Variant = null
 	var contact_state: String = "no_static_contact"
 	if eccentricity >= half_width:
 		contact_state = "no_static_contact"
@@ -189,7 +189,7 @@ static func evaluate_foundation_bearing(
 
 	var contact_exists: bool = contact_width > 0.0
 	var bearing_capacity_ok: bool = (
-		contact_exists and maximum_pressure <= allowable_bearing_pressure_pa
+		contact_exists and float(maximum_pressure) <= allowable_bearing_pressure_pa
 	)
 	return {
 		"vertical_load_n": vertical_load_n,
@@ -235,7 +235,7 @@ static func evaluate_masonry_joint_contact(
 			"contact_state": "open",
 			"contact_width_m": 0.0,
 			"contact_area_m2": 0.0,
-			"maximum_pressure_pa": 0.0,
+			"maximum_pressure_pa": null,
 			"compression_ok": false,
 			"friction_capacity_n": 0.0,
 			"cohesion_capacity_n": 0.0,
