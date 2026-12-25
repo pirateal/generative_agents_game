@@ -15,7 +15,7 @@ The first playable slice is deliberately small:
 - Convert unsupported or overloaded blocks into rigid-body debris.
 - Validate the initial vertical-load model with CPU-only Python tests in GitHub Actions.
 
-This is a foundation, not a finished game. The first structural solver handles vertical load paths only. It does **not** yet claim to simulate arches, lateral loads, shear, overturning, foundations in deformable soil, or real-world engineering certification.
+This is a foundation, not a finished game. The structural solver now distributes vertical loads across multiple grid-aligned supports. It does **not** yet simulate eccentricity, lateral loads, shear, overturning, arch thrust, foundations in deformable soil, or real-world engineering certification.
 
 ## Engine and physics
 
