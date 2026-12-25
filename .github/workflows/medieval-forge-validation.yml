@@ -141,6 +141,12 @@ jobs:
             --headless --path projects/medieval-forge \
             --script res://tests/settlement_ai_smoke.gd
 
+      - name: Run player rigid-body input smoke test (120s hard limit)
+        run: |
+          timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --script res://tests/player_physics_smoke.gd
+
       - name: Run GDScript structural solver tests (120s hard limit)
         run: |
           timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
