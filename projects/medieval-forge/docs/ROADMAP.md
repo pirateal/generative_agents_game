@@ -17,11 +17,12 @@
 - [ ] Rocking and nonlinear contact redistribution.
 - [ ] Friction, mortar cohesion, and sliding resistance.
 - [x] Initial selectable sandstone, limestone, granite, and brick profiles (provisional gameplay defaults).\n- [ ] Sourced regional material database and timber properties.
-- [ ] Foundation and soil bearing.
+- [x] Initial rigid rectangular footing bearing/contact model with eccentricity and provisional settlement proxy (Python/GDScript tests).
+- [ ] Deformable soil, site-calibrated bearing capacity, and time-dependent settlement.
 - [ ] Damage states: sound, cracked, loosened, failed.
 
 ## Stage 2 — Medieval architecture
-- [ ] Stone foundations and footings.
+- [ ] Placeable stone foundations and footings with construction visuals.
 - [ ] Load-bearing walls and buttresses.
 - [ ] Lintels and timber floors.
 - [x] Initial three-hinged parabolic arch thrust-line reference model and CPU/Godot tests.
