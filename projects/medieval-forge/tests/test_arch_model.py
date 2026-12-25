@@ -1,6 +1,10 @@
 import unittest
 
-from tools.arch_model import ArchPointLoad, evaluate_parabolic_arch
+from tools.arch_model import (
+    ArchPointLoad,
+    evaluate_abutment_stability,
+    evaluate_parabolic_arch,
+)
 
 
 class ArchModelTests(unittest.TestCase):
@@ -73,6 +77,51 @@ class ArchModelTests(unittest.TestCase):
             evaluate_parabolic_arch(
                 5.0, 1.5, 0.3, [10.0] * 5, [ArchPointLoad(6.0, 100.0)]
             )
+
+
+    def test_narrow_arch_abutment_fails_sliding_and_overturning(self):
+        arch = evaluate_parabolic_arch(
+            span_m=10.0,
+            rise_m=3.0,
+            ring_thickness_m=0.8,
+            voussoir_weights_n=[(2200.0 * 0.4) * 9.80665] * 20,
+        )
+        pier = evaluate_abutment_stability(
+            vertical_reaction_n=arch["left_vertical_reaction_n"],
+            horizontal_thrust_n=arch["horizontal_abutment_thrust_n"],
+            width_m=1.0,
+            depth_m=1.0,
+            height_m=1.0,
+            density_kg_m3=2200.0,
+            friction_coefficient=0.60,
+        )
+        self.assertFalse(pier["sliding_ok"])
+        self.assertFalse(pier["overturning_ok"])
+        self.assertFalse(pier["stable"])
+
+    def test_three_metre_arch_abutment_passes_basic_checks(self):
+        arch = evaluate_parabolic_arch(
+            span_m=10.0,
+            rise_m=3.0,
+            ring_thickness_m=0.8,
+            voussoir_weights_n=[(2200.0 * 0.4) * 9.80665] * 20,
+        )
+        pier = evaluate_abutment_stability(
+            vertical_reaction_n=arch["left_vertical_reaction_n"],
+            horizontal_thrust_n=arch["horizontal_abutment_thrust_n"],
+            width_m=3.0,
+            depth_m=1.0,
+            height_m=1.0,
+            density_kg_m3=2200.0,
+            friction_coefficient=0.60,
+        )
+        self.assertGreater(pier["sliding_safety_factor"], 1.0)
+        self.assertGreater(pier["overturning_safety_factor"], 1.0)
+        self.assertTrue(pier["stable"])
+
+    def test_invalid_abutment_dimensions_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "abutment dimensions"):
+            evaluate_abutment_stability(100.0, 100.0, 0.0, 1.0, 1.0)
 
 
 if __name__ == "__main__":
