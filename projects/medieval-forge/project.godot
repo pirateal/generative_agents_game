@@ -7,6 +7,14 @@ config_version=5
 config/name="Medieval Forge"
 run/main_scene="res://scenes/main.tscn"
 
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/size/resizable=true
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
@@ -15,3 +23,6 @@ run/main_scene="res://scenes/main.tscn"
 
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/screen_space_aa=1
+lights_and_shadows/directional_shadow/size=4096
