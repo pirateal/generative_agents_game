@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ArchSolverScript = preload("res://scripts/structural/arch_solver.gd")
+const ArchAssemblyScript = preload("res://scripts/building/arch_assembly.gd")
 
 
 func _uniform_weights(count: int, weight_n: float) -> Array[float]:
@@ -11,6 +12,20 @@ func _uniform_weights(count: int, weight_n: float) -> Array[float]:
 
 
 func _initialize() -> void:
+
+	var arch_build: Dictionary = ArchAssemblyScript.build_arch(
+		10.0, 3.0, 0.8, 20, 1.0, "sandstone"
+	)
+	if arch_build.has("error"):
+		push_error("Arch mesh generation failed: %s" % str(arch_build["error"]))
+		quit(1)
+		return
+	var arch_node: Node3D = arch_build["assembly"]
+	if int(arch_build["voussoir_count"]) != 20 or arch_node.get_child_count() != 22:
+		push_error("Arch assembly should contain 20 voussoirs and two abutments.")
+		quit(1)
+		return
+
 	var uniform := ArchSolverScript.evaluate(
 		10.0, 3.0, 0.20, _uniform_weights(20, 50.0)
 	)
