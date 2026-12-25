@@ -14,8 +14,11 @@ static func build_arch(
 	material_type: String = "sandstone",
 	abutment_width_m: float = 3.0,
 	abutment_height_m: float = 1.0,
-	friction_coefficient: float = 0.60
+	friction_coefficient: float = 0.60,
+	arch_profile: String = "parabolic"
 ) -> Dictionary:
+	if not ["parabolic", "pointed", "segmental", "round"].has(arch_profile):
+		return {"error": "Unsupported arch profile: %s" % arch_profile}
 	if voussoir_count < 3:
 		return {"error": "At least three voussoirs are required."}
 	if depth_m <= 0.0:
@@ -24,6 +27,8 @@ static func build_arch(
 		return {"error": "Abutment dimensions must be positive."}
 
 	var profile: Dictionary = _material_profile(material_type)
+	if arch_profile == "round":
+		rise_m = span_m * 0.5
 	var segment_length: float = span_m / float(voussoir_count)
 	var segment_volume: float = segment_length * ring_thickness_m * depth_m
 	var segment_mass: float = float(profile["density_kg_m3"]) * segment_volume
@@ -32,7 +37,7 @@ static func build_arch(
 		weights.append(segment_mass * 9.80665)
 
 	var structural_result: Dictionary = ArchSolverScript.evaluate(
-		span_m, rise_m, ring_thickness_m, weights
+		span_m, rise_m, ring_thickness_m, weights, [], arch_profile
 	)
 	if structural_result.has("error"):
 		return {"error": str(structural_result["error"])}
@@ -65,7 +70,8 @@ static func build_arch(
 		}
 
 	var assembly := Node3D.new()
-	assembly.name = "ParabolicArchAssembly"
+	assembly.name = "%sArchAssembly" % arch_profile.capitalize()
+	assembly.set_meta("arch_profile", arch_profile)
 	assembly.set_meta("span_m", span_m)
 	assembly.set_meta("rise_m", rise_m)
 	assembly.set_meta("ring_thickness_m", ring_thickness_m)
@@ -90,7 +96,7 @@ static func build_arch(
 		var x1: float = float(index + 1) * segment_length
 		_add_voussoir(
 			assembly, index, x0, x1, span_m, rise_m,
-			ring_thickness_m, depth_m, material_type
+			ring_thickness_m, depth_m, material_type, arch_profile
 		)
 	_add_thrust_line_overlay(assembly, structural_result["samples"], depth_m)
 
@@ -114,13 +120,14 @@ static func _add_voussoir(
 	rise_m: float,
 	ring_thickness_m: float,
 	depth_m: float,
-	material_type: String
+	material_type: String,
+	arch_profile: String
 ) -> void:
 	var half_thickness := ring_thickness_m * 0.5
-	var p0_curve := Vector2(x0, _arch_height(x0, span_m, rise_m))
-	var p1_curve := Vector2(x1, _arch_height(x1, span_m, rise_m))
-	var n0 := _arch_normal(x0, span_m, rise_m)
-	var n1 := _arch_normal(x1, span_m, rise_m)
+	var p0_curve := Vector2(x0, _arch_height(x0, span_m, rise_m, arch_profile))
+	var p1_curve := Vector2(x1, _arch_height(x1, span_m, rise_m, arch_profile))
+	var n0 := _arch_normal(x0, span_m, rise_m, arch_profile)
+	var n1 := _arch_normal(x1, span_m, rise_m, arch_profile)
 
 	var inner_left := p0_curve - n0 * half_thickness
 	var inner_right := p1_curve - n1 * half_thickness
@@ -269,12 +276,48 @@ static func _add_abutment_pier(
 	parent.add_child(body)
 
 
-static func _arch_height(x_position: float, span_m: float, rise_m: float) -> float:
-	return 4.0 * rise_m * x_position * (span_m - x_position) / (span_m * span_m)
+static func _arch_height(
+	x_position: float,
+	span_m: float,
+	rise_m: float,
+	arch_profile: String
+) -> float:
+	var u: float = x_position / span_m
+	match arch_profile:
+		"pointed":
+			return rise_m * (1.0 - pow(absf(2.0 * u - 1.0), 0.8))
+		"segmental", "round":
+			var radius: float = (span_m * span_m + 4.0 * rise_m * rise_m) / (8.0 * rise_m)
+			var horizontal_offset: float = x_position - span_m * 0.5
+			return rise_m - radius + sqrt(maxf(
+				0.0, radius * radius - horizontal_offset * horizontal_offset
+			))
+		_:
+			return 4.0 * rise_m * u * (1.0 - u)
 
 
-static func _arch_normal(x_position: float, span_m: float, rise_m: float) -> Vector2:
-	var slope: float = 4.0 * rise_m * (span_m - 2.0 * x_position) / (span_m * span_m)
+static func _arch_normal(
+	x_position: float,
+	span_m: float,
+	rise_m: float,
+	arch_profile: String
+) -> Vector2:
+	var slope: float = 0.0
+	match arch_profile:
+		"pointed":
+			var centred_u: float = 2.0 * x_position / span_m - 1.0
+			var magnitude: float = maxf(absf(centred_u), 0.02)
+			var direction: float = signf(centred_u)
+			slope = -rise_m * 0.8 * pow(magnitude, -0.2) * direction * 2.0 / span_m
+		"segmental", "round":
+			var radius: float = (span_m * span_m + 4.0 * rise_m * rise_m) / (8.0 * rise_m)
+			var horizontal_offset: float = x_position - span_m * 0.5
+			var vertical_offset: float = sqrt(maxf(
+				0.0004, radius * radius - horizontal_offset * horizontal_offset
+			))
+			slope = -horizontal_offset / vertical_offset
+		_:
+			slope = 4.0 * rise_m * (span_m - 2.0 * x_position) / (span_m * span_m)
 	return Vector2(-slope, 1.0).normalized()
 
 
