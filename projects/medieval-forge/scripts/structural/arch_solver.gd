@@ -125,3 +125,53 @@ static func _beam_moment(
 		if distance > 0.0:
 			moment -= float(load["force_n"]) * distance
 	return moment
+
+
+static func evaluate_abutment(
+	vertical_reaction_n: float,
+	horizontal_thrust_n: float,
+	width_m: float,
+	depth_m: float,
+	height_m: float,
+	density_kg_m3: float = 2200.0,
+	friction_coefficient: float = 0.60,
+	load_height_m: float = -1.0
+) -> Dictionary:
+	# Rigid-pier gameplay approximation. It checks sliding and overturning
+	# under vertical reaction plus pier self-weight. It does not model soil,
+	# eccentric contact pressure, masonry joints, or structural safety factors.
+	if vertical_reaction_n < 0.0 or horizontal_thrust_n < 0.0:
+		return {"error": "Abutment reactions must be non-negative."}
+	if width_m <= 0.0 or depth_m <= 0.0 or height_m <= 0.0:
+		return {"error": "Abutment dimensions must be positive."}
+	if density_kg_m3 <= 0.0:
+		return {"error": "Abutment density must be positive."}
+	if friction_coefficient <= 0.0 or friction_coefficient > 1.0:
+		return {"error": "Friction coefficient must be in (0, 1]."}
+	var application_height: float = height_m if load_height_m < 0.0 else load_height_m
+	if application_height < 0.0:
+		return {"error": "Load height must be non-negative."}
+
+	var pier_weight: float = width_m * depth_m * height_m * density_kg_m3 * 9.80665
+	var normal_force: float = vertical_reaction_n + pier_weight
+	var sliding_capacity: float = friction_coefficient * normal_force
+	var sliding_sf: float = INF if horizontal_thrust_n <= 0.0 else sliding_capacity / horizontal_thrust_n
+	var overturning_resistance: float = normal_force * width_m * 0.5
+	var overturning_demand: float = horizontal_thrust_n * application_height
+	var overturning_sf: float = INF if overturning_demand <= 0.0 else overturning_resistance / overturning_demand
+	var sliding_ok: bool = sliding_sf >= 1.0
+	var overturning_ok: bool = overturning_sf >= 1.0
+	return {
+		"vertical_reaction_n": vertical_reaction_n,
+		"horizontal_thrust_n": horizontal_thrust_n,
+		"pier_weight_n": pier_weight,
+		"normal_force_n": normal_force,
+		"sliding_capacity_n": sliding_capacity,
+		"sliding_safety_factor": sliding_sf,
+		"overturning_resistance_nm": overturning_resistance,
+		"overturning_demand_nm": overturning_demand,
+		"overturning_safety_factor": overturning_sf,
+		"sliding_ok": sliding_ok,
+		"overturning_ok": overturning_ok,
+		"stable": sliding_ok and overturning_ok
+	}
