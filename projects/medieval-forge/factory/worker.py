@@ -1543,7 +1543,7 @@ def rigid_block_pivot_switching_sweep() -> dict[str, Any]:
                                     load_height_m=height * height_ratio,
                                     initial_angular_velocity_rad_s=initial_velocity,
                                     damping_nms=damping,
-                                    time_step_s=0.002,
+                                    time_step_s=0.0005,
                                     duration_s=5.0,
                                 )
                                 state = str(result["state"])
