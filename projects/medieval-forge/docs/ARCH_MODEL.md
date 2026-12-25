@@ -90,8 +90,10 @@ This initial model excludes:
 - buttress, pier and foundation deformation;
 - lateral loads, impact, and dynamic collapse.
 
-The current game prototype can place a 10 m parabolic arch made from 20 individually
-meshed voussoirs and two abutment piers by toggling arch mode with **A** and clicking
-a clear ground location. The calculated horizontal abutment thrust is printed to the
-Godot output. Future work should add live thrust indicators, configurable dimensions,
-reinforced buttresses, and direct support-capacity checks.
+The current game prototype can place a configurable parabolic arch made from wedge-shaped
+voussoirs and two abutment piers. Toggle arch mode with **A** and click a clear ground
+location. Use **= / -** to change span, **[ / ]** to change rise, and **, / .** to change
+pier width. A gold line on the arch face displays the calculated compression thrust line.
+The builder reports horizontal thrust and the simplified sliding/overturning factors.
+Future work should add pointed and segmental profiles, detailed wedge contact, and
+reinforced buttress geometry.
