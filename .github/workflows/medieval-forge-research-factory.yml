@@ -38,6 +38,7 @@ jobs:
           - arch_profile_sweep
           - foundation_bearing_sweep
           - joint_contact_sweep
+          - masonry_stack_sweep
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
