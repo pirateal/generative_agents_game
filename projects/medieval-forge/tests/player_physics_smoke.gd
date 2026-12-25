@@ -4,6 +4,10 @@ const PlayerControllerScript = preload("res://scripts/player/player_controller.g
 
 
 func _initialize() -> void:
+	call_deferred("_run_player_physics_test")
+
+
+func _run_player_physics_test() -> void:
 	var world := Node3D.new()
 	world.name = "PlayerPhysicsTestWorld"
 	get_root().add_child(world)
@@ -12,11 +16,13 @@ func _initialize() -> void:
 	var player := PlayerControllerScript.new()
 	player.name = "PhysicsTestPlayer"
 	world.add_child(player)
+	await process_frame
 
 	var launch_event := InputEventKey.new()
 	launch_event.keycode = KEY_F
 	launch_event.pressed = true
 	player._unhandled_input(launch_event)
+	await process_frame
 
 	var stone := world.get_node_or_null("ThrownPhysicsTestStone") as RigidBody3D
 	if stone == null:
