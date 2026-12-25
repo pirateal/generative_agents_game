@@ -78,3 +78,24 @@ the fallback ground plane):
 The interaction is deliberately narrow: no inventory, tool durability,
 terrain persistence, or agent excavation tasks are implied yet. A CPU smoke
 test exercises the same player-to-renderer edit adapter without mouse input.
+
+
+## Terrain-connected quarry work
+
+The settlement director now receives the live voxel terrain renderer. Its
+existing gatherer calls the same gather_stone() interface, but when terrain
+is available that work is backed by a deterministic 8 x 8 quarry:
+
+- The gatherer clears surface grass and soil voxels as overburden.
+- Only excavated rock voxels (material ID 3) become stone in the settlement
+  stockpile.
+- Quarry progress is retained between gathering trips, so the next trip
+  resumes at the previous cell instead of rescanning or duplicating resources.
+- The CPU smoke test builds a tiny three-layer quarry column and verifies that
+  the worker removes the grass and soil before collecting the underlying rock.
+- Headless tests that configure the director without a terrain renderer retain
+  the original isolated stockpile behavior.
+
+This is a deterministic work simulation, not yet autonomous path planning or
+tool-based mining animation. The existing gatherer route still takes the agent
+to the quarry before it performs the work.

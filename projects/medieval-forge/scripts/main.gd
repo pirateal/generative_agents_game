@@ -43,4 +43,4 @@ func _spawn_settlement_ai() -> void:
 	var director = SettlementDirectorScript.new()
 	director.name = "SettlementAIDirector"
 	add_child(director)
-	director.configure(building_controller)
+	director.configure(building_controller, get_node_or_null("EditableVoxelLandscape"))

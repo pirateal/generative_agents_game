@@ -6,13 +6,17 @@ const SettlerAgentScript = preload("res://scripts/settlement/settler_agent.gd")
 var stone_stockpile: int = 14
 var remaining_stone_deposit: int = 120
 var _building_controller: Node
+var _terrain_renderer: Node
+var _quarry_column_index: int = 0
+var _quarry_scan_y: int = 12
 var _agents: Array[SettlementAgent] = []
 var _status_label: Label
 var _hud_timer: float = 0.0
 
 
-func configure(building_controller: Node) -> void:
+func configure(building_controller: Node, terrain_renderer: Node = null) -> void:
 	_building_controller = building_controller
+	_terrain_renderer = terrain_renderer
 	_create_resource_pile()
 	_spawn_agents()
 	_create_status_hud()
@@ -37,8 +41,41 @@ func refund_stone(amount: int) -> void:
 
 
 func gather_stone(amount: int) -> int:
-	var collected: int = mini(maxi(0, amount), remaining_stone_deposit)
+	if amount <= 0 or remaining_stone_deposit <= 0:
+		return 0
+	if _terrain_renderer != null:
+		return _gather_stone_from_voxel_quarry(amount)
+	var collected: int = mini(amount, remaining_stone_deposit)
 	remaining_stone_deposit -= collected
+	return collected
+
+
+func _gather_stone_from_voxel_quarry(amount: int) -> int:
+	## The gatherer strips surface soil and mines actual rock voxels in a
+	## deterministic 8x8 quarry. Only material 3 becomes stockpile stone.
+	var terrain_data = _terrain_renderer.get_terrain_data()
+	var collected := 0
+	var safety_budget := 2048
+	while collected < amount and remaining_stone_deposit > 0:
+		if _quarry_column_index >= 64 or safety_budget <= 0:
+			break
+		safety_budget -= 1
+		var quarry_x := 28 + (_quarry_column_index % 8)
+		var quarry_z := 28 + int(_quarry_column_index / 8)
+		if _quarry_scan_y < -2:
+			_quarry_column_index += 1
+			_quarry_scan_y = 12
+			continue
+		var cell := Vector3i(quarry_x, _quarry_scan_y, quarry_z)
+		var material_id: int = terrain_data.get_voxel(cell)
+		_quarry_scan_y -= 1
+		if material_id == 0:
+			continue
+		if not _terrain_renderer.excavate(cell):
+			continue
+		if material_id == 3:
+			collected += 1
+			remaining_stone_deposit -= 1
 	return collected
 
 

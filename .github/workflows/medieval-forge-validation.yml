@@ -154,6 +154,9 @@ jobs:
             --headless --path projects/medieval-forge \
             --script res://tests/player_terrain_edit_smoke.gd
 
+      - name: Run terrain quarry worker smoke test (120s hard limit)
+        run: timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path projects/medieval-forge --script res://tests/terrain_quarry_worker_smoke.gd
+
       - name: Run settlement AI smoke test (120s hard limit)
         run: |
           timeout --foreground --signal=TERM --kill-after=10s 120s /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
