@@ -292,12 +292,13 @@ func _try_place_arch() -> void:
 	if target.is_empty():
 		return
 	var cell: Vector3i = target["cell"]
-	var left_pier := Vector3i(cell.x - 1, cell.y, cell.z)
+	var abutment_size := Vector3i(3, 1, 1)
+	var left_pier := Vector3i(cell.x - 3, cell.y, cell.z)
 	var right_pier := Vector3i(cell.x + 10, cell.y, cell.z)
-	if not _volume_is_clear(left_pier, Vector3i.ONE):
+	if not _volume_is_clear(left_pier, abutment_size):
 		print("Arch placement blocked at the left abutment.")
 		return
-	if not _volume_is_clear(right_pier, Vector3i.ONE):
+	if not _volume_is_clear(right_pier, abutment_size):
 		print("Arch placement blocked at the right abutment.")
 		return
 
@@ -312,8 +313,13 @@ func _try_place_arch() -> void:
 	get_tree().current_scene.add_child(assembly)
 	_arch_assemblies.append(assembly)
 	print(
-		"Placed 10 m parabolic arch. Calculated horizontal abutment thrust: %.1f N"
-		% float(build_result["horizontal_abutment_thrust_n"])
+		"Placed 10 m arch. Horizontal thrust: %.1f N; abutment width: %.1f m; sliding SF: %.2f; overturning SF: %.2f"
+		% [
+			float(build_result["horizontal_abutment_thrust_n"]),
+			float(build_result["abutment_width_m"]),
+			float(assembly.get_meta("left_sliding_safety_factor", 0.0)),
+			float(assembly.get_meta("left_overturning_safety_factor", 0.0))
+		]
 	)
 
 
@@ -376,7 +382,10 @@ func _save_blueprint() -> void:
 			"ring_thickness_m": float(arch.get_meta("ring_thickness_m", 0.8)),
 			"depth_m": float(arch.get_meta("depth_m", 1.0)),
 			"voussoir_count": int(arch.get_meta("voussoir_count", 20)),
-			"material_type": str(arch.get_meta("material_type", "sandstone"))
+			"material_type": str(arch.get_meta("material_type", "sandstone")),
+			"abutment_width_m": float(arch.get_meta("abutment_width_m", 3.0)),
+			"abutment_height_m": float(arch.get_meta("abutment_height_m", 1.0)),
+			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60))
 		})
 	var payload := {"version": 2, "blocks": entries, "arches": arch_entries}
 	var file := FileAccess.open(BLUEPRINT_PATH, FileAccess.WRITE)
@@ -460,7 +469,10 @@ func _load_blueprint() -> void:
 				float(arch_data.get("ring_thickness_m", 0.8)),
 				int(arch_data.get("voussoir_count", 20)),
 				float(arch_data.get("depth_m", 1.0)),
-				str(arch_data.get("material_type", "sandstone"))
+				str(arch_data.get("material_type", "sandstone")),
+				float(arch_data.get("abutment_width_m", 3.0)),
+				float(arch_data.get("abutment_height_m", 1.0)),
+				float(arch_data.get("friction_coefficient", 0.60))
 			)
 			if build_result.has("error"):
 				push_warning("Skipped invalid saved arch: %s" % str(build_result["error"]))
