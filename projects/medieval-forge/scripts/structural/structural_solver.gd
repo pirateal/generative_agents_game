@@ -1,10 +1,9 @@
 extends RefCounted
 class_name StructuralSolver
 
-# Grid-aligned vertical load solver with multiple supports.
-# Each integer x/z grid tile represents 1 m² of bearing footprint.
-# This remains a bounded gameplay model; lateral forces, eccentricity,
-# friction, shear, bending, and arch thrust are not yet modelled.
+# Grid-aligned masonry gravity solver with multiple supports and compression-only
+# bearing pressure. This is a gameplay model; it does not solve lateral loads,
+# shear, bending, friction, arch thrust, or dynamic collapse.
 
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
@@ -12,9 +11,11 @@ static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dic
 
 	var by_id: Dictionary = {}
 	var support_index: Dictionary = {}
+	var occupied: Dictionary = {}
 	var loads: Dictionary = {}
+	var moment_x: Dictionary = {}
+	var moment_z: Dictionary = {}
 
-	# Index every block's top face by its x/z footprint tiles.
 	for block in blocks:
 		var block_id: String = str(block.get("id", ""))
 		if block_id.is_empty():
@@ -28,82 +29,138 @@ static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dic
 			return {"error": "Block y-cell must be >= 0: %s" % block_id}
 		if dimensions.x <= 0 or dimensions.y <= 0 or dimensions.z <= 0:
 			return {"error": "Block dimensions must be positive: %s" % block_id}
-		if float(block.get("mass_kg", 0.0)) <= 0.0:
-			return {"error": "Block mass must be positive: %s" % block_id}
-		if float(block.get("compressive_strength_pa", 0.0)) <= 0.0:
-			return {"error": "Block compressive strength must be positive: %s" % block_id}
-		if float(block.get("bearing_area_m2", 0.0)) <= 0.0:
-			return {"error": "Block bearing area must be positive: %s" % block_id}
+		var mass: float = float(block.get("mass_kg", 0.0))
+		var strength: float = float(block.get("compressive_strength_pa", 0.0))
+		var area: float = float(block.get("bearing_area_m2", 0.0))
 		var joint: float = float(block.get("joint_efficiency", 0.0))
+		if mass <= 0.0 or strength <= 0.0 or area <= 0.0:
+			return {"error": "Block mass, strength, and bearing area must be positive: %s" % block_id}
 		if joint <= 0.0 or joint > 1.0:
 			return {"error": "Joint efficiency must be in (0, 1]: %s" % block_id}
 
 		by_id[block_id] = block
-		loads[block_id] = float(block["mass_kg"]) * gravity
+		var weight: float = mass * gravity
+		var centre_x: float = float(cell.x) + float(dimensions.x) * 0.5
+		var centre_z: float = float(cell.z) + float(dimensions.z) * 0.5
+		loads[block_id] = weight
+		moment_x[block_id] = weight * centre_x
+		moment_z[block_id] = weight * centre_z
+
+		# Prevent intersecting solid block volumes.
+		for y in range(cell.y, cell.y + dimensions.y):
+			for x in range(cell.x, cell.x + dimensions.x):
+				for z in range(cell.z, cell.z + dimensions.z):
+					var volume_key := Vector3i(x, y, z)
+					if occupied.has(volume_key):
+						return {
+							"error": "Overlapping block volumes: %s and %s"
+								% [str(occupied[volume_key]), block_id]
+						}
+					occupied[volume_key] = block_id
+
 		var top_y: int = cell.y + dimensions.y
 		for x in range(cell.x, cell.x + dimensions.x):
 			for z in range(cell.z, cell.z + dimensions.z):
-				var key := Vector3i(x, top_y, z)
-				if support_index.has(key):
-					return {
-						"error": "Overlapping block footprints at support plane: %s and %s"
-							% [str(support_index[key]), block_id]
-					}
-				support_index[key] = block_id
+				var face_key := Vector3i(x, top_y, z)
+				if support_index.has(face_key):
+					return {"error": "Overlapping block top faces: %s and %s"
+						% [str(support_index[face_key]), block_id]}
+				support_index[face_key] = block_id
 
-	# Determine each block's contacting supports and supported footprint area.
 	var contacts: Dictionary = {}
-	var contact_cells: Dictionary = {}
 	var footprint_cells: Dictionary = {}
-
 	for block in blocks:
 		var block_id: String = str(block["id"])
 		var cell: Vector3i = block["cell"]
 		var dimensions: Vector3i = block.get("dimensions_cells", Vector3i.ONE)
 		var footprint: int = dimensions.x * dimensions.z
-		var found: Dictionary = {}
-
+		var found: Array[Dictionary] = []
 		if cell.y > 0:
 			for x in range(cell.x, cell.x + dimensions.x):
 				for z in range(cell.z, cell.z + dimensions.z):
 					var support_key := Vector3i(x, cell.y, z)
 					if support_index.has(support_key):
-						var support_id: String = str(support_index[support_key])
-						found[support_id] = int(found.get(support_id, 0)) + 1
-
+						found.append({
+							"support_id": str(support_index[support_key]),
+							"x": x,
+							"z": z
+						})
 		contacts[block_id] = found
-		var covered: int = footprint if cell.y == 0 else 0
-		if cell.y > 0:
-			for count in found.values():
-				covered += int(count)
-		contact_cells[block_id] = covered
 		footprint_cells[block_id] = footprint
 
-	# Accumulate load from upper blocks to all direct supports, top-down.
+	var bearing: Dictionary = {}
 	var top_down: Array = blocks.duplicate()
 	top_down.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["cell"].y > b["cell"].y
 	)
 
+	# Apply upper-block reactions before evaluating each lower bearing interface.
 	for block in top_down:
 		var block_id: String = str(block["id"])
-		var found: Dictionary = contacts[block_id]
-		var total_contacts: int = 0
-		for count in found.values():
-			total_contacts += int(count)
-		if total_contacts <= 0:
+		var cell: Vector3i = block["cell"]
+		var dimensions: Vector3i = block.get("dimensions_cells", Vector3i.ONE)
+		var width: float = float(dimensions.x)
+		var depth: float = float(dimensions.z)
+		var centre_x: float = float(cell.x) + width * 0.5
+		var centre_z: float = float(cell.z) + depth * 0.5
+		var force: float = float(loads[block_id])
+		var resultant_x: float = float(moment_x[block_id]) / force
+		var resultant_z: float = float(moment_z[block_id]) / force
+		var found: Array = contacts[block_id]
+		var footprint: int = int(footprint_cells[block_id])
+		var full_contact: bool = cell.y == 0 or found.size() == footprint
+
+		var bearing_area: float = width * depth
+		var mean_pressure: float = force / bearing_area
+		var eccentricity_x: float = resultant_x - centre_x
+		var eccentricity_z: float = resultant_z - centre_z
+		var gradient_x: float = 12.0 * force * eccentricity_x / (bearing_area * width * width)
+		var gradient_z: float = 12.0 * force * eccentricity_z / (bearing_area * depth * depth)
+		var edge_delta: float = absf(gradient_x) * width * 0.5 + absf(gradient_z) * depth * 0.5
+		var minimum_pressure: float = mean_pressure - edge_delta
+		var maximum_pressure: float = mean_pressure + edge_delta
+		var middle_third_ok: bool = minimum_pressure >= -0.00000001
+		var bearing_ok: bool = full_contact and middle_third_ok
+
+		bearing[block_id] = {
+			"eccentricity_x_m": eccentricity_x,
+			"eccentricity_z_m": eccentricity_z,
+			"mean_pressure_pa": mean_pressure,
+			"pressure_gradient_x_pa_per_m": gradient_x,
+			"pressure_gradient_z_pa_per_m": gradient_z,
+			"minimum_pressure_pa": minimum_pressure,
+			"maximum_pressure_pa": maximum_pressure,
+			"middle_third_ok": middle_third_ok,
+			"bearing_ok": bearing_ok,
+			"full_contact": full_contact
+		}
+
+		if cell.y <= 0 or not bearing_ok:
 			continue
 
-		for support_variant in found.keys():
-			var support_id: String = str(support_variant)
-			var share: float = (
-				float(loads[block_id])
-				* float(found[support_id])
-				/ float(total_contacts)
-			)
-			loads[support_id] = float(loads[support_id]) + share
+		for contact in found:
+			var x: int = int(contact["x"])
+			var z: int = int(contact["z"])
+			var dx: float = float(x) + 0.5 - centre_x
+			var dz: float = float(z) + 0.5 - centre_z
+			var cell_pressure: float = mean_pressure + gradient_x * dx + gradient_z * dz
+			if cell_pressure < -0.00000001:
+				bearing[block_id]["bearing_ok"] = false
+				break
+			if cell_pressure <= 0.0:
+				continue
 
-	# Classify bottom-up so support stability is known before dependent blocks.
+			# Integrate the linear pressure over a 1 m² cell. The local centroid
+			# shift preserves both horizontal first moments during load transfer.
+			var reaction: float = cell_pressure
+			var reaction_x: float = float(x) + 0.5 + gradient_x / (12.0 * cell_pressure)
+			var reaction_z: float = float(z) + 0.5 + gradient_z / (12.0 * cell_pressure)
+			var support_id: String = str(contact["support_id"])
+			loads[support_id] = float(loads[support_id]) + reaction
+			moment_x[support_id] = float(moment_x[support_id]) + reaction * reaction_x
+			moment_z[support_id] = float(moment_z[support_id]) + reaction * reaction_z
+
+	# Classify from the ground upward, after all load and moment accumulation.
 	var bottom_up: Array = blocks.duplicate()
 	bottom_up.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["cell"].y < b["cell"].y
@@ -115,45 +172,57 @@ static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dic
 		var block_id: String = str(block["id"])
 		var cell: Vector3i = block["cell"]
 		var dimensions: Vector3i = block.get("dimensions_cells", Vector3i.ONE)
-		var found: Dictionary = contacts[block_id]
+		var found: Array = contacts[block_id]
 		var footprint: int = int(footprint_cells[block_id])
-		var covered: int = int(contact_cells[block_id])
+		var full_contact: bool = cell.y == 0 or found.size() == footprint
+		var support_ids: Array[String] = []
+		for contact in found:
+			var support_id: String = str(contact["support_id"])
+			if not support_ids.has(support_id):
+				support_ids.append(support_id)
+		support_ids.sort()
 
-		var fully_supported := cell.y == 0 or covered == footprint
-		var supports_stable := true
-		for support_variant in found.keys():
-			var support_id: String = str(support_variant)
+		var supports_stable: bool = true
+		for support_id in support_ids:
 			if not bool(stable_by_id.get(support_id, false)):
 				supports_stable = false
 				break
-		var supported: bool = fully_supported and supports_stable
+		var supported: bool = full_contact and supports_stable
 
-		var contact_area_m2 := float(covered)
-		var effective_bearing_area: float = minf(
-			float(block["bearing_area_m2"]), contact_area_m2
-		)
+		var applied_load: float = float(loads[block_id])
+		var resultant_x: float = float(moment_x[block_id]) / applied_load
+		var resultant_z: float = float(moment_z[block_id]) / applied_load
+		var contact_area: float = float(footprint if cell.y == 0 else found.size())
+		var effective_area: float = minf(float(block["bearing_area_m2"]), contact_area)
 		var capacity: float = (
 			float(block["compressive_strength_pa"])
-			* effective_bearing_area
+			* effective_area
 			* float(block["joint_efficiency"])
 		)
-		var applied_load: float = float(loads[block_id])
-		var is_stable: bool = supported and applied_load <= capacity
+		var bearing_data: Dictionary = bearing[block_id]
+		var bearing_ok: bool = bool(bearing_data["bearing_ok"])
+		var is_stable: bool = supported and bearing_ok and applied_load <= capacity
 		stable_by_id[block_id] = is_stable
-
-		var support_ids: Array[String] = []
-		for support_variant in found.keys():
-			support_ids.append(str(support_variant))
-		support_ids.sort()
 
 		results[block_id] = {
 			"supported": supported,
 			"support_count": support_ids.size(),
 			"support_ids": support_ids,
-			"contact_area_m2": contact_area_m2,
+			"contact_area_m2": contact_area,
 			"footprint_area_m2": float(footprint),
 			"applied_load_n": applied_load,
+			"applied_resultant_x_m": resultant_x,
+			"applied_resultant_z_m": resultant_z,
 			"capacity_n": capacity,
+			"eccentricity_x_m": bearing_data["eccentricity_x_m"],
+			"eccentricity_z_m": bearing_data["eccentricity_z_m"],
+			"mean_pressure_pa": bearing_data["mean_pressure_pa"],
+			"pressure_gradient_x_pa_per_m": bearing_data["pressure_gradient_x_pa_per_m"],
+			"pressure_gradient_z_pa_per_m": bearing_data["pressure_gradient_z_pa_per_m"],
+			"minimum_pressure_pa": bearing_data["minimum_pressure_pa"],
+			"maximum_pressure_pa": bearing_data["maximum_pressure_pa"],
+			"middle_third_ok": bearing_data["middle_third_ok"],
+			"bearing_ok": bearing_ok,
 			"stable": is_stable
 		}
 
