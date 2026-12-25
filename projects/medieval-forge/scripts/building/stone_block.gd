@@ -3,6 +3,7 @@ class_name StoneBlock
 
 var block_id: String = ""
 var grid_cell: Vector3i = Vector3i.ZERO
+var dimensions_cells: Vector3i = Vector3i.ONE
 var material_type: String = "sandstone"
 var mass_kg: float = 2200.0
 var compressive_strength_pa: float = 30.0e6
@@ -10,17 +11,25 @@ var bearing_area_m2: float = 0.92
 var joint_efficiency: float = 0.22
 
 
-func configure(new_id: String, cell: Vector3i, stone_type: String = "sandstone") -> void:
+func configure(
+	new_id: String,
+	cell: Vector3i,
+	stone_type: String = "sandstone",
+	new_dimensions: Vector3i = Vector3i.ONE
+) -> void:
 	block_id = new_id
 	grid_cell = cell
+	dimensions_cells = new_dimensions
 	material_type = stone_type
-	position = Vector3(float(cell.x) + 0.5, float(cell.y) + 0.5, float(cell.z) + 0.5)
+	mass_kg = 2200.0 * float(dimensions_cells.x * dimensions_cells.y * dimensions_cells.z)
+	position = Vector3(cell) + Vector3(dimensions_cells) * 0.5
 
 
 func _ready() -> void:
 	name = "StoneBlock_%s" % block_id
+	var block_size := Vector3(dimensions_cells) * 0.98
 	var block_mesh := BoxMesh.new()
-	block_mesh.size = Vector3.ONE * 0.98
+	block_mesh.size = block_size
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = block_mesh
 
@@ -32,7 +41,7 @@ func _ready() -> void:
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3.ONE * 0.98
+	shape.size = block_size
 	collision.shape = shape
 	add_child(collision)
 
@@ -41,9 +50,10 @@ func solver_record() -> Dictionary:
 	return {
 		"id": block_id,
 		"cell": grid_cell,
+		"dimensions_cells": dimensions_cells,
 		"mass_kg": mass_kg,
 		"compressive_strength_pa": compressive_strength_pa,
-		"bearing_area_m2": bearing_area_m2,
+		"bearing_area_m2": bearing_area_m2 * float(dimensions_cells.x * dimensions_cells.z),
 		"joint_efficiency": joint_efficiency
 	}
 
@@ -53,8 +63,9 @@ func spawn_debris() -> void:
 	debris.name = "FallenMasonry_%s" % block_id
 	debris.mass = mass_kg
 
+	var block_size := Vector3(dimensions_cells) * 0.98
 	var block_mesh := BoxMesh.new()
-	block_mesh.size = Vector3.ONE * 0.98
+	block_mesh.size = block_size
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = block_mesh
 	var stone_material := StandardMaterial3D.new()
@@ -65,7 +76,7 @@ func spawn_debris() -> void:
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3.ONE * 0.98
+	shape.size = block_size
 	collision.shape = shape
 	debris.add_child(collision)
 
