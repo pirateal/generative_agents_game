@@ -101,5 +101,57 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("Medieval Forge GDScript arch thrust-line tests passed.")
+
+	var arch_loads := _uniform_weights(20, 2200.0 * 0.4 * 9.80665)
+	var default_arch := ArchSolverScript.evaluate(10.0, 3.0, 0.8, arch_loads)
+	if default_arch.has("error"):
+		push_error("Default abutment arch reference failed.")
+		quit(1)
+		return
+	var narrow_abutment := ArchSolverScript.evaluate_abutment(
+		float(default_arch["left_vertical_reaction_n"]),
+		float(default_arch["horizontal_abutment_thrust_n"]),
+		1.0, 1.0, 1.0, 2200.0, 0.60, 1.0
+	)
+	if narrow_abutment.has("error"):
+		push_error("Narrow abutment check returned an error.")
+		quit(1)
+		return
+	if bool(narrow_abutment["stable"]):
+		push_error("A one-metre abutment should fail the current sliding/overturning check.")
+		quit(1)
+		return
+
+	var wide_abutment := ArchSolverScript.evaluate_abutment(
+		float(default_arch["left_vertical_reaction_n"]),
+		float(default_arch["horizontal_abutment_thrust_n"]),
+		3.0, 1.0, 1.0, 2200.0, 0.60, 1.0
+	)
+	if wide_abutment.has("error") or not bool(wide_abutment["stable"]):
+		push_error("A three-metre abutment should pass the current basic stability check.")
+		quit(1)
+		return
+
+	var rejected_arch := ArchAssemblyScript.build_arch(
+		10.0, 3.0, 0.8, 20, 1.0, "sandstone", 1.0
+	)
+	if not rejected_arch.has("error"):
+		push_error("Arch builder should reject undersized one-metre abutments.")
+		quit(1)
+		return
+
+	var supported_arch := ArchAssemblyScript.build_arch(
+		10.0, 3.0, 0.8, 20, 1.0, "sandstone", 3.0
+	)
+	if supported_arch.has("error"):
+		push_error("Arch builder should accept the tested three-metre abutments.")
+		quit(1)
+		return
+	var assembly_node: Node3D = supported_arch["assembly"]
+	if not is_equal_approx(float(assembly_node.get_meta("abutment_width_m")), 3.0):
+		push_error("Arch assembly did not retain its abutment width.")
+		quit(1)
+		return
+
+	print("Medieval Forge GDScript arch thrust-line and abutment tests passed.")
 	quit(0)
