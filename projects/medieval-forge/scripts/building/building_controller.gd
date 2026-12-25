@@ -4,13 +4,14 @@ const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
 const ArchAssemblyScript = preload("res://scripts/building/arch_assembly.gd")
 const StructuralSolverScript = preload("res://scripts/structural/structural_solver.gd")
 const BlueprintHistoryScript = preload("res://scripts/building/blueprint_history.gd")
+const MasonryRepairQueueScript = preload("res://scripts/building/masonry_repair_queue.gd")
 const BLUEPRINT_PATH := "user://blueprints/settlement.json"
 const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 
 var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _arch_assemblies: Array[Node3D] = []
-var _repair_queue: Array[Dictionary] = []
+var _repair_queue = MasonryRepairQueueScript.new()
 var _history = BlueprintHistoryScript.new()
 var _arch_mode: bool = false
 var _arch_span_m: float = 10.0
@@ -358,14 +359,14 @@ func _recalculate_structure() -> void:
 		for block_id in failed_ids:
 			if _blocks.has(block_id):
 				var failed_block: StoneBlock = _blocks[block_id]
-				_repair_queue.append({
+				var queued: bool = _repair_queue.add({
 					"id": failed_block.block_id,
 					"cell": failed_block.grid_cell,
 					"dimensions_cells": failed_block.dimensions_cells,
 					"material": failed_block.material_type
 				})
-				while _repair_queue.size() > 100:
-					_repair_queue.pop_front()
+				if not queued:
+					push_warning("Failed block %s could not be added to the repair queue." % block_id)
 				_blocks.erase(block_id)
 				failed_block.spawn_debris()
 				_structure_revision += 1
@@ -453,7 +454,7 @@ func _repair_last_failed_block() -> void:
 		print("Repair queue is empty.")
 		return
 
-	var entry: Dictionary = _repair_queue.back()
+	var entry: Dictionary = _repair_queue.latest()
 	var cell: Vector3i = entry["cell"]
 	var dimensions: Vector3i = entry["dimensions_cells"]
 	var material_type: String = str(entry["material"])
@@ -462,7 +463,7 @@ func _repair_last_failed_block() -> void:
 		return
 
 	_record_build_history()
-	var repair_entry: Dictionary = _repair_queue.pop_back()
+	var repair_entry: Dictionary = _repair_queue.pop_latest()
 	var block_id: String = str(repair_entry["id"])
 	var repaired: StoneBlock = StoneBlockScript.new()
 	repaired.configure(block_id, cell, material_type, dimensions)
@@ -508,18 +509,7 @@ func _blueprint_payload() -> Dictionary:
 			"friction_coefficient": float(arch.get_meta("friction_coefficient", 0.60)),
 			"arch_profile": str(arch.get_meta("arch_profile", "parabolic"))
 		})
-	var repair_entries: Array[Dictionary] = []
-	for broken in _repair_queue:
-		var broken_cell: Vector3i = broken["cell"]
-		var broken_dimensions: Vector3i = broken["dimensions_cells"]
-		repair_entries.append({
-			"id": str(broken["id"]),
-			"cell": [broken_cell.x, broken_cell.y, broken_cell.z],
-			"dimensions_cells": [
-				broken_dimensions.x, broken_dimensions.y, broken_dimensions.z
-			],
-			"material": str(broken["material"])
-		})
+	var repair_entries: Array[Dictionary] = _repair_queue.to_serialized()
 	return {
 		"version": 3,
 		"blocks": entries,
@@ -653,35 +643,9 @@ func _restore_blueprint_payload(payload: Dictionary) -> bool:
 		_arch_assemblies.append(arch)
 
 	var saved_repairs: Variant = payload.get("repair_queue", [])
-	if saved_repairs is Array:
-		for repair_data in saved_repairs:
-			if not (repair_data is Dictionary):
-				continue
-			var repair_cell_data: Variant = repair_data.get("cell", [])
-			var repair_dimensions_data: Variant = repair_data.get("dimensions_cells", [1, 1, 1])
-			if not (repair_cell_data is Array) or repair_cell_data.size() != 3:
-				continue
-			if not (repair_dimensions_data is Array) or repair_dimensions_data.size() != 3:
-				continue
-			var repair_cell := Vector3i(
-				int(repair_cell_data[0]), int(repair_cell_data[1]), int(repair_cell_data[2])
-			)
-			var repair_dimensions := Vector3i(
-				int(repair_dimensions_data[0]),
-				int(repair_dimensions_data[1]),
-				int(repair_dimensions_data[2])
-			)
-			if (
-				repair_cell.y < 0 or repair_dimensions.x <= 0
-				or repair_dimensions.y <= 0 or repair_dimensions.z <= 0
-			):
-				continue
-			_repair_queue.append({
-				"id": str(repair_data.get("id", "")),
-				"cell": repair_cell,
-				"dimensions_cells": repair_dimensions,
-				"material": str(repair_data.get("material", "sandstone"))
-			})
+	if not _repair_queue.load_serialized(saved_repairs):
+		push_warning("Invalid saved repair queue; it was cleared.")
+		_repair_queue.clear()
 
 	_structure_revision += 1
 	_preview_cache_revision = -1
