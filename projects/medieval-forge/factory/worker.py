@@ -13,6 +13,7 @@ from tools.structural_model import (
     evaluate_combined_contact,
     evaluate_structure,
     evaluate_two_block_lateral_system,
+    evaluate_rigid_block_stability,
 )
 from tools.arch_model import (
     ArchPointLoad,
@@ -1165,6 +1166,100 @@ def two_block_lateral_sweep() -> dict[str, Any]:
     }
 
 
+def rigid_block_rocking_sweep() -> dict[str, Any]:
+    """Sweep quasi-static rigid-block biaxial rocking and sliding thresholds."""
+    weights = (50_000.0, 100_000.0, 200_000.0)
+    footprints = ((2.0, 2.0), (4.0, 2.0), (2.0, 4.0))
+    heights = (1.0, 2.0, 4.0)
+    shear_demands = (0.0, 10_000.0, 50_000.0, 100_000.0)
+    directions = ((1.0, 0.0), (0.0, 1.0), (2.0**-0.5, 2.0**-0.5))
+    load_height_ratios = (0.25, 0.50, 1.0)
+    friction_values = (0.30, 0.60, 0.90)
+    cohesion_values = (0.0, 2_000.0)
+    rows = []
+    rocking_counts = {
+        "no_rocking": 0,
+        "incipient_rocking": 0,
+        "overturning": 0,
+    }
+    sliding_failures = 0
+    stable_cases = 0
+    maximum_rocking_interaction = 0.0
+    minimum_rocking_margin = 1.0
+
+    for weight in weights:
+        for width, depth in footprints:
+            for height in heights:
+                for shear in shear_demands:
+                    for direction_x, direction_z in directions:
+                        for height_ratio in load_height_ratios:
+                            for friction in friction_values:
+                                for cohesion in cohesion_values:
+                                    result = evaluate_rigid_block_stability(
+                                        weight_n=weight,
+                                        width_m=width,
+                                        depth_m=depth,
+                                        height_m=height,
+                                        shear_x_n=shear * direction_x,
+                                        shear_z_n=shear * direction_z,
+                                        load_height_m=height * height_ratio,
+                                        friction_coefficient=friction,
+                                        cohesion_pa=cohesion,
+                                    )
+                                    state = str(result["rocking_state"])
+                                    rocking_counts[state] += 1
+                                    sliding_failures += int(not bool(result["sliding_ok"]))
+                                    stable_cases += int(bool(result["stable"]))
+                                    maximum_rocking_interaction = max(
+                                        maximum_rocking_interaction,
+                                        float(result["rocking_interaction"]),
+                                    )
+                                    minimum_rocking_margin = min(
+                                        minimum_rocking_margin,
+                                        float(result["rocking_margin"]),
+                                    )
+                                    rows.append({
+                                        "weight_n": weight,
+                                        "width_m": width,
+                                        "depth_m": depth,
+                                        "height_m": height,
+                                        "shear_x_n": result["shear_x_n"],
+                                        "shear_z_n": result["shear_z_n"],
+                                        "shear_demand_n": result["shear_demand_n"],
+                                        "load_height_m": result["load_height_m"],
+                                        "friction_coefficient": friction,
+                                        "cohesion_pa": cohesion,
+                                        "rocking_ratio_x": result["rocking_ratio_x"],
+                                        "rocking_ratio_z": result["rocking_ratio_z"],
+                                        "rocking_interaction": result["rocking_interaction"],
+                                        "rocking_margin": result["rocking_margin"],
+                                        "rocking_state": state,
+                                        "sliding_ok": result["sliding_ok"],
+                                        "stable": result["stable"],
+                                    })
+
+    return {
+        "worker": "rigid_block_rocking_sweep",
+        "title": "Rigid-block quasi-static rocking and sliding sweep",
+        "scope": "Rectangular rigid block under horizontal force at varied elevations, biaxial rocking interaction and Coulomb sliding with optional cohesion.",
+        "cases": len(rows),
+        "rocking_state_counts": rocking_counts,
+        "sliding_failures": sliding_failures,
+        "stable_case_count": stable_cases,
+        "unstable_case_count": len(rows) - stable_cases,
+        "maximum_rocking_interaction": maximum_rocking_interaction,
+        "minimum_rocking_margin": minimum_rocking_margin,
+        "all_results_json_safe": True,
+        "results": rows,
+        "interpretation": (
+            "Checks whether the static gravity resultant remains inside a "
+            "rectangular footprint using a linear biaxial interaction. The model "
+            "marks the edge as incipient rocking but does not integrate rotation, "
+            "inertia, impacts, restitution or cyclic rocking."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1181,6 +1276,7 @@ WORKER_FUNCTIONS = {
     "adjacent_column_lintel_sweep": adjacent_column_lintel_sweep,
     "combined_contact_sweep": combined_contact_sweep,
     "two_block_lateral_sweep": two_block_lateral_sweep,
+    "rigid_block_rocking_sweep": rigid_block_rocking_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1265,6 +1361,16 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "rigid_block_rocking_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Rocking states: {result['rocking_state_counts']}",
+            f"- Sliding failures: {result['sliding_failures']}",
+            f"- Stable blocks: {result['stable_case_count']}",
+            f"- Unstable blocks: {result['unstable_case_count']}",
+            f"- Maximum rocking interaction: {result['maximum_rocking_interaction']:.3f}",
+            f"- Minimum rocking margin: {result['minimum_rocking_margin']:.3f}",
+        ])
     elif name == "two_block_lateral_sweep":
         markdown.extend([
             "", f"- Cases: {result['cases']}",
