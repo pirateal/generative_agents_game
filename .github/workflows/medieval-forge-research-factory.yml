@@ -1,0 +1,112 @@
+name: Medieval Forge CPU Research Factory
+
+on:
+  push:
+    branches:
+      - medieval-forge-prototype
+    paths:
+      - ".github/workflows/medieval-forge-research-factory.yml"
+      - "projects/medieval-forge/factory/**"
+      - "projects/medieval-forge/tests/test_factory_workers.py"
+      - "projects/medieval-forge/docs/RESEARCH_FACTORY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: medieval-forge-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cpu-research-workers:
+    name: CPU worker - ${{ matrix.worker }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        worker:
+          - load_path_scaling
+          - material_sensitivity
+          - masonry_contact_topology
+          - world_chunking
+          - cpu_scale_benchmark
+    steps:
+      - name: Check out Medieval Forge
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Execute research worker
+        working-directory: projects/medieval-forge
+        run: |
+          python -m factory.worker \
+            --worker "${{ matrix.worker }}" \
+            --output "worker-output/${{ matrix.worker }}"
+
+      - name: Save worker report
+        uses: actions/upload-artifact@v4
+        with:
+          name: medieval-forge-${{ matrix.worker }}
+          path: projects/medieval-forge/worker-output/${{ matrix.worker }}/
+          if-no-files-found: error
+          retention-days: 30
+
+  aggregate-and-save:
+    name: Aggregate and commit research reports
+    runs-on: ubuntu-latest
+    needs: cpu-research-workers
+    if: always()
+    steps:
+      - name: Check out Medieval Forge
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect parallel worker artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: medieval-forge-*
+          path: projects/medieval-forge/research-incoming
+          if-no-artifact-found: warn
+
+      - name: Build versioned research report
+        working-directory: projects/medieval-forge
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python -m factory.aggregate \
+            --input research-incoming \
+            --output research \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-number "$GITHUB_RUN_NUMBER" \
+            --commit-sha "$GITHUB_SHA"
+
+      - name: Commit reports back to the development branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/medieval-forge/research/
+          if git diff --cached --quiet; then
+            echo "No report changes to commit."
+          else
+            git commit -m "Save Medieval Forge CPU research run ${{ github.run_number }}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Remove temporary downloaded worker files
+        if: always()
+        run: rm -rf projects/medieval-forge/research-incoming
