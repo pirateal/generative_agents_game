@@ -47,7 +47,7 @@ Controls:
 - **WASD**: move
 - **Mouse**: look around
 - **Space**: jump
-- **1 / 2 / 3 / 4**: select a 1 m stone, 2 m lintel, 3 m long stone, or 2 m tall pier
+- **1 / 2 / 3 / 4 / 5**: select a 1 m stone, 2 m lintel, 3 m long stone, 2 m tall pier, or 4×4 foundation pad
 - **R**: rotate the selected block footprint by 90 degrees
 - **T**: cycle sandstone, limestone, granite, and brick
 - **A**: toggle arch construction mode
