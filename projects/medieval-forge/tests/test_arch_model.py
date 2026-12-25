@@ -2,6 +2,7 @@ import unittest
 
 from tools.arch_model import (
     ArchPointLoad,
+    arch_profile_height,
     evaluate_abutment_stability,
     evaluate_parabolic_arch,
 )
@@ -67,6 +68,42 @@ class ArchModelTests(unittest.TestCase):
             result["total_vertical_load_n"],
             places=8,
         )
+
+    def test_all_arch_profiles_join_springings_and_reach_crown(self):
+        for profile in ("parabolic", "pointed", "segmental", "round"):
+            with self.subTest(profile=profile):
+                rise = 2.5 if profile != "round" else 5.0
+                self.assertAlmostEqual(arch_profile_height(0.0, 10.0, rise, profile), 0.0)
+                self.assertAlmostEqual(arch_profile_height(10.0, 10.0, rise, profile), 0.0)
+                self.assertAlmostEqual(arch_profile_height(5.0, 10.0, rise, profile), rise)
+
+    def test_profile_models_conserve_vertical_reactions(self):
+        for profile in ("parabolic", "pointed", "segmental", "round"):
+            with self.subTest(profile=profile):
+                result = evaluate_parabolic_arch(
+                    10.0, 2.5, 1.0, [100.0] * 20,
+                    [ArchPointLoad(2.5, 250.0)], arch_profile=profile,
+                )
+                self.assertEqual(result["arch_profile"], profile)
+                self.assertAlmostEqual(
+                    result["left_vertical_reaction_n"] + result["right_vertical_reaction_n"],
+                    result["total_vertical_load_n"],
+                    places=8,
+                )
+                self.assertGreater(result["horizontal_abutment_thrust_n"], 0.0)
+
+    def test_round_arch_uses_semicircular_rise(self):
+        result = evaluate_parabolic_arch(
+            10.0, 2.0, 1.0, [100.0] * 20, arch_profile="round"
+        )
+        self.assertAlmostEqual(result["rise_m"], 5.0)
+        self.assertAlmostEqual(
+            arch_profile_height(5.0, 10.0, result["rise_m"], "round"), 5.0
+        )
+
+    def test_unknown_arch_profile_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unsupported arch_profile"):
+            evaluate_parabolic_arch(10.0, 3.0, 0.8, [50.0] * 10, arch_profile="unknown")
 
     def test_invalid_span_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "span_m must be positive"):
