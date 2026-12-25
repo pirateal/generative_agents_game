@@ -4,6 +4,10 @@ const SettlementDirectorScript = preload("res://scripts/settlement/settlement_di
 
 
 func _initialize() -> void:
+	call_deferred("_run_settlement_ai_test")
+
+
+func _run_settlement_ai_test() -> void:
 	var scene := Node3D.new()
 	scene.name = "SettlementAITestRoot"
 	get_root().add_child(scene)
