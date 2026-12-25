@@ -7,21 +7,85 @@ var _camera: Camera3D
 var _blocks: Dictionary = {}
 var _next_block_id: int = 1
 var _grid_size: float = 1.0
+var _selected_dimensions: Vector3i = Vector3i.ONE
+var _preview_dimensions: Vector3i = Vector3i.ZERO
+var _preview: MeshInstance3D
+var _preview_material: StandardMaterial3D
+
+
+func _ready() -> void:
+	_create_preview()
 
 
 func configure(camera: Camera3D) -> void:
 	_camera = camera
 
 
+func _process(_delta: float) -> void:
+	_update_preview()
+
+
 func _input(event: InputEvent) -> void:
 	if _camera == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1:
+				_set_selected_dimensions(Vector3i.ONE)
+			KEY_2:
+				_set_selected_dimensions(Vector3i(2, 1, 1))
+			KEY_3:
+				_set_selected_dimensions(Vector3i(3, 1, 1))
+			KEY_4:
+				_set_selected_dimensions(Vector3i(1, 2, 1))
+			KEY_R:
+				_set_selected_dimensions(Vector3i(
+					_selected_dimensions.z,
+					_selected_dimensions.y,
+					_selected_dimensions.x
+				))
+
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_try_place_block()
 
 
-func _try_place_block() -> void:
+func _create_preview() -> void:
+	_preview = MeshInstance3D.new()
+	_preview.name = "ConstructionPlacementPreview"
+	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_preview_material = StandardMaterial3D.new()
+	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_preview_material.albedo_color = Color(0.2, 0.9, 0.35, 0.38)
+	_preview.material_override = _preview_material
+	get_tree().current_scene.add_child(_preview)
+	_preview.visible = false
+	_update_preview_mesh()
+
+
+func _set_selected_dimensions(dimensions: Vector3i) -> void:
+	_selected_dimensions = dimensions
+	_update_preview_mesh()
+
+
+func _update_preview_mesh() -> void:
+	if _preview == null or _preview_dimensions == _selected_dimensions:
+		return
+	var block_mesh := BoxMesh.new()
+	block_mesh.size = Vector3(
+		float(_selected_dimensions.x) * 0.98,
+		float(_selected_dimensions.y) * 0.98,
+		float(_selected_dimensions.z) * 0.98
+	)
+	_preview.mesh = block_mesh
+	_preview_dimensions = _selected_dimensions
+
+
+func _get_target_cell() -> Dictionary:
+	if _camera == null:
+		return {}
 	var viewport_size := get_viewport().get_visible_rect().size
 	var screen_centre := viewport_size * 0.5
 	var ray_origin := _camera.project_ray_origin(screen_centre)
@@ -30,7 +94,7 @@ func _try_place_block() -> void:
 	query.exclude = [_camera.get_parent().get_rid()]
 	var hit := _camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return
+		return {}
 
 	var target: Vector3 = hit["position"] + hit["normal"] * 0.51
 	var cell := Vector3i(
@@ -38,27 +102,99 @@ func _try_place_block() -> void:
 		maxi(0, floori(target.y / _grid_size)),
 		floori(target.z / _grid_size)
 	)
-	if _cell_is_occupied(cell):
+	return {"cell": cell}
+
+
+func _update_preview() -> void:
+	if _preview == null:
+		return
+	if _camera == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_preview.visible = false
+		return
+
+	var target := _get_target_cell()
+	if target.is_empty():
+		_preview.visible = false
+		return
+
+	var cell: Vector3i = target["cell"]
+	_preview.position = Vector3(
+		float(cell.x) + float(_selected_dimensions.x) * 0.5,
+		float(cell.y) + float(_selected_dimensions.y) * 0.5,
+		float(cell.z) + float(_selected_dimensions.z) * 0.5
+	)
+	_preview.visible = true
+	if _candidate_is_stable(cell):
+		_preview_material.albedo_color = Color(0.2, 0.9, 0.35, 0.38)
+	else:
+		_preview_material.albedo_color = Color(0.95, 0.18, 0.12, 0.38)
+
+
+func _candidate_is_stable(cell: Vector3i) -> bool:
+	if not _volume_is_clear(cell, _selected_dimensions):
+		return false
+
+	var records: Array[Dictionary] = []
+	for block in _blocks.values():
+		records.append(block.solver_record())
+
+	var candidate_id := "__placement_preview__"
+	records.append({
+		"id": candidate_id,
+		"cell": cell,
+		"dimensions_cells": _selected_dimensions,
+		"mass_kg": 2200.0 * float(
+			_selected_dimensions.x * _selected_dimensions.y * _selected_dimensions.z
+		),
+		"compressive_strength_pa": 30.0e6,
+		"bearing_area_m2": 0.92 * float(
+			_selected_dimensions.x * _selected_dimensions.z
+		),
+		"joint_efficiency": 0.22
+	})
+	var evaluation: Dictionary = StructuralSolverScript.evaluate(records)
+	if evaluation.has("error"):
+		return false
+	var candidate_result: Dictionary = evaluation.get("blocks", {}).get(candidate_id, {})
+	return bool(candidate_result.get("stable", false))
+
+
+func _volume_is_clear(cell: Vector3i, dimensions: Vector3i) -> bool:
+	for y in range(cell.y, cell.y + dimensions.y):
+		for x in range(cell.x, cell.x + dimensions.x):
+			for z in range(cell.z, cell.z + dimensions.z):
+				for block in _blocks.values():
+					var origin: Vector3i = block.grid_cell
+					var size: Vector3i = block.dimensions_cells
+					if (
+						x >= origin.x and x < origin.x + size.x
+						and y >= origin.y and y < origin.y + size.y
+						and z >= origin.z and z < origin.z + size.z
+					):
+						return false
+	return true
+
+
+func _try_place_block() -> void:
+	var target := _get_target_cell()
+	if target.is_empty():
+		return
+	var cell: Vector3i = target["cell"]
+	if not _candidate_is_stable(cell):
 		return
 
 	var block: StoneBlock = StoneBlockScript.new()
 	var block_id := str(_next_block_id)
 	_next_block_id += 1
-	block.configure(block_id, cell)
+	block.configure(block_id, cell, "sandstone", _selected_dimensions)
 	get_tree().current_scene.add_child(block)
 	_blocks[block_id] = block
 	_recalculate_structure()
 
 
-func _cell_is_occupied(cell: Vector3i) -> bool:
-	for block in _blocks.values():
-		if block.grid_cell == cell:
-			return true
-	return false
-
-
 func _recalculate_structure() -> void:
-	# Iterate because removing a failed support can make the blocks above it fail too.
+	# Re-evaluate after each placement; remove unstable elements and repeat so
+	# support loss propagates through the connected masonry assembly.
 	for _pass in range(8):
 		var records: Array[Dictionary] = []
 		for block in _blocks.values():
