@@ -1,0 +1,61 @@
+{
+  "block_dimensions_m": {
+    "depth": 1.0,
+    "length": 2.0
+  },
+  "generated_utc": "2026-12-25T07:11:41.335891+00:00",
+  "git_sha": "9c9da593ec27e701589d13fe595f115ea2c8d2db",
+  "github_run_id": "51745243151",
+  "interpretation": "Running bond creates more multi-block interface relationships in this idealised layout. This worker does not calculate arch thrust, mortar behaviour, friction, bending, or wall capacity.",
+  "patterns": {
+    "running_bond": {
+      "contact_pairs": 24,
+      "maximum_lower_contacts_per_upper": 2,
+      "minimum_contact_area_m2": 2.0,
+      "support_counts": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "total_interface_area_m2": 24.0,
+      "upper_blocks": 12,
+      "upper_blocks_with_multiple_lower_contacts": 12
+    },
+    "stack_bond": {
+      "contact_pairs": 13,
+      "maximum_lower_contacts_per_upper": 1,
+      "minimum_contact_area_m2": 2.0,
+      "support_counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "total_interface_area_m2": 26.0,
+      "upper_blocks": 13,
+      "upper_blocks_with_multiple_lower_contacts": 0
+    }
+  },
+  "schema_version": 1,
+  "scope": "Two-course rectangular footprint overlap study; geometry only.",
+  "title": "Masonry bond contact topology",
+  "worker": "masonry_contact_topology"
+}
