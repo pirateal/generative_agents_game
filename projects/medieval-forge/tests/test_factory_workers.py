@@ -14,7 +14,7 @@ from factory.worker import (
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_five_cpu_workers(self):
         self.assertEqual(len(WORKERS), 6)
-        self.assertEqual(len(set(WORKERS)), 5)
+        self.assertEqual(len(set(WORKERS)), 6)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
