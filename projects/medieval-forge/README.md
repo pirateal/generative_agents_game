@@ -28,11 +28,19 @@ Official engine references:
 - [Godot 4.8 release](https://godotengine.org/releases/4.8/)
 - [Godot Jolt physics documentation](https://docs.godotengine.org/en/stable/tutorials/physics/using_jolt_physics.html)
 
-## Run
+## Run on Windows
 
-1. Install Godot 4.8.
-2. Open this folder in the Godot Project Manager.
-3. Run the project (F6/F5). The default scene is `scenes/main.tscn`.
+1. Install [Godot 4.8 stable](https://godotengine.org/download/windows/).
+2. Clone the prototype branch:
+
+   ```bat
+   git clone --single-branch --branch medieval-forge-prototype https://github.com/pirateal/generative_agents_game.git
+   ```
+
+3. Open `projects\\medieval-forge\\project.godot` in the Godot Project Manager.
+4. Double-click `RUN_MEDIEVAL_FORGE.bat` to open the editor, then press F6/F5. Use `RUN_MEDIEVAL_FORGE.bat play` to launch the game directly.
+
+If Godot is not on your PATH, set the `GODOT_EXE` environment variable to the full path of `Godot_v4.8-stable_win64.exe`.
 
 Controls:
 - **WASD**: move
