@@ -609,7 +609,7 @@ def foundation_bearing_sweep() -> dict[str, Any]:
 
 def joint_contact_sweep() -> dict[str, Any]:
     """Sweep local masonry joint compression, eccentricity, friction and cohesion."""
-    normal_forces = (50_000.0, 150_000.0, 300_000.0)
+    normal_forces = (0.0, 50_000.0, 150_000.0, 300_000.0)
     shear_ratios = (0.0, 0.10, 0.30, 0.60, 1.0)
     eccentricity_ratios = (0.0, 1.0 / 6.0, 0.25, 0.40, 0.49, 0.51)
     friction_values = (0.30, 0.60, 0.90)
