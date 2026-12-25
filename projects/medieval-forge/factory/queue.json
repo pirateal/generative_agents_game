@@ -53,24 +53,32 @@
       "id": "foundation_bearing_sweep",
       "role": "Geotechnical mechanics",
       "objective": "Sweep footing width, depth, vertical load, eccentricity and provisional soil pressure limits; classify full/partial/no contact and estimated settlement."
+    },
+    {
+      "id": "joint_contact_sweep",
+      "role": "Masonry interface mechanics",
+      "objective": "Sweep compression-only joint contact, eccentric pressure, Coulomb friction, cohesion, local compressive strength and shear demand."
     }
   ],
   "next_work_queue": [
-    "Implement a planar voussoir-joint solver with compression-only normal contact and Coulomb friction. Begin with two-block and three-block free-body cases; require force and moment equilibrium.",
-    "Extend the joint solver to detect opening, sliding, and hinge formation, with independent analytical examples and Python/GDScript cross-checks.",
-    "Add dynamic rocking and nonlinear contact redistribution only after the static joint solver passes.",
-    "Add site-parameterized footing models: nonlinear soil stiffness, groundwater and settlement over time; keep provisional game defaults separate from engineering inputs.",
-    "Build multi-ring vault and buttress load-path experiments using the validated joint model.",
+    "Connect the local joint contact primitive to a global two- and three-voussoir free-body solver; check force and moment equilibrium at every block.",
+    "Add kinematic block rotation and hinge formation; compare against analytical two-block and three-block mechanisms.",
+    "Only after global equilibrium and opening/sliding tests pass, integrate joint forces into the arch assembly solver.",
+    "Extend footing and joint models to material variability, site-parameterized soil and time-dependent settlement.",
+    "Build multi-ring vault and buttress load-path experiments using validated joint mechanics.",
     "Add timber beams, scaffold, hoists and construction staging with load-path tests.",
-    "Profile complete settlement updates and compare CPU results with MatrixFlow kernels; require exact classifications and bounded numerical error before acceleration.",
+    "Profile settlement updates and compare CPU results with MatrixFlow kernels; require exact classifications and bounded numerical error before acceleration.",
     "Explore optional CUDA only after CPU and MatrixFlow cross-checks pass.",
-    "Add block repair, undo, resource logistics, NPC work allocation, and siege damage as separate playable milestones."
+    "Add block repair, resource logistics, NPC work allocation and siege damage as separate playable milestones."
   ],
   "completed_work": [
     "Implemented four selectable arch centreline profiles in the Python and GDScript models.",
     "Added a parallel CPU worker sweeping 270 arch-profile, geometry and loading cases.",
     "Added full/partial/no-contact footing bearing checks with a provisional settlement proxy.",
     "Integrated footing bearing capacity into the arch abutment stability check.",
-    "Added a 630-case CPU footing eccentricity and bearing-capacity sweep."
+    "Added a 630-case CPU footing eccentricity and bearing-capacity sweep.",
+    "Added a cross-language planar joint-contact primitive with compression-only pressure, Coulomb friction, and cohesion.",
+    "Added independent Python and Godot checks for joint opening, partial contact, sliding, cohesion, and local pressure limits.",
+    "Added a 2160-case joint-contact CPU research sweep."
   ]
 }
