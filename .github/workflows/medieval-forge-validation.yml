@@ -25,6 +25,7 @@ jobs:
   structural-model-tests:
     name: Structural model (CPU)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -41,6 +42,7 @@ jobs:
   godot-project-check:
     name: Godot 4.8 scene and script smoke test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

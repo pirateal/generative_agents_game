@@ -5,6 +5,7 @@ from tools.structural_model import (
     evaluate_combined_contact,
     evaluate_structure,
     evaluate_two_block_lateral_system,
+    evaluate_rigid_block_stability,
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
     simulate_rigid_block_rocking,
