@@ -1,7 +1,7 @@
 {
   "factory": "Medieval Forge CPU Research Factory",
   "version": 1,
-  "execution": "GitHub Actions matrix workers on hosted CPU runners (17-way fan-out; subject to repository/account concurrency limits)",
+  "execution": "GitHub Actions matrix workers on hosted CPU runners (18-way fan-out; subject to repository/account concurrency limits)",
   "policy": "No Copilot or external AI agent required. Workers run checked-in code and save evidence.",
   "active_workers": [
     {
@@ -88,13 +88,18 @@
       "id": "lateral_masonry_column_sweep",
       "role": "Multi-course lateral masonry",
       "objective": "Sweep 2-, 3- and 4-course columns with horizontal loads at top and middle courses; verify per-interface horizontal force accumulation and base overturning moments."
+    },
+    {
+      "id": "rigid_block_dynamic_rocking_sweep",
+      "role": "Dynamic masonry contact mechanics",
+      "objective": "Sweep single-toe fixed-pivot block rocking with inertia, gravity, horizontal load, viscous damping and first landing; check energy balance and classify return versus overturning."
     }
   ],
   "next_work_queue": [
-    "Build a two-block rocking time-step model with angular inertia and restitution, validated against energy and free-rocking analytical cases.",
-    "Add block-to-block collision and rocking contact state without breaking deterministic seeded simulation.",
-    "Extend to three-block columns and a two-pier lintel under lateral loading; measure collapse mechanisms.",
-    "Only after dynamic reference mechanics pass, connect rocking and sliding failure classifications to runtime rigid-body handoff.",
+    "Add pivot switching and restitution for a block that rocks from one toe to the other; validate momentum and energy loss at each impact.",
+    "Add two-block impact/contact with deterministic collision ordering and a small analytical collision benchmark.",
+    "Extend dynamic rocking to a two-block column and multi-course stack; verify conservation at every interface.",
+    "Connect validated runtime rocking/collapse events to Godot rigid-body handoff behind an explicit gameplay setting.",
     "Extend arch voussoir analysis to per-joint normal/shear/moment and implement nonlinear partial-contact pressure patches.",
     "Develop vault/buttress load paths and lateral wind/siege load experiments.",
     "Add scheduled construction orders, temporary works, timber beams and hoists.",
@@ -126,6 +131,9 @@
     "Added a 5,832-case rigid-block rocking CPU research worker.",
     "Added a multi-course lateral masonry column solver with level-specific shear and overturning resultants.",
     "Added three-course tests with lateral loads applied at different course heights and checked per-interface force conservation.",
-    "Added a 1,944-case multi-course lateral column CPU sweep covering 3,888 interfaces."
+    "Added a 1,944-case multi-course lateral column CPU sweep covering 3,888 interfaces.",
+    "Added a single-fixed-toe time-domain rocking integrator with angular inertia and first inelastic landing.",
+    "Added energy-barrier, time-step convergence, damping and return/overturning regression tests.",
+    "Added a 432-case dynamic rocking CPU sweep."
   ]
 }

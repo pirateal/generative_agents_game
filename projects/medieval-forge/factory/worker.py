@@ -16,6 +16,7 @@ from tools.structural_model import (
     evaluate_rigid_block_stability,
     LateralMasonryCourse,
     evaluate_lateral_masonry_column,
+    simulate_rigid_block_rocking,
 )
 from tools.arch_model import (
     ArchPointLoad,
@@ -1404,6 +1405,103 @@ def lateral_masonry_column_sweep() -> dict[str, Any]:
     }
 
 
+def rigid_block_dynamic_rocking_sweep() -> dict[str, Any]:
+    """Sweep fixed-toe rocking trajectories, damping and load heights."""
+    masses = (100.0, 500.0)
+    widths = (1.0, 2.0)
+    heights = (1.0, 2.0, 4.0)
+    outward_forces = (0.0, 5_000.0, 15_000.0)
+    initial_velocities = (0.0, 0.8, 1.5)
+    load_height_ratios = (0.50, 1.0)
+    damping_values = (0.0, 50.0)
+    rows = []
+    state_counts = {
+        "resting": 0,
+        "rocking": 0,
+        "returned_to_base": 0,
+        "overturning": 0,
+    }
+    maximum_abs_energy_residual = 0.0
+    maximum_steps = 0
+    outputs_finite = True
+
+    for mass in masses:
+        for width in widths:
+            for height in heights:
+                for force in outward_forces:
+                    for initial_velocity in initial_velocities:
+                        for height_ratio in load_height_ratios:
+                            for damping in damping_values:
+                                result = simulate_rigid_block_rocking(
+                                    mass_kg=mass,
+                                    width_m=width,
+                                    height_m=height,
+                                    outward_force_n=force,
+                                    load_height_m=height * height_ratio,
+                                    initial_angular_velocity_rad_s=initial_velocity,
+                                    damping_nms=damping,
+                                    time_step_s=0.002,
+                                    duration_s=0.8,
+                                )
+                                state = str(result["state"])
+                                state_counts[state] += 1
+                                maximum_abs_energy_residual = max(
+                                    maximum_abs_energy_residual,
+                                    abs(float(result["energy_balance_residual_j"])),
+                                )
+                                maximum_steps = max(
+                                    maximum_steps, int(result["integration_steps"])
+                                )
+                                outputs_finite = outputs_finite and all(
+                                    math.isfinite(float(result[key]))
+                                    for key in (
+                                        "final_angle_rad", "maximum_angle_rad",
+                                        "final_angular_velocity_rad_s",
+                                        "energy_balance_residual_j", "energy_barrier_j",
+                                    )
+                                )
+                                rows.append({
+                                    "mass_kg": mass,
+                                    "width_m": width,
+                                    "height_m": height,
+                                    "outward_force_n": force,
+                                    "initial_angular_velocity_rad_s": initial_velocity,
+                                    "load_height_ratio": height_ratio,
+                                    "damping_nms": damping,
+                                    "state": state,
+                                    "critical_angle_rad": result["critical_angle_rad"],
+                                    "maximum_angle_rad": result["maximum_angle_rad"],
+                                    "final_angular_velocity_rad_s": result["final_angular_velocity_rad_s"],
+                                    "energy_barrier_j": result["energy_barrier_j"],
+                                    "initial_energy_above_flat_j": result["initial_energy_above_flat_j"],
+                                    "external_work_j": result["external_work_j"],
+                                    "damping_energy_j": result["damping_energy_j"],
+                                    "impact_energy_loss_j": result["impact_energy_loss_j"],
+                                    "energy_balance_residual_j": result["energy_balance_residual_j"],
+                                    "integration_steps": result["integration_steps"],
+                                })
+
+    return {
+        "worker": "rigid_block_dynamic_rocking_sweep",
+        "title": "Fixed-toe rigid-block dynamic rocking sweep",
+        "scope": "Single rigid block pivoting about one fixed toe, with gravity, constant horizontal outward force, angular inertia, viscous damping and perfectly inelastic first landing.",
+        "cases": len(rows),
+        "state_counts": state_counts,
+        "maximum_absolute_energy_balance_residual_j": maximum_abs_energy_residual,
+        "maximum_integration_steps": maximum_steps,
+        "all_outputs_finite": outputs_finite,
+        "stable_ending_count": state_counts["resting"] + state_counts["returned_to_base"],
+        "unstable_ending_count": state_counts["rocking"] + state_counts["overturning"],
+        "results": rows,
+        "interpretation": (
+            "Bounded single-pivot time integration intended to validate inertia, "
+            "gravity torque, energy flow, damping and first ground re-contact. "
+            "It does not switch pivots, calculate restitution, model block-block "
+            "impact or simulate repeated rocking."
+        ),
+    }
+
+
 WORKER_FUNCTIONS = {
     "load_path_scaling": load_path_scaling,
     "material_sensitivity": material_sensitivity,
@@ -1422,6 +1520,7 @@ WORKER_FUNCTIONS = {
     "two_block_lateral_sweep": two_block_lateral_sweep,
     "rigid_block_rocking_sweep": rigid_block_rocking_sweep,
     "lateral_masonry_column_sweep": lateral_masonry_column_sweep,
+    "rigid_block_dynamic_rocking_sweep": rigid_block_dynamic_rocking_sweep,
 }
 WORKERS = tuple(WORKER_FUNCTIONS)
 
@@ -1506,6 +1605,15 @@ def write_worker_output(name: str, output_dir: Path) -> dict[str, Any]:
                     f"{row['left_sliding_safety_factor']:.3f} | "
                     f"{row['left_overturning_safety_factor']:.3f} | {row['stable']} |"
                 )
+    elif name == "rigid_block_dynamic_rocking_sweep":
+        markdown.extend([
+            "", f"- Cases: {result['cases']}",
+            f"- Rocking states: {result['state_counts']}",
+            f"- Stable endings: {result['stable_ending_count']}",
+            f"- Unstable endings: {result['unstable_ending_count']}",
+            f"- Maximum energy-balance residual: {result['maximum_absolute_energy_balance_residual_j']:.6f} J",
+            f"- All outputs finite: {result['all_outputs_finite']}",
+        ])
     elif name == "lateral_masonry_column_sweep":
         markdown.extend([
             "", f"- Columns: {result['cases']}",

@@ -66,6 +66,13 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
                 f"abutment checks pass: {data.get('abutment_stable_case_count', 0)}; "
                 f"abutment checks fail: {data.get('abutment_unstable_case_count', 0)}"
             )
+        elif worker == "rigid_block_dynamic_rocking_sweep":
+            lines.append(
+                f"- Cases: {data.get('cases', 0)}; states: {data.get('state_counts', {})}; "
+                f"stable endings: {data.get('stable_ending_count', 0)}; unstable endings: "
+                f"{data.get('unstable_ending_count', 0)}; maximum energy residual: "
+                f"{data.get('maximum_absolute_energy_balance_residual_j', 0.0):.6f} J"
+            )
         elif worker == "lateral_masonry_column_sweep":
             lines.append(
                 f"- Columns: {data.get('cases', 0)}; joints checked: "
@@ -179,6 +186,7 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "masonry_stack_sweep", "adjacent_column_lintel_sweep",
         "combined_contact_sweep", "two_block_lateral_sweep",
         "rigid_block_rocking_sweep", "lateral_masonry_column_sweep",
+        "rigid_block_dynamic_rocking_sweep",
     }
     missing = sorted(required - set(results))
     if missing:
