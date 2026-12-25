@@ -284,6 +284,98 @@ static func evaluate_masonry_joint_contact(
 	}
 
 
+static func evaluate_masonry_stack(
+	courses: Array[Dictionary],
+	friction_coefficient: float = 0.60,
+	cohesion_pa: float = 0.0,
+	compressive_strength_pa: float = 20000000.0
+) -> Dictionary:
+	if courses.size() < 2:
+		return {"error": "Masonry stack must contain at least two courses."}
+	if friction_coefficient < 0.0 or cohesion_pa < 0.0 or compressive_strength_pa <= 0.0:
+		return {"error": "Masonry joint material parameters are invalid."}
+
+	for course_index in range(courses.size()):
+		var course: Dictionary = courses[course_index]
+		var height_m: float = float(course.get("height_m", 0.0))
+		var width_m: float = float(course.get("width_m", 0.0))
+		var depth_m: float = float(course.get("depth_m", 0.0))
+		var weight_n: float = float(course.get("weight_n", 0.0))
+		var vertical_load_n: float = float(course.get("vertical_load_n", 0.0))
+		if height_m <= 0.0 or width_m <= 0.0 or depth_m <= 0.0:
+			return {"error": "Course %d dimensions must be positive." % course_index}
+		if weight_n < 0.0 or vertical_load_n < 0.0:
+			return {"error": "Course %d vertical loads must be non-negative." % course_index}
+		if course.has("lateral_load_height_m"):
+			var lateral_height: float = float(course["lateral_load_height_m"])
+			if lateral_height < 0.0 or lateral_height > height_m:
+				return {"error": "Course %d lateral load height is outside the course." % course_index}
+
+	var joint_results: Array[Dictionary] = []
+	for joint_index in range(courses.size() - 1):
+		var normal_force_n: float = 0.0
+		var shear_force_n: float = 0.0
+		var moment_nm: float = 0.0
+		var height_above_joint_m: float = 0.0
+		for upper_index in range(joint_index + 1, courses.size()):
+			var upper_course: Dictionary = courses[upper_index]
+			var course_height: float = float(upper_course["height_m"])
+			var vertical_load: float = float(upper_course.get("vertical_load_n", 0.0))
+			var lateral_load: float = float(upper_course.get("lateral_load_n", 0.0))
+			var lateral_height: float = float(
+				upper_course.get("lateral_load_height_m", course_height * 0.5)
+			)
+			normal_force_n += float(upper_course.get("weight_n", 0.0)) + vertical_load
+			shear_force_n += lateral_load
+			moment_nm += (
+				float(upper_course.get("applied_moment_nm", 0.0))
+				+ lateral_load * (height_above_joint_m + lateral_height)
+				+ vertical_load * float(upper_course.get("vertical_load_eccentricity_m", 0.0))
+			)
+			height_above_joint_m += course_height
+
+		var lower_course: Dictionary = courses[joint_index]
+		var upper_course: Dictionary = courses[joint_index + 1]
+		var joint_length_m: float = minf(
+			float(lower_course["width_m"]), float(upper_course["width_m"])
+		)
+		var joint_depth_m: float = minf(
+			float(lower_course["depth_m"]), float(upper_course["depth_m"])
+		)
+		var contact: Dictionary = evaluate_masonry_joint_contact(
+			normal_force_n, shear_force_n, moment_nm,
+			joint_length_m, joint_depth_m,
+			friction_coefficient, cohesion_pa, compressive_strength_pa
+		)
+		if contact.has("error"):
+			return contact
+		joint_results.append({
+			"lower_course_index": joint_index,
+			"upper_course_index": joint_index + 1,
+			"normal_force_n": normal_force_n,
+			"shear_force_n": shear_force_n,
+			"moment_nm": moment_nm,
+			"joint_length_m": joint_length_m,
+			"joint_depth_m": joint_depth_m,
+			"contact": contact,
+			"stable": bool(contact["stable"])
+		})
+
+	var stable_joint_count: int = 0
+	for joint in joint_results:
+		if bool(joint["stable"]):
+			stable_joint_count += 1
+	return {
+		"course_count": courses.size(),
+		"joint_count": joint_results.size(),
+		"stable_joint_count": stable_joint_count,
+		"failed_joint_count": joint_results.size() - stable_joint_count,
+		"stable": stable_joint_count == joint_results.size(),
+		"joints": joint_results,
+		"equilibrium_note": "Each joint resultant is accumulated from all applied loads above that interface; the stack is a centred planar free-body model."
+	}
+
+
 static func evaluate_abutment(
 	vertical_reaction_n: float,
 	horizontal_thrust_n: float,
