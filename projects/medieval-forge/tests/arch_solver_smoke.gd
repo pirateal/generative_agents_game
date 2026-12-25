@@ -139,10 +139,21 @@ func _initialize() -> void:
 	if (
 		str(joint_open["contact_state"]) != "open"
 		or joint_open["maximum_pressure_pa"] != null
-		or joint_open["sliding_safety_factor"] != null
+		or not is_equal_approx(float(joint_open["sliding_safety_factor"]), 0.0)
 		or bool(joint_open["stable"])
 	):
 		push_error("Non-compressive joint should be classified as open.")
+		quit(1)
+		return
+
+	var joint_open_no_shear := ArchSolverScript.evaluate_masonry_joint_contact(
+		0.0, 0.0, 0.0, 2.0, 1.0
+	)
+	if (
+		joint_open_no_shear["sliding_safety_factor"] != null
+		or not bool(joint_open_no_shear["sliding_ok"])
+	):
+		push_error("Open joint with zero shear should report no shear demand.")
 		quit(1)
 		return
 
