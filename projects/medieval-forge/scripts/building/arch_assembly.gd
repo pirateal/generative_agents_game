@@ -80,6 +80,7 @@ static func build_arch(
 	assembly.set_meta("right_sliding_safety_factor", right_abutment["sliding_safety_factor"])
 	assembly.set_meta("left_overturning_safety_factor", left_abutment["overturning_safety_factor"])
 	assembly.set_meta("right_overturning_safety_factor", right_abutment["overturning_safety_factor"])
+	assembly.set_meta("thrust_line_overlay_enabled", true)
 
 	_add_abutment_pier(assembly, -abutment_width_m * 0.5, abutment_width_m, abutment_height_m, depth_m, material_type)
 	_add_abutment_pier(assembly, span_m + abutment_width_m * 0.5, abutment_width_m, abutment_height_m, depth_m, material_type)
@@ -184,6 +185,58 @@ static func _append_quad(
 	normals.append_array(PackedVector3Array([
 		normal, normal, normal, normal, normal, normal
 	]))
+
+
+
+
+static func _add_thrust_line_overlay(
+	parent: Node3D,
+	samples: Array,
+	depth_m: float
+) -> void:
+	var overlay := Node3D.new()
+	overlay.name = "ThrustLineOverlay"
+	var line_material := StandardMaterial3D.new()
+	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_material.albedo_color = Color(1.0, 0.72, 0.12, 1.0)
+	line_material.emission_enabled = true
+	line_material.emission = Color(1.0, 0.48, 0.06, 1.0)
+	line_material.emission_energy_multiplier = 0.65
+
+	var front_z: float = -depth_m * 0.5 - 0.045
+	for index in range(samples.size() - 1):
+		var first: Dictionary = samples[index]
+		var second: Dictionary = samples[index + 1]
+		var point_a := Vector3(
+			float(first["x_m"]),
+			float(first["thrust_line_y_m"]),
+			front_z
+		)
+		var point_b := Vector3(
+			float(second["x_m"]),
+			float(second["thrust_line_y_m"]),
+			front_z
+		)
+		var direction: Vector3 = point_b - point_a
+		var segment_length: float = direction.length()
+		if segment_length <= 0.0001:
+			continue
+
+		var line_segment := MeshInstance3D.new()
+		line_segment.name = "ThrustSegment_%02d" % index
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.025
+		cylinder.bottom_radius = 0.025
+		cylinder.height = segment_length
+		cylinder.radial_segments = 6
+		line_segment.mesh = cylinder
+		line_segment.material_override = line_material
+		line_segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		line_segment.position = (point_a + point_b) * 0.5
+		line_segment.quaternion = Quaternion(Vector3.UP, direction.normalized())
+		overlay.add_child(line_segment)
+
+	parent.add_child(overlay)
 
 
 static func _add_abutment_pier(
