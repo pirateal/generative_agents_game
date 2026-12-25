@@ -87,12 +87,12 @@ def build_summary(results: dict[str, dict[str, Any]], run_id: str,
         "## Engineering interpretation", "",
         "These are bounded CPU experiments against the current prototype/reference "
         "model. Geometry-only and chunking studies do not establish structural "
-        "capacity. The current reference solver remains a vertical aligned-column "
-        "model; arch thrust, multi-contact force distribution, lateral stability, "
+        "capacity. The reference solver now supports grid-aligned vertical multi-contact "
+        "load sharing. Arch thrust, eccentricity, lateral stability, "
         "soil, friction, and material ageing remain unimplemented.", "",
         "## Next implementation gates", "",
-        "1. Implement multi-contact bearing and verify vertical force conservation.",
-        "2. Add eccentricity, friction, sliding, and overturning checks with reference cases.",
+        "1. Add eccentricity and contact-pressure distribution over multi-contact bearing faces.",
+        "2. Add friction, sliding, and overturning checks with reference cases.",
         "3. Introduce voussoir arch geometry and abutment reactions.",
         "4. Add terrain, water, weather, and damage models as separate testable systems.",
         "5. Profile the Godot scene and move only proven bottlenecks to MatrixFlow.", "",
