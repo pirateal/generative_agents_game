@@ -30,6 +30,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 1: basic stacks and support reactions.")
 	var sound_stack: Array[Dictionary] = [
 		_base_block("foundation", Vector3i(0, 0, 0)),
 		_base_block("upper", Vector3i(0, 1, 0))
@@ -109,6 +110,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 2: eccentric loading and moment conservation.")
 	var eccentric_base := _base_block("eccentric_base", Vector3i(0, 0, 0))
 	eccentric_base["dimensions_cells"] = Vector3i(3, 1, 1)
 	eccentric_base["mass_kg"] = 1000.0
@@ -241,6 +243,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	print("STRUCTURAL TEST PHASE 3: biaxial contact and friction.")
 	var combined_contact := SolverScript.evaluate_combined_contact(
 		100000.0, 30000.0, 40000.0, -20000.0, 10000.0, 2.0, 2.0, 0.60
 	)
@@ -290,6 +293,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 4: multi-block lateral equilibrium.")
 	var two_block_lateral := SolverScript.evaluate_two_block_lateral_system(
 		2.0, 3.0, 2.0, 100000.0,
 		2.0, 2.0, 2.0, 200000.0,
@@ -351,6 +355,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 5: rigid-block rocking thresholds.")
 	var rigid_stable := SolverScript.evaluate_rigid_block_stability(
 		100000.0, 2.0, 2.0, 3.0, 10000.0, 5000.0, 1.0, 0.0, 0.0, 0.60
 	)
@@ -395,6 +400,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 6: lateral masonry column.")
 	var lateral_courses: Array[Dictionary] = [
 		{
 			"height_m": 2.0, "width_m": 3.0, "depth_m": 2.0,
@@ -461,6 +467,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 7: rocking time integration.")
 	var rocking_rest := SolverScript.simulate_rigid_block_rocking(
 		1000.0, 2.0, 2.0, 4000.0, 2.0, 0.0, 0.0, 0.0, 0.0,
 		9.80665, 0.001, 0.2
@@ -500,6 +507,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 8: alternating-pivot impact integration.")
 	var pivot_switching := SolverScript.simulate_rigid_block_pivot_switching(
 		100.0, 1.0, 2.0, 0.0, -1.0, 0.0, 0.0, 0.8,
 		1, -1.0, 0.0, 0.005, 9.80665, 0.001, 5.0
@@ -526,6 +534,7 @@ func _initialize() -> void:
 
 
 
+	print("STRUCTURAL TEST PHASE 9: bonded masonry stack rocking.")
 	var bonded_courses: Array[Dictionary] = [
 		{"height_m": 1.0, "width_m": 1.0, "depth_m": 1.0, "weight_n": 10000.0},
 		{"height_m": 1.0, "width_m": 1.0, "depth_m": 1.0, "weight_n": 5000.0, "lateral_force_x_n": 1000.0}
@@ -550,6 +559,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	print("STRUCTURAL TEST PHASE 10: two-block impact impulse.")
 	var impact := SolverScript.evaluate_block_impact(
 		2.0, 2.0, Vector2(3.0, 0.0), Vector2.ZERO, Vector2.RIGHT, 0.5
 	)
