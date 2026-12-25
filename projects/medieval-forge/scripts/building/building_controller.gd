@@ -1,12 +1,15 @@
 extends Node
 
 const StoneBlockScript = preload("res://scripts/building/stone_block.gd")
+const ArchAssemblyScript = preload("res://scripts/building/arch_assembly.gd")
 const StructuralSolverScript = preload("res://scripts/structural/structural_solver.gd")
 const BLUEPRINT_PATH := "user://blueprints/settlement.json"
 const MATERIAL_TYPES := ["sandstone", "limestone", "granite", "brick"]
 
 var _camera: Camera3D
 var _blocks: Dictionary = {}
+var _arch_assemblies: Array[Node3D] = []
+var _arch_mode: bool = false
 var _next_block_id: int = 1
 var _grid_size: float = 1.0
 var _selected_dimensions: Vector3i = Vector3i.ONE
@@ -60,6 +63,10 @@ func _input(event: InputEvent) -> void:
 				_load_blueprint()
 			KEY_T:
 				_cycle_material()
+			KEY_A:
+				_arch_mode = not _arch_mode
+				_preview.visible = not _arch_mode
+				print("Arch construction mode: %s" % ("on" if _arch_mode else "off"))
 
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -136,6 +143,9 @@ func _get_target_cell() -> Dictionary:
 
 func _update_preview() -> void:
 	if _preview == null:
+		return
+	if _arch_mode:
+		_preview.visible = false
 		return
 	if _camera == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		_preview.visible = false
@@ -225,6 +235,9 @@ func _volume_is_clear(cell: Vector3i, dimensions: Vector3i) -> bool:
 
 
 func _try_place_block() -> void:
+	if _arch_mode:
+		_try_place_arch()
+		return
 	var target := _get_target_cell()
 	if target.is_empty():
 		return
@@ -274,11 +287,48 @@ func _recalculate_structure() -> void:
 				_preview_cache_revision = -1
 
 
+func _try_place_arch() -> void:
+	var target := _get_target_cell()
+	if target.is_empty():
+		return
+	var cell: Vector3i = target["cell"]
+	var left_pier := Vector3i(cell.x - 1, cell.y, cell.z)
+	var right_pier := Vector3i(cell.x + 10, cell.y, cell.z)
+	if not _volume_is_clear(left_pier, Vector3i.ONE):
+		print("Arch placement blocked at the left abutment.")
+		return
+	if not _volume_is_clear(right_pier, Vector3i.ONE):
+		print("Arch placement blocked at the right abutment.")
+		return
+
+	var build_result: Dictionary = ArchAssemblyScript.build_arch(
+		10.0, 3.0, 0.8, 20, 1.0, _selected_material
+	)
+	if build_result.has("error"):
+		print("Arch rejected: %s" % str(build_result["error"]))
+		return
+	var assembly: Node3D = build_result["assembly"]
+	assembly.position = Vector3(float(cell.x), float(cell.y + 1), float(cell.z) + 0.5)
+	get_tree().current_scene.add_child(assembly)
+	_arch_assemblies.append(assembly)
+	print(
+		"Placed 10 m parabolic arch. Calculated horizontal abutment thrust: %.1f N"
+		% float(build_result["horizontal_abutment_thrust_n"])
+	)
+
+
 func _try_remove_block() -> void:
 	var hit := _get_ray_hit()
 	if hit.is_empty():
 		return
 	var collider: Object = hit.get("collider")
+	if collider is Node:
+		for arch in _arch_assemblies.duplicate():
+			if arch.is_ancestor_of(collider):
+				_arch_assemblies.erase(arch)
+				arch.queue_free()
+				print("Removed arch assembly.")
+				return
 	if not (collider is StoneBlock):
 		return
 	var block := collider as StoneBlock
@@ -317,7 +367,18 @@ func _save_blueprint() -> void:
 		return str(a["id"]) < str(b["id"])
 	)
 
-	var payload := {"version": 1, "blocks": entries}
+	var arch_entries: Array[Dictionary] = []
+	for arch in _arch_assemblies:
+		arch_entries.append({
+			"origin": [arch.position.x, arch.position.y, arch.position.z],
+			"span_m": float(arch.get_meta("span_m", 10.0)),
+			"rise_m": float(arch.get_meta("rise_m", 3.0)),
+			"ring_thickness_m": float(arch.get_meta("ring_thickness_m", 0.8)),
+			"depth_m": float(arch.get_meta("depth_m", 1.0)),
+			"voussoir_count": int(arch.get_meta("voussoir_count", 20)),
+			"material_type": str(arch.get_meta("material_type", "sandstone"))
+		})
+	var payload := {"version": 2, "blocks": entries, "arches": arch_entries}
 	var file := FileAccess.open(BLUEPRINT_PATH, FileAccess.WRITE)
 	if file == null:
 		push_error("Cannot write blueprint: %s" % error_string(FileAccess.get_open_error()))
@@ -337,7 +398,8 @@ func _load_blueprint() -> void:
 	if not (payload is Dictionary):
 		push_error("Blueprint JSON is invalid.")
 		return
-	if int(payload.get("version", 0)) != 1:
+	var blueprint_version: int = int(payload.get("version", 1))
+	if blueprint_version < 1 or blueprint_version > 2:
 		push_error("Unsupported blueprint version.")
 		return
 	var entries: Variant = payload.get("blocks", [])
@@ -348,6 +410,9 @@ func _load_blueprint() -> void:
 	for existing in _blocks.values():
 		existing.queue_free()
 	_blocks.clear()
+	for old_arch in _arch_assemblies:
+		old_arch.queue_free()
+	_arch_assemblies.clear()
 	_next_block_id = 1
 
 	for entry in entries:
@@ -381,7 +446,36 @@ func _load_blueprint() -> void:
 		if block_id.is_valid_int():
 			_next_block_id = maxi(_next_block_id, int(block_id) + 1)
 
+	var saved_arches: Variant = payload.get("arches", [])
+	if saved_arches is Array:
+		for arch_data in saved_arches:
+			if not (arch_data is Dictionary):
+				continue
+			var origin_data: Variant = arch_data.get("origin", [0.0, 1.0, 0.0])
+			if not (origin_data is Array) or origin_data.size() != 3:
+				continue
+			var build_result: Dictionary = ArchAssemblyScript.build_arch(
+				float(arch_data.get("span_m", 10.0)),
+				float(arch_data.get("rise_m", 3.0)),
+				float(arch_data.get("ring_thickness_m", 0.8)),
+				int(arch_data.get("voussoir_count", 20)),
+				float(arch_data.get("depth_m", 1.0)),
+				str(arch_data.get("material_type", "sandstone"))
+			)
+			if build_result.has("error"):
+				push_warning("Skipped invalid saved arch: %s" % str(build_result["error"]))
+				continue
+			var arch: Node3D = build_result["assembly"]
+			arch.position = Vector3(
+				float(origin_data[0]), float(origin_data[1]), float(origin_data[2])
+			)
+			get_tree().current_scene.add_child(arch)
+			_arch_assemblies.append(arch)
+
 	_structure_revision += 1
 	_preview_cache_revision = -1
 	_recalculate_structure()
-	print("Loaded Medieval Forge blueprint: %s blocks" % _blocks.size())
+	print(
+		"Loaded Medieval Forge blueprint: %s stone blocks and %s arches"
+		% [_blocks.size(), _arch_assemblies.size()]
+	)
