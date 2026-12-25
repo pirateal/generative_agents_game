@@ -29,7 +29,8 @@ GitHub-hosted CPU jobs:
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
 research/runs/, updates research/LATEST.md, and pushes the saved evidence
-back to medieval-forge-prototype.
+back to medieval-forge-prototype. The latest completed batch (run #142)
+completed all ten workers and saved ten worker artifacts.
 
 ## Triggers
 
