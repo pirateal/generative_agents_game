@@ -36,6 +36,7 @@ jobs:
           - eccentricity_middle_third_sweep
           - arch_thrust_sweep
           - arch_profile_sweep
+          - foundation_bearing_sweep
     steps:
       - name: Check out Medieval Forge
         uses: actions/checkout@v4
