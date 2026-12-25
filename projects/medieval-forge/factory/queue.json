@@ -68,11 +68,22 @@
       "id": "adjacent_column_lintel_sweep",
       "role": "Side-by-side support redistribution",
       "objective": "Sweep unequal support widths under shared lintels with eccentric top loading; verify all support reactions and first moments are conserved."
+    },
+    {
+      "id": "combined_contact_sweep",
+      "role": "Combined-load interface mechanics",
+      "objective": "Sweep biaxial overturning moments, two-axis shear, compression, friction, cohesion and compressive limits; verify contact-state classification and strict JSON outputs."
     }
   ],
   "next_work_queue": [
-    "Add explicit external point loads and couples to the 3D grid solver, with vertical/lateral equilibrium and biaxial pressure checks.",
-    "Add rigid-block rotation/rocking and opening/sliding kinematic mechanisms for two- and three-block examples.",
+    "Use combined contact resultants to implement a limited two-block and two-column lateral-load transfer solver; conserve horizontal force and overturning moments at each interface.",
+    "Add rigid-block rotation and rocking thresholds using explicit contact edges; validate with analytical two-block free-body cases.",
+    "Only after the two-block tests pass, extend side-by-side multi-course stacks and connect contact states to game collapse.",
+    "Integrate the validated local combined-contact primitive into arch voussoir interface resultants.",
+    "Extend footing models to nonlinear partial-contact patches, deformable soil and settlement over time.",
+    "Build multi-ring vault/buttress load paths and lateral wind/siege load experiments.",
+    "Add scheduled construction orders, temporary works, timber beams and hoists.",
+    "Profile full-world updates and compare MatrixFlow CPU kernels with exact reference classifications; add CUDA only after parity.",
     "Connect verified frictional joint checks to live wall/arch placement and collapse using independently tested failure criteria.",
     "Add rigid-block rotation and kinematic hinge detection for two- and three-block mechanisms; validate against analytical free-body cases.",
     "Integrate verified joint checks into the runtime wall/arch placement path; trigger collapse only after deterministic failure classifications.",
@@ -98,6 +109,9 @@
     "Added tests for partial contact, loss of contact, inter-course sliding and centred overlap.",
     "Added a 1,350-case multi-course CPU sweep covering 2,700 joint interfaces.",
     "Added an adjacent-column shared-lintel worker with unequal pier widths and off-centre superimposed loading.",
-    "Added a 36-case unequal-support shared-lintel sweep checking foundation force and first-moment conservation."
+    "Added a 36-case unequal-support shared-lintel sweep checking foundation force and first-moment conservation.",
+    "Added matched Python/GDScript biaxial combined-contact primitive for normal force, two-axis shear and overturning moments.",
+    "Added tests for pressure-plane resultants, vector Coulomb capacity, cohesion, opening and partial-contact-required classifications.",
+    "Added a 10,368-case combined contact CPU worker."
   ]
 }
