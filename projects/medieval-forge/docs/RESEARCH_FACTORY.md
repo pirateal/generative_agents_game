@@ -28,13 +28,18 @@ back to medieval-forge-prototype.
 
 ## Triggers
 
-- Push changes to the factory source, its tests, its documentation, or workflow.
-- Manual execution from the GitHub Actions interface when the workflow is available
-  on the selected branch.
+- A push to medieval-forge-prototype that changes any Medieval Forge source,
+  test, scene, configuration, or documentation file starts a new run.
+- Generated reports under projects/medieval-forge/research/ are excluded, so
+  the report commit does not retrigger the factory.
+- A workflow_dispatch entry exists, but GitHub requires manually-dispatched
+  workflows to be present on the default branch. It should not be treated as
+  active until the workflow is included in a reviewed merge to the default branch.
+- Scheduled workflows also run from the default branch. This branch currently
+  uses push-triggered runs; no recurring schedule is active yet.
 
-The report commit only changes projects/medieval-forge/research/, which is
-excluded from the push path filter. This prevents the factory from triggering
-itself in an endless commit loop.
+This keeps the development branch self-validating without silently changing
+the repository's default branch.
 
 ## What is and is not autonomous
 
