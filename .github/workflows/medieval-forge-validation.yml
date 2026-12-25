@@ -60,6 +60,12 @@ jobs:
             --headless --path projects/medieval-forge \
             --script res://tests/structural_solver_smoke.gd
 
+      - name: Run GDScript arch thrust-line tests
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
+            --headless --path projects/medieval-forge \
+            --script res://tests/arch_solver_smoke.gd
+
       - name: Launch main scene headlessly
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 \
