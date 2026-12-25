@@ -5,6 +5,7 @@ from factory.worker import (
     arch_thrust_sweep,
     arch_profile_sweep,
     foundation_bearing_sweep,
+    joint_contact_sweep,
     cpu_scale_benchmark,
     eccentricity_middle_third_sweep,
     load_path_scaling,
@@ -17,8 +18,8 @@ from factory.worker import (
 
 class ResearchFactoryTests(unittest.TestCase):
     def test_worker_queue_contains_nine_cpu_workers(self):
-        self.assertEqual(len(WORKERS), 10)
-        self.assertEqual(len(set(WORKERS)), 10)
+        self.assertEqual(len(WORKERS), 11)
+        self.assertEqual(len(set(WORKERS)), 11)
 
     def test_vertical_load_sweep_conserves_force(self):
         result = load_path_scaling()
@@ -46,6 +47,20 @@ class ResearchFactoryTests(unittest.TestCase):
             result["by_profile"][name]["cases"] == 81
             for name in ("parabolic", "pointed", "segmental")
         ))
+        self.assertGreater(result["stable_case_count"], 0)
+        self.assertGreater(result["unstable_case_count"], 0)
+
+    def test_joint_contact_sweep_covers_friction_and_contact_states(self):
+        result = joint_contact_sweep()
+        self.assertEqual(result["cases"], 1620)
+        self.assertEqual(set(result["by_contact_state"]), {
+            "full_compression", "partial_compression", "no_static_contact", "open"
+        })
+        self.assertGreater(result["by_contact_state"]["full_compression"], 0)
+        self.assertGreater(result["by_contact_state"]["partial_compression"], 0)
+        self.assertGreater(result["by_contact_state"]["no_static_contact"], 0)
+        self.assertGreater(result["sliding_failures"], 0)
+        self.assertGreater(result["compression_failures"], 0)
         self.assertGreater(result["stable_case_count"], 0)
         self.assertGreater(result["unstable_case_count"], 0)
 
