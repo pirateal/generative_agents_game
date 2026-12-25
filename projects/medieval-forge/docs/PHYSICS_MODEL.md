@@ -2,94 +2,98 @@
 
 ## Why the game needs two physics layers
 
-A conventional real-time rigid-body engine is good at object motion, collisions, contact response, projectiles, and falling debris. It is not, by itself, a complete model of masonry architecture.
+A rigid-body engine handles object motion, collisions, projectiles, and falling debris.
+It is not, by itself, a complete model of masonry architecture.
 
 Medieval Forge separates:
+1. **Rigid-body physics:** player movement, collision, moving machinery, projectiles, and falling debris.
+2. **Structural analysis:** support paths, load sharing, bearing capacity, and failure.
+3. **World/building state:** stable blocks, materials, damage, and construction history.
 
-1. **Rigid-body physics:** player movement, collision, moving machinery, projectiles, and debris.
-2. **Structural analysis:** how a constructed assembly carries weight, whether support paths exist, and when a component should fail.
+Stable construction is represented as static geometry plus structural data. When the
+structural model identifies a failure, failed pieces can be handed to Jolt as debris.
 
-A stable wall should not require hundreds of continuously simulated rigid bodies. It is represented as construction data and static collision geometry. When a block or connected portion becomes unstable, the game removes it from the structural assembly and transfers it to the rigid-body simulation.
+## Current grid-aligned multi-contact model
 
-## Current vertical-load model
+The CPU reference model and Godot solver use integer one-metre grid dimensions. A block
+stores an integer grid origin, integer width/height/depth, mass, compressive strength,
+bearing area, and a simplified joint-efficiency factor.
 
-The prototype uses one-metre grid cells. A block has:
+A support is a block whose top face is at the upper block's bottom elevation and occupies
+one or more of the same horizontal grid cells. Each contact cell represents one square
+metre of nominal contact area.
 
-- mass in kilograms;
-- compressive strength in pascals;
-- effective bearing area in square metres;
-- a joint-efficiency factor between zero and one;
-- an integer grid position.
+For each upper block, the solver counts how many footprint cells are supported by each
+lower block. It splits the upper block's accumulated vertical load among supporting
+blocks in proportion to their shared contact-cell count. The transferred load is
+conserved:
 
-For a block (i), the weight is:
+\[
+\sum_j R_j = L_{\mathrm{upper}}
+\]
 
-[
-W_i = m_i g
-]
+A block must have complete footprint coverage and all supports must themselves be stable.
+Its simplified compression check is:
 
-The first version transfers the block's load and the loads accumulated above it to one block directly beneath it. The applied load at a foundation block is therefore the sum of the weights in its vertical column.
+\[
+C_i = f_{c,i} \min(A_{b,i}, A_{c,i}) \eta_i
+\]
 
-The effective compressive capacity is:
+where \(f_c\) is compressive strength, \(A_b\) configured bearing area, \(A_c\) counted
+contact area, and \(\eta\) a joint-efficiency factor.
 
-[
-C_i = f_{c,i} A_i eta_i
-]
-
-where (f_c) is compressive strength, (A) is bearing area, and (eta) is a simplified joint/workmanship factor.
-
-A block is stable in this first model when it has a valid support path to the ground and:
-
-[
-L_i le C_i
-]
-
-If a support fails, blocks above it lose their valid support path. Failed blocks are handed to Jolt as rigid-body debris.
+The grid and contact areas are discretised. This is deterministic and testable, but it
+assumes uniform vertical pressure over the available contact cells.
 
 ## Explicit limitations
 
-This is a **vertical column demonstrator**, not a finite-element solver and not a certified structural analysis. It does not yet model:
+This is a vertical gravity-load model, not a finite-element solver or certified
+structural analysis. It does not yet model:
+- eccentricity and whether the resultant remains inside a support polygon;
+- lateral wind, siege, or earthquake loads;
+- shear, bending, tensile cracking, or frictional sliding;
+- overturning and progressive collapse dynamics;
+- arch thrust lines, voussoir rotation, vaults, or domes;
+- foundation settlement, soil bearing, scour, or groundwater;
+- non-grid-aligned faces and irregular rubble masonry;
+- time-dependent creep, freeze-thaw, mortar deterioration, or weathering.
 
-- load spreading through multiple contacts;
-- wall bending, lateral thrust, or shear;
-- eccentricity and loss of contact;
-- frictional sliding or overturning;
-- arch compression lines, voussoirs, or vault thrust;
-- tensile cracking in mortar;
-- foundations, soil bearing, settlement, or scour;
-- time-dependent creep, freeze-thaw, and weathering.
-
-The current rules should be treated as gameplay approximations. We will add mechanics only with small reference cases and tests.
+Partial footprint coverage is marked unsupported and unstable. Load is still recorded at
+available supports so reactions remain traceable, but this is a static bookkeeping rule,
+not a simulation of the transient impact after a real collapse.
 
 ## Planned structural milestones
 
-### 1. Contact and load distribution
-
-Replace the one-column rule with a contact graph. Each block can rest on several neighbouring blocks. Loads are distributed according to contact area and centre-of-mass location. The solver must conserve total vertical force.
+### 1. Multi-contact load sharing
+The first grid-aligned form is implemented. Next refine reactions using centre of mass,
+eccentricity, pressure distribution, and contact polygons instead of simple area ratios.
 
 ### 2. Eccentricity and rocking
-
-Track the resultant force on each bearing interface. If the resultant leaves the supported contact region, the block loses part of its bearing area, rocks, slides, or tips. For rectangular joints, the middle-third rule is a useful first reference case for full compression contact.
+Track the resultant force on each bearing interface. If it leaves the supported contact
+region, reduce the effective bearing area and test rocking or tipping. For rectangular
+compression-only joints, compare against middle-third reference cases.
 
 ### 3. Friction and mortar
-
-Use normal force and a friction coefficient for sliding checks. Mortar and workmanship affect cohesion and tensile resistance separately from stone compressive strength. Avoid one generic "strength" value for all failure modes.
+Separate normal compression, friction coefficient, cohesion, and mortar tensile
+resistance. Do not use one generic strength value for all failure modes.
 
 ### 4. Arches and vaults
-
-Represent wedge-shaped voussoirs and contact normals. Test whether a compressive thrust path remains inside the masonry ring. Track abutment thrust and buttress reaction. A visually closed arch should not automatically be structurally sound.
+Represent wedge-shaped voussoirs and contact normals. Test whether a compression thrust
+path remains inside the masonry ring. Track abutment thrust and buttress reaction.
 
 ### 5. Timber and scaffolding
-
-Use beam/truss elements for timber members, with axial, bending, and buckling checks. Scaffolding is temporary structure with its own support and load limits.
+Use beam/truss elements for timber members, with axial, bending, and buckling checks.
+Scaffolding is temporary structure with its own supports and load limits.
 
 ### 6. Damage and collapse
-
-Translate a failed region into connected debris clusters where practical. Keep the structural solver deterministic and let Jolt handle the resulting rigid-body motion.
+Translate a failed region into connected debris clusters where practical. Keep the
+structural solver deterministic and let Jolt handle resulting rigid-body motion.
 
 ## Validation requirements
 
-- Unit tests run on CPU-only CI.
-- Reference cases for load conservation and support loss.
+- CPU-only Python reference tests.
+- Godot-side GDScript tests on identical multi-support cases.
+- Force conservation and support-classification checks.
 - Sensitivity tests for material strength, bearing area, and joint quality.
 - Deterministic results for identical input assemblies.
-- Performance tests with hundreds, then thousands, of construction pieces.
+- Performance tests with hundreds, then thousands of construction pieces.
