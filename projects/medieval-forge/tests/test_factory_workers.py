@@ -17,7 +17,7 @@ from factory.worker import (
 
 
 class ResearchFactoryTests(unittest.TestCase):
-    def test_worker_queue_contains_nine_cpu_workers(self):
+    def test_worker_queue_contains_eleven_cpu_workers(self):
         self.assertEqual(len(WORKERS), 11)
         self.assertEqual(len(set(WORKERS)), 11)
 
