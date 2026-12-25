@@ -1,0 +1,44 @@
+name: Medieval Forge runner probe
+
+on:
+  push:
+    branches:
+      - medieval-forge-prototype
+    paths:
+      - ".github/workflows/medieval-forge-runner-probe.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medieval-forge-runner-probe
+  cancel-in-progress: true
+
+jobs:
+  runner-probe:
+    name: Simple hosted CPU task
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "RUNNER_PROBE_STARTED"
+          echo "Runner: $(uname -a)"
+          echo "CPU cores: $(nproc)"
+          echo "UTC time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - name: Execute small deterministic CPU workload
+        run: |
+          python - <<'PY'
+          import hashlib
+          import time
+          start = time.perf_counter()
+          digest = hashlib.sha256()
+          for i in range(100_000):
+              digest.update(i.to_bytes(4, "little"))
+          print("RUNNER_PROBE_RESULT=PASS")
+          print(f"iterations=100000")
+          print(f"sha256={digest.hexdigest()}")
+          print(f"elapsed_seconds={time.perf_counter() - start:.4f}")
+          PY
+      - name: Mark successful completion
+        run: echo "RUNNER_PROBE_COMPLETED"
