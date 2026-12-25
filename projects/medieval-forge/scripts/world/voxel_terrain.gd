@@ -71,6 +71,22 @@ func get_chunk_count() -> int:
 	return _chunks.size()
 
 
+func get_chunk_coordinates() -> Array[Vector3i]:
+	## Return occupied chunk coordinates without copying/serializing voxel cells.
+	var coordinates: Array[Vector3i] = []
+	for coordinate in _chunks.keys():
+		coordinates.append(coordinate)
+	coordinates.sort_custom(
+		func(a: Vector3i, b: Vector3i) -> bool:
+			if a.x != b.x:
+				return a.x < b.x
+			if a.y != b.y:
+				return a.y < b.y
+			return a.z < b.z
+	)
+	return coordinates
+
+
 func get_chunk_solid_voxel_count(chunk_coordinate: Vector3i) -> int:
 	if not _chunks.has(chunk_coordinate):
 		return 0
