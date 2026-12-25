@@ -58,6 +58,45 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var profiles: Array[String] = ["parabolic", "pointed", "segmental", "round"]
+	for arch_profile in profiles:
+		var profile_result: Dictionary = ArchSolverScript.evaluate(
+			10.0, 3.0, 2.0, _uniform_weights(20, 100.0), [], arch_profile
+		)
+		if profile_result.has("error"):
+			push_error("Arch profile %s returned an error: %s" % [arch_profile, str(profile_result["error"])])
+			quit(1)
+			return
+		if str(profile_result["arch_profile"]) != arch_profile:
+			push_error("Arch solver did not retain the requested profile.")
+			quit(1)
+			return
+		if not is_equal_approx(
+			float(profile_result["left_vertical_reaction_n"])
+			+ float(profile_result["right_vertical_reaction_n"]),
+			float(profile_result["total_vertical_load_n"])
+		):
+			push_error("Profile %s did not conserve vertical reactions." % arch_profile)
+			quit(1)
+			return
+		var profile_build: Dictionary = ArchAssemblyScript.build_arch(
+			10.0, 3.0, 2.0, 20, 1.0, "sandstone", 6.0, 1.0, 0.60, arch_profile
+		)
+		if profile_build.has("error"):
+			push_error("Profile %s assembly rejected: %s" % [arch_profile, str(profile_build["error"])])
+			quit(1)
+			return
+		var profile_node: Node3D = profile_build["assembly"]
+		if str(profile_node.get_meta("arch_profile")) != arch_profile:
+			push_error("Arch assembly did not retain profile metadata.")
+			quit(1)
+			return
+		var profile_overlay: Node3D = profile_node.get_node("ThrustLineOverlay")
+		if profile_overlay.get_child_count() != 20:
+			push_error("Profile %s thrust overlay was not generated." % arch_profile)
+			quit(1)
+			return
+
 	var uniform := ArchSolverScript.evaluate(
 		10.0, 3.0, 0.20, _uniform_weights(20, 50.0)
 	)
