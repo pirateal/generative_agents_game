@@ -458,6 +458,80 @@ class StructuralModelTests(unittest.TestCase):
                 ),
             ])
 
+    def test_dynamic_rocking_stays_at_rest_below_static_threshold(self):
+        result = simulate_rigid_block_rocking(
+            mass_kg=1000.0, width_m=2.0, height_m=2.0,
+            outward_force_n=4000.0, load_height_m=2.0,
+            duration_s=0.2, time_step_s=0.001,
+        )
+        self.assertEqual(result["state"], "resting")
+        self.assertEqual(result["maximum_angle_rad"], 0.0)
+        self.assertTrue(result["stable"])
+
+    def test_dynamic_rocking_starts_above_static_threshold(self):
+        result = simulate_rigid_block_rocking(
+            mass_kg=1000.0, width_m=2.0, height_m=2.0,
+            outward_force_n=6000.0, load_height_m=2.0,
+            duration_s=0.2, time_step_s=0.001,
+        )
+        self.assertEqual(result["state"], "rocking")
+        self.assertGreater(result["maximum_angle_rad"], 0.0)
+        self.assertFalse(result["stable"])
+
+    def test_dynamic_rocking_subcritical_initial_energy_returns_to_base(self):
+        result = simulate_rigid_block_rocking(
+            mass_kg=100.0, width_m=1.0, height_m=2.0,
+            initial_angular_velocity_rad_s=0.8,
+            duration_s=2.0, time_step_s=0.0005,
+        )
+        self.assertEqual(result["state"], "returned_to_base")
+        self.assertLess(result["maximum_angle_rad"], result["critical_angle_rad"])
+        self.assertGreater(result["impact_energy_loss_j"], 0.0)
+        self.assertTrue(result["stable"])
+
+    def test_dynamic_rocking_supercritical_energy_overturns(self):
+        result = simulate_rigid_block_rocking(
+            mass_kg=100.0, width_m=1.0, height_m=2.0,
+            initial_angular_velocity_rad_s=1.5,
+            duration_s=2.0, time_step_s=0.0005,
+        )
+        self.assertEqual(result["state"], "overturning")
+        self.assertGreaterEqual(result["maximum_angle_rad"], result["critical_angle_rad"])
+        self.assertFalse(result["stable"])
+
+    def test_dynamic_rocking_energy_balance_converges_with_smaller_time_step(self):
+        coarse = simulate_rigid_block_rocking(
+            100.0, 1.0, 2.0, initial_angular_velocity_rad_s=0.8,
+            duration_s=0.2, time_step_s=0.002,
+        )
+        fine = simulate_rigid_block_rocking(
+            100.0, 1.0, 2.0, initial_angular_velocity_rad_s=0.8,
+            duration_s=0.2, time_step_s=0.001,
+        )
+        self.assertLess(abs(fine["energy_balance_residual_j"]), abs(coarse["energy_balance_residual_j"]))
+        self.assertLess(abs(fine["energy_balance_residual_j"]), 0.2)
+        self.assertAlmostEqual(
+            coarse["maximum_angle_rad"], fine["maximum_angle_rad"], delta=0.002
+        )
+
+    def test_dynamic_rocking_damping_reduces_excursion(self):
+        undamped = simulate_rigid_block_rocking(
+            100.0, 1.0, 2.0, initial_angular_velocity_rad_s=0.8,
+            duration_s=0.2, time_step_s=0.001,
+        )
+        damped = simulate_rigid_block_rocking(
+            100.0, 1.0, 2.0, initial_angular_velocity_rad_s=0.8,
+            damping_nms=50.0, duration_s=0.2, time_step_s=0.001,
+        )
+        self.assertLess(damped["maximum_angle_rad"], undamped["maximum_angle_rad"])
+        self.assertGreater(damped["damping_energy_j"], 0.0)
+
+    def test_dynamic_rocking_rejects_invalid_inputs(self):
+        with self.assertRaisesRegex(ValueError, "time step"):
+            simulate_rigid_block_rocking(100.0, 1.0, 2.0, time_step_s=0.1)
+        with self.assertRaisesRegex(ValueError, "load height"):
+            simulate_rigid_block_rocking(100.0, 1.0, 2.0, load_height_m=2.1)
+
     def test_invalid_material_parameters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "mass_kg must be positive"):
             Block("bad", (0, 0, 0), mass_kg=0.0)

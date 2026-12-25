@@ -461,5 +461,44 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var rocking_rest := SolverScript.simulate_rigid_block_rocking(
+		1000.0, 2.0, 2.0, 4000.0, 2.0, 0.0, 0.0, 0.0, 0.0,
+		9.80665, 0.001, 0.2
+	)
+	if str(rocking_rest["state"]) != "resting" or float(rocking_rest["maximum_angle_rad"]) != 0.0:
+		push_error("Subcritical lateral force should leave the block at rest.")
+		quit(1)
+		return
+
+	var rocking_start := SolverScript.simulate_rigid_block_rocking(
+		1000.0, 2.0, 2.0, 6000.0, 2.0, 0.0, 0.0, 0.0, 0.0,
+		9.80665, 0.001, 0.2
+	)
+	if str(rocking_start["state"]) != "rocking" or float(rocking_start["maximum_angle_rad"]) <= 0.0:
+		push_error("Suprathreshold lateral force should initiate rocking.")
+		quit(1)
+		return
+
+	var rocking_return := SolverScript.simulate_rigid_block_rocking(
+		100.0, 1.0, 2.0, 0.0, -1.0, 0.0, 0.0, 0.8, 0.0,
+		9.80665, 0.0005, 2.0
+	)
+	if str(rocking_return["state"]) != "returned_to_base" or not bool(rocking_return["stable"]):
+		push_error("Subcritical free-rocking energy should return the block to the ground.")
+		quit(1)
+		return
+
+	var rocking_tip := SolverScript.simulate_rigid_block_rocking(
+		100.0, 1.0, 2.0, 0.0, -1.0, 0.0, 0.0, 1.5, 0.0,
+		9.80665, 0.0005, 2.0
+	)
+	if (
+		str(rocking_tip["state"]) != "overturning"
+		or float(rocking_tip["maximum_angle_rad"]) < float(rocking_tip["critical_angle_rad"])
+	):
+		push_error("Supercritical initial rotational energy should overturn the block.")
+		quit(1)
+		return
+
 	print("Medieval Forge GDScript multi-contact and eccentric-bearing tests passed.")
 	quit(0)

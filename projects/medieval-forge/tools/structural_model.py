@@ -7,6 +7,7 @@ engineering certification or a general finite-element solver.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any, Iterable
 
 
@@ -599,6 +600,186 @@ def evaluate_lateral_masonry_column(
             "Centred vertical course stack with horizontal loads and rigid "
             "biaxial interfaces; no lateral side contacts, block rotation, "
             "rocking dynamics or nonlinear partial-contact redistribution."
+        ),
+    }
+
+
+def simulate_rigid_block_rocking(
+    mass_kg: float,
+    width_m: float,
+    height_m: float,
+    outward_force_n: float = 0.0,
+    load_height_m: float | None = None,
+    applied_moment_nm: float = 0.0,
+    initial_angle_rad: float = 0.0,
+    initial_angular_velocity_rad_s: float = 0.0,
+    damping_nms: float = 0.0,
+    gravity: float = 9.80665,
+    time_step_s: float = 0.001,
+    duration_s: float = 1.0,
+) -> dict[str, Any]:
+    """Integrate one rigid block rocking about a fixed toe using symplectic Euler.
+
+    Positive angle is the outward rocking direction about the selected toe.
+    The far edge lifts as the block rotates; gravity provides a restoring
+    moment until the centre of mass passes over the pivot. The block is stopped
+    at first ground re-contact using a perfectly inelastic landing (zero
+    restitution). This prototype does not switch pivots, calculate block-block
+    impacts, or simulate repeated rocking cycles.
+    """
+    finite_values = (
+        mass_kg, width_m, height_m, outward_force_n, applied_moment_nm,
+        initial_angle_rad, initial_angular_velocity_rad_s, damping_nms,
+        gravity, time_step_s, duration_s,
+    )
+    if not all(math.isfinite(value) for value in finite_values):
+        raise ValueError("rocking inputs must be finite")
+    if min(mass_kg, width_m, height_m, gravity, time_step_s) <= 0.0:
+        raise ValueError("rocking mass, geometry, gravity and time step must be positive")
+    if duration_s < 0.0 or damping_nms < 0.0:
+        raise ValueError("rocking duration and damping must be non-negative")
+    if time_step_s > 0.02:
+        raise ValueError("time step must be <= 0.02 seconds")
+    step_count = math.ceil(duration_s / time_step_s) if duration_s else 0
+    if step_count > 250_000:
+        raise ValueError("rocking simulation exceeds 250000 integration steps")
+
+    load_height = height_m * 0.5 if load_height_m is None else load_height_m
+    if not math.isfinite(load_height) or not 0.0 <= load_height <= height_m:
+        raise ValueError("load height must lie within the block")
+
+    half_width = width_m * 0.5
+    half_height = height_m * 0.5
+    critical_angle = math.atan2(half_width, half_height)
+    if initial_angle_rad < 0.0:
+        raise ValueError("initial rocking angle must be non-negative")
+
+    inertia_about_toe = mass_kg * (width_m**2 + height_m**2) / 3.0
+    restoring_moment_at_rest = mass_kg * gravity * half_width
+    radius_to_centre = math.hypot(half_width, half_height)
+    potential_at_rest = mass_kg * gravity * half_height
+    energy_barrier = mass_kg * gravity * (radius_to_centre - half_height)
+
+    angle = initial_angle_rad
+    angular_velocity = initial_angular_velocity_rad_s
+    maximum_angle = angle
+    elapsed = 0.0
+    external_work = 0.0
+    damping_energy = 0.0
+    impact_energy_loss = 0.0
+    steps = 0
+    state = "rocking"
+
+    if angle >= critical_angle:
+        angle = critical_angle
+        state = "overturning"
+    elif angle == 0.0 and angular_velocity <= 0.0:
+        initial_torque = (
+            outward_force_n * load_height
+            + applied_moment_nm
+            - restoring_moment_at_rest
+        )
+        if initial_torque <= 0.0:
+            angular_velocity = 0.0
+            state = "resting"
+
+    while steps < step_count and state not in ("resting", "returned_to_base", "overturning"):
+        dt = min(time_step_s, duration_s - elapsed)
+        if dt <= 0.0:
+            break
+
+        external_torque = (
+            outward_force_n * (
+                half_width * math.sin(angle) + load_height * math.cos(angle)
+            )
+            + applied_moment_nm
+        )
+        gravity_torque = -mass_kg * gravity * (
+            half_width * math.cos(angle) - half_height * math.sin(angle)
+        )
+        damping_torque = -damping_nms * angular_velocity
+        total_torque = external_torque + gravity_torque + damping_torque
+        angular_acceleration = total_torque / inertia_about_toe
+
+        previous_velocity = angular_velocity
+        angular_velocity += angular_acceleration * dt
+        average_velocity = 0.5 * (previous_velocity + angular_velocity)
+        external_work += external_torque * average_velocity * dt
+        damping_energy += damping_nms * average_velocity**2 * dt
+        next_angle = angle + angular_velocity * dt
+
+        elapsed += dt
+        steps += 1
+
+        if next_angle >= critical_angle:
+            angle = critical_angle
+            maximum_angle = max(maximum_angle, angle)
+            state = "overturning"
+            break
+
+        if next_angle <= 0.0 and angular_velocity < 0.0:
+            impact_energy_loss += 0.5 * inertia_about_toe * angular_velocity**2
+            angle = 0.0
+            angular_velocity = 0.0
+            state = "returned_to_base"
+            break
+
+        angle = max(0.0, next_angle)
+        maximum_angle = max(maximum_angle, angle)
+
+    if state == "rocking" and elapsed >= duration_s:
+        state = "rocking"
+
+    kinetic_energy = 0.5 * inertia_about_toe * angular_velocity**2
+    potential_energy = mass_kg * gravity * (
+        half_width * math.sin(angle) + half_height * math.cos(angle)
+    )
+    initial_potential_energy = mass_kg * gravity * (
+        half_width * math.sin(initial_angle_rad)
+        + half_height * math.cos(initial_angle_rad)
+    )
+    initial_energy = (
+        0.5 * inertia_about_toe * initial_angular_velocity_rad_s**2
+        + initial_potential_energy
+    )
+    final_energy = kinetic_energy + potential_energy
+    energy_balance_residual = (
+        final_energy - initial_energy
+        - external_work + damping_energy + impact_energy_loss
+    )
+    energy_above_flat = initial_energy - potential_at_rest
+
+    return {
+        "state": state,
+        "mass_kg": mass_kg,
+        "width_m": width_m,
+        "height_m": height_m,
+        "load_height_m": load_height,
+        "critical_angle_rad": critical_angle,
+        "final_angle_rad": angle,
+        "maximum_angle_rad": maximum_angle,
+        "final_angular_velocity_rad_s": angular_velocity,
+        "inertia_about_toe_kg_m2": inertia_about_toe,
+        "restoring_moment_at_rest_nm": restoring_moment_at_rest,
+        "energy_barrier_j": energy_barrier,
+        "initial_energy_above_flat_j": energy_above_flat,
+        "final_kinetic_energy_j": kinetic_energy,
+        "final_gravitational_potential_j": potential_energy,
+        "external_work_j": external_work,
+        "damping_energy_j": damping_energy,
+        "impact_energy_loss_j": impact_energy_loss,
+        "energy_balance_residual_j": energy_balance_residual,
+        "elapsed_time_s": elapsed,
+        "integration_steps": steps,
+        "time_step_s": time_step_s,
+        "integrator": "symplectic_euler",
+        "landing_model": "perfectly_inelastic_fixed_toe",
+        "stable": state in ("resting", "returned_to_base"),
+        "scope": (
+            "Single rigid block about one fixed toe; symplectic Euler, gravity, "
+            "constant outward load and viscous rotational damping. First landing "
+            "is perfectly inelastic. No pivot switching, restitution, block-block "
+            "impact, or repeated rocking cycles."
         ),
     }
 

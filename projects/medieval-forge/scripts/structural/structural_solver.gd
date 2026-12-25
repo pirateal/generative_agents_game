@@ -410,6 +410,157 @@ static func evaluate_lateral_masonry_column(
 	}
 
 
+static func simulate_rigid_block_rocking(
+	mass_kg: float,
+	width_m: float,
+	height_m: float,
+	outward_force_n: float = 0.0,
+	load_height_m: float = -1.0,
+	applied_moment_nm: float = 0.0,
+	initial_angle_rad: float = 0.0,
+	initial_angular_velocity_rad_s: float = 0.0,
+	damping_nms: float = 0.0,
+	gravity: float = 9.80665,
+	time_step_s: float = 0.001,
+	duration_s: float = 1.0
+) -> Dictionary:
+	var values: Array[float] = [
+		mass_kg, width_m, height_m, outward_force_n, applied_moment_nm,
+		initial_angle_rad, initial_angular_velocity_rad_s, damping_nms,
+		gravity, time_step_s, duration_s
+	]
+	for value in values:
+		if is_nan(value) or is_inf(value):
+			return {"error": "Rocking inputs must be finite."}
+	if minf(mass_kg, width_m, height_m, gravity, time_step_s) <= 0.0:
+		return {"error": "Rocking mass, geometry, gravity and time step must be positive."}
+	if duration_s < 0.0 or damping_nms < 0.0:
+		return {"error": "Rocking duration and damping must be non-negative."}
+	if time_step_s > 0.02:
+		return {"error": "Time step must be <= 0.02 seconds."}
+	var step_count: int = int(ceil(duration_s / time_step_s)) if duration_s > 0.0 else 0
+	if step_count > 250000:
+		return {"error": "Rocking simulation exceeds 250000 integration steps."}
+
+	var load_height: float = height_m * 0.5 if load_height_m < 0.0 else load_height_m
+	if load_height < 0.0 or load_height > height_m:
+		return {"error": "Load height must lie within the block."}
+	if initial_angle_rad < 0.0:
+		return {"error": "Initial rocking angle must be non-negative."}
+
+	var half_width: float = width_m * 0.5
+	var half_height: float = height_m * 0.5
+	var critical_angle: float = atan2(half_width, half_height)
+	var inertia_about_toe: float = mass_kg * (width_m * width_m + height_m * height_m) / 3.0
+	var restoring_moment: float = mass_kg * gravity * half_width
+	var radius_to_centre: float = sqrt(half_width * half_width + half_height * half_height)
+	var potential_at_rest: float = mass_kg * gravity * half_height
+	var energy_barrier: float = mass_kg * gravity * (radius_to_centre - half_height)
+
+	var angle: float = initial_angle_rad
+	var angular_velocity: float = initial_angular_velocity_rad_s
+	var maximum_angle: float = angle
+	var elapsed: float = 0.0
+	var external_work: float = 0.0
+	var damping_energy: float = 0.0
+	var impact_energy_loss: float = 0.0
+	var steps: int = 0
+	var state: String = "rocking"
+	if angle >= critical_angle:
+		angle = critical_angle
+		state = "overturning"
+	elif is_zero_approx(angle) and angular_velocity <= 0.0:
+		var initial_torque: float = (
+			outward_force_n * load_height + applied_moment_nm - restoring_moment
+		)
+		if initial_torque <= 0.0:
+			angular_velocity = 0.0
+			state = "resting"
+
+	while steps < step_count and not ["resting", "returned_to_base", "overturning"].has(state):
+		var dt: float = minf(time_step_s, duration_s - elapsed)
+		if dt <= 0.0:
+			break
+		var external_torque: float = (
+			outward_force_n * (
+				half_width * sin(angle) + load_height * cos(angle)
+			) + applied_moment_nm
+		)
+		var gravity_torque: float = -mass_kg * gravity * (
+			half_width * cos(angle) - half_height * sin(angle)
+		)
+		var damping_torque: float = -damping_nms * angular_velocity
+		var angular_acceleration: float = (
+			external_torque + gravity_torque + damping_torque
+		) / inertia_about_toe
+		var previous_velocity: float = angular_velocity
+		angular_velocity += angular_acceleration * dt
+		var average_velocity: float = 0.5 * (previous_velocity + angular_velocity)
+		external_work += external_torque * average_velocity * dt
+		damping_energy += damping_nms * average_velocity * average_velocity * dt
+		var next_angle: float = angle + angular_velocity * dt
+		elapsed += dt
+		steps += 1
+		if next_angle >= critical_angle:
+			angle = critical_angle
+			maximum_angle = maxf(maximum_angle, angle)
+			state = "overturning"
+			break
+		if next_angle <= 0.0 and angular_velocity < 0.0:
+			impact_energy_loss += 0.5 * inertia_about_toe * angular_velocity * angular_velocity
+			angle = 0.0
+			angular_velocity = 0.0
+			state = "returned_to_base"
+			break
+		angle = maxf(0.0, next_angle)
+		maximum_angle = maxf(maximum_angle, angle)
+
+	var kinetic_energy: float = 0.5 * inertia_about_toe * angular_velocity * angular_velocity
+	var potential_energy: float = mass_kg * gravity * (
+		half_width * sin(angle) + half_height * cos(angle)
+	)
+	var initial_potential: float = mass_kg * gravity * (
+		half_width * sin(initial_angle_rad) + half_height * cos(initial_angle_rad)
+	)
+	var initial_energy: float = (
+		0.5 * inertia_about_toe * initial_angular_velocity_rad_s
+		* initial_angular_velocity_rad_s + initial_potential
+	)
+	var final_energy: float = kinetic_energy + potential_energy
+	var energy_residual: float = (
+		final_energy - initial_energy - external_work
+		+ damping_energy + impact_energy_loss
+	)
+	return {
+		"state": state,
+		"mass_kg": mass_kg,
+		"width_m": width_m,
+		"height_m": height_m,
+		"load_height_m": load_height,
+		"critical_angle_rad": critical_angle,
+		"final_angle_rad": angle,
+		"maximum_angle_rad": maximum_angle,
+		"final_angular_velocity_rad_s": angular_velocity,
+		"inertia_about_toe_kg_m2": inertia_about_toe,
+		"restoring_moment_at_rest_nm": restoring_moment,
+		"energy_barrier_j": energy_barrier,
+		"initial_energy_above_flat_j": initial_energy - potential_at_rest,
+		"final_kinetic_energy_j": kinetic_energy,
+		"final_gravitational_potential_j": potential_energy,
+		"external_work_j": external_work,
+		"damping_energy_j": damping_energy,
+		"impact_energy_loss_j": impact_energy_loss,
+		"energy_balance_residual_j": energy_residual,
+		"elapsed_time_s": elapsed,
+		"integration_steps": steps,
+		"time_step_s": time_step_s,
+		"integrator": "symplectic_euler",
+		"landing_model": "perfectly_inelastic_fixed_toe",
+		"stable": ["resting", "returned_to_base"].has(state),
+		"scope": "Single rigid block about one fixed toe; no pivot switching, restitution or repeated rocking cycles."
+	}
+
+
 static func evaluate(blocks: Array[Dictionary], gravity: float = 9.80665) -> Dictionary:
 	if gravity <= 0.0:
 		return {"error": "Gravity must be positive."}

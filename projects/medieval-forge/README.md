@@ -86,7 +86,7 @@ MatrixFlow may later act as a deterministic compute/controller layer for large c
 
 ## CPU research factory
 
-The GitHub Actions research factory fans out seventeen independent CPU workers, configured for up to seventeen concurrent hosted CPU jobs subject to GitHub account limits. It saves JSON/Markdown evidence and commits aggregate reports back to this branch. It uses no Copilot or external AI coding agent: each worker runs checked-in deterministic research code. The current aggregate report is linked from [research/LATEST.md](research/LATEST.md). See [Research Factory documentation](docs/RESEARCH_FACTORY.md).
+The GitHub Actions research factory fans out twelve independent CPU workers (up to eight concurrently), saves JSON/Markdown outputs as Actions artifacts, and commits aggregate reports back to this branch. It uses no Copilot or external AI coding agent: each worker runs checked-in deterministic research code. The current aggregate report is linked from [research/LATEST.md](research/LATEST.md). See [Research Factory documentation](docs/RESEARCH_FACTORY.md).
 
 ## Development sequence
 
@@ -110,4 +110,4 @@ The GitHub Actions research factory fans out seventeen independent CPU workers, 
 
 ## Current limitations
 
-The current reference solver supports grid-aligned multi-support vertical load sharing and a compression-only bearing plane for eccentric vertical loading. The arch thrust-line solver uses a three-hinged crown equilibrium approximation, not a full multi-joint contact analysis. The local planar-joint primitive checks compression, friction and cohesion for one interface but does not derive compatible forces for all voussoirs. The footing model is a rigid rectangular-footing approximation with full/partial/no-contact states and provisional soil inputs. Separate static reference solvers now test biaxial contact, two-block and multi-course lateral load paths, and quasi-static rigid-block rocking thresholds. Those lateral and rocking models are not yet connected to live construction collapse; dynamic rotation, impacts, hinge formation, deformable soil, and settlement over time remain future work.
+The current reference solver supports grid-aligned multi-support vertical load sharing and a compression-only bearing plane for eccentric vertical loading. The arch thrust-line solver uses a three-hinged crown equilibrium approximation, not a full multi-joint contact analysis. The local planar-joint primitive checks compression, friction and cohesion for one interface but does not derive compatible forces for all voussoirs. The footing model is a rigid rectangular-footing approximation with full/partial/no-contact states and provisional soil inputs. Global block rotation, hinge formation, nonlinear rocking, lateral loading, deformable soil, and settlement over time are still future work.

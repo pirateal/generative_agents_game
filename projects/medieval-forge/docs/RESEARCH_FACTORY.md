@@ -32,6 +32,7 @@ GitHub-hosted CPU jobs (subject to GitHub repository and account concurrency lim
 | two_block_lateral_sweep | Horizontal load path through upper joint and lower footing | 9,720 cases |
 | rigid_block_rocking_sweep | Rigid-body biaxial rocking and sliding threshold | 5,832 cases |
 | lateral_masonry_column_sweep | Two- to four-course columns with level-specific lateral loads | 1,944 columns / 3,888 joints |
+| adjacent_column_lintel_sweep | Unequal pier widths, shared lintels and eccentric top loads | 36 cases |
 
 Every worker stores result.json and result.md as a GitHub Actions artifact.
 The aggregation job downloads these outputs, writes a versioned report under
